@@ -8,6 +8,7 @@ import {
   applyEditorDocument,
   materializePublishedEditorDocument,
   createGenericLocationContent,
+  getEditorWorldTemplate,
 } from "../editor/editor-document.js";
 
 export const COURSE_EDITION_KIND = "orbit-course-edition";
@@ -143,6 +144,14 @@ export async function createCourseEdition(candidateDocument, {
   };
   const materialized = applyEditorDocument(candidateDocument, publicationOptions);
   const document = materialized.document;
+  if (previousRevision && documentOptions.baseDocument
+    && getEditorWorldTemplate(document) !== getEditorWorldTemplate(documentOptions.baseDocument)) {
+    throw new CourseEditionError(
+      "world-template-change",
+      "La plantilla de zonas se elige al crear el curso.",
+      [issue("world-template-change", "Importa este borrador al crear un curso nuevo.", "document.worldTemplate")],
+    );
+  }
   if (document.nextLocationSequence >= Number.MAX_SAFE_INTEGER - 1) {
     throw new CourseEditionError(
       "location-sequence-operationally-exhausted",

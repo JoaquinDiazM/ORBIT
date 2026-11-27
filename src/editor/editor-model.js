@@ -86,6 +86,7 @@ export class EditorModel {
     worldConfig = WORLD_CONFIG,
     courseId,
     baseDataVersion,
+    worldTemplate,
     baseDocument,
     editorDocument,
     clock = () => new Date(),
@@ -116,6 +117,7 @@ export class EditorModel {
       worldConfig,
       ...(courseId === undefined ? {} : { courseId }),
       ...(baseDataVersion === undefined ? {} : { baseDataVersion }),
+      ...(worldTemplate === undefined ? {} : { worldTemplate }),
       ...((baseDocument ?? editorDocument) == null
         ? {}
         : { baseDocument: structuredClone(baseDocument ?? editorDocument) }),

@@ -8,6 +8,7 @@ import {
   EDITOR_DOCUMENT_SCHEMA_VERSION,
   createEditorDocument,
   createGenericLocationContent,
+  SINGLE_RING_TEMPLATE,
 } from "../src/editor/editor-document.js";
 import {
   COURSE_EDITION_KIND,
@@ -43,6 +44,22 @@ async function edition(document = createEditorDocument(), overrides = {}) {
     ...overrides,
   });
 }
+
+test("el anillo simple se importa como curso nuevo y conserva sus siete zonas", async () => {
+  const baseline = await edition();
+  const draft = createEditorDocument({ worldTemplate: SINGLE_RING_TEMPLATE });
+  const published = await edition(JSON.stringify(draft), { baseDocument: baseline.document });
+  const restored = await materializeCourseEdition(structuredClone(published));
+  assert.equal(baseline.document.areas.length, 19);
+  assert.equal(restored.editorDocument.worldTemplate, SINGLE_RING_TEMPLATE);
+  assert.equal(restored.areas.length, 7);
+  assert.deepEqual(restored.editorDocument.tierLabels.map(({ tier }) => tier), [1]);
+  assert.equal(restored.validation.simulation.unlockedAreas.size, 7);
+  await assert.rejects(edition(draft, {
+    previousRevision: baseline.revision,
+    baseDocument: baseline.document,
+  }), { code: "world-template-change" });
+});
 
 test("signed historical editions above six related areas remain readable but cannot be republished", async () => {
   const original = await edition();

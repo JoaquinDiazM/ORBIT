@@ -6,6 +6,7 @@ import {
 } from "../core/area-appearance.js";
 import { EditorServiceMonitor } from "./editor-service-monitor.js";
 import { ContentSourceEditor } from "./content-source-editor.js";
+import { SINGLE_RING_TEMPLATE } from "./editor-document.js";
 
 const EDITOR_AUTHOR_ORIGIN = "http://127.0.0.1:4173";
 const SERVICE_STOPPED_ACTION_MESSAGE =
@@ -420,7 +421,7 @@ function getTierLabels(snapshot = {}) {
     { tier: 2, text: "NIVEL 2", offset: { x: 0, y: 0 } },
   ];
   const entries = snapshot.tierLabels ?? snapshot.document?.tierLabels ?? [];
-  return defaults.map((fallback) => {
+  return defaults.slice(0, snapshot.document?.worldTemplate === SINGLE_RING_TEMPLATE ? 1 : 2).map((fallback) => {
     const entry = Array.isArray(entries)
       ? entries.find((candidate) => Number(candidate?.tier) === fallback.tier)
       : null;
@@ -443,6 +444,7 @@ function courseSourceLabel(source) {
   const labels = {
     published: "archivo publicado validado",
     browser: "edición local validada del navegador",
+    template: "plantilla para un curso nuevo",
     applied: "fuente, build y navegador sincronizados",
   };
   return labels[source] ?? String(source ?? "desconocida");
@@ -784,7 +786,9 @@ export class EditorUIController {
         return;
       }
       const date = new Date().toISOString().slice(0, 10);
-      downloadJson(`orbit-editor-electromagnetismo-${date}.json`, this.model.exportDocument());
+      const draftTemplate = this.model.getSnapshot().document?.worldTemplate;
+      const fileName = draftTemplate === SINGLE_RING_TEMPLATE ? "anillo-simple" : "electromagnetismo";
+      downloadJson(`orbit-editor-${fileName}-${date}.json`, this.model.exportDocument());
       this.toast("Borrador editorial exportado.", "success");
     });
     on("#editor-reset", "click", () => this.#requestDraftReset());
@@ -2500,6 +2504,12 @@ export class EditorUIController {
 
   #renderAreaControls(snapshot, appState) {
     const tierLabels = getTierLabels(snapshot);
+    const singleRing = tierLabels.length === 1;
+    if (this.elements.ringTwoHeading.parentElement) {
+      this.elements.ringTwoHeading.parentElement.hidden = singleRing;
+    }
+    const secondRingOption = this.elements.tierLabelSelect.options?.[1];
+    if (secondRingOption) secondRingOption.hidden = secondRingOption.disabled = singleRing;
     this.elements.ringOneHeading.textContent = tierLabels.find((entry) => entry.tier === 1)?.text ?? "Nivel 1";
     this.elements.ringTwoHeading.textContent = tierLabels.find((entry) => entry.tier === 2)?.text ?? "Nivel 2";
     const renderRing = (container, tier) => {
@@ -2529,7 +2539,7 @@ export class EditorUIController {
       ? `${selected.title}: nivel ${selected.tier}, hex(${selected.q}, ${selected.r}).`
       : appState.selectedTierLabel
         ? `Rótulo del nivel ${appState.selectedTierLabel} seleccionado.`
-        : "Selecciona una zona de los niveles 1 o 2.";
+        : singleRing ? "Selecciona una zona del anillo." : "Selecciona una zona de los niveles 1 o 2.";
     this.elements.previousArea.disabled = this.readOnly || !selected || selected.tier === 0;
     this.elements.nextArea.disabled = this.readOnly || !selected || selected.tier === 0;
     this.elements.areaId.value = selected?.id ?? "";

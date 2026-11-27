@@ -29,6 +29,8 @@ export const EDITOR_DOCUMENT_KIND = "orbit-editor-project";
 export const EDITOR_DOCUMENT_SCHEMA_VERSION = 6;
 export const EDITOR_COURSE_ID = "electromagnetism-applied";
 export const EDITOR_BASE_DATA_VERSION = "0.7.0";
+export const DOUBLE_RING_TEMPLATE = "double-ring";
+export const SINGLE_RING_TEMPLATE = "single-ring";
 export const EDITOR_LOCATION_SAFE_MARGIN = 28;
 export const EDITOR_LEARNING_NETWORK_ROOT_ID = "vector-workshop";
 export const EDITOR_LEARNING_LOCATION_KINDS = LEARNING_LOCATION_KINDS;
@@ -111,24 +113,35 @@ function normalizedName(value, maxLength = EDITOR_TITLE_MAX_LENGTH) {
   return result && !/[\r\n]/.test(result) && result.length <= maxLength ? result : null;
 }
 
-function canonicalContext(options = {}) {
-  const baseAreas = Array.isArray(options.baseAreas) ? options.baseAreas : AREAS;
-  const baseLocations = Array.isArray(options.baseLocations)
+export function getEditorWorldTemplate(document) {
+  return document?.worldTemplate ?? DOUBLE_RING_TEMPLATE;
+}
+
+function canonicalContext(options = {}, worldTemplate = getEditorWorldTemplate(options.baseDocument ?? options.editorDocument)) {
+  const allAreas = Array.isArray(options.baseAreas) ? options.baseAreas : AREAS;
+  const allLocations = Array.isArray(options.baseLocations)
     ? options.baseLocations
     : LOCATIONS;
+  const singleRing = worldTemplate === SINGLE_RING_TEMPLATE;
+  const baseAreas = singleRing ? allAreas.filter(({ tier }) => tier < 2) : allAreas;
+  const areaById = new Map(baseAreas.map((area) => [area.id, area]));
+  const baseLocations = singleRing
+    ? allLocations.filter(({ areaId }) => areaById.has(areaId))
+    : allLocations;
   const worldConfig = isRecord(options.worldConfig) ? options.worldConfig : WORLD_CONFIG;
   const courseId = options.courseId ?? EDITOR_COURSE_ID;
   const baseDataVersion = options.baseDataVersion ?? EDITOR_BASE_DATA_VERSION;
-  const areaById = new Map(baseAreas.map((area) => [area.id, area]));
   const locationById = new Map(baseLocations.map((location) => [location.id, location]));
   const baselineCandidate = options.baseDocument ?? options.editorDocument;
   const editorBaseline = isRecord(baselineCandidate)
     && baselineCandidate.kind === EDITOR_DOCUMENT_KIND
     && baselineCandidate.schemaVersion === EDITOR_DOCUMENT_SCHEMA_VERSION
+    && getEditorWorldTemplate(baselineCandidate) === worldTemplate
     ? baselineCandidate
     : null;
 
   return {
+    worldTemplate,
     baseAreas,
     baseLocations,
     worldConfig,
@@ -198,8 +211,8 @@ function canonicalAreaAppearance(area) {
   return structuredClone(result.ok ? result.appearance : DEFAULT_AREA_APPEARANCE);
 }
 
-function defaultTierLabels() {
-  return DEFAULT_EDITOR_TIER_LABELS.map((label) => ({
+function defaultTierLabels(worldTemplate) {
+  return DEFAULT_EDITOR_TIER_LABELS.filter(({ tier }) => worldTemplate !== SINGLE_RING_TEMPLATE || tier === 1).map((label) => ({
     tier: label.tier,
     text: label.text,
     offset: { ...label.offset },
@@ -207,7 +220,7 @@ function defaultTierLabels() {
 }
 
 function baselineTierLabels(context) {
-  const defaults = defaultTierLabels();
+  const defaults = defaultTierLabels(context.worldTemplate);
   return defaults.map((fallback) => {
     const baseline = context.editorBaselineTierLabelByTier.get(fallback.tier);
     return baseline ? structuredClone(baseline) : fallback;
@@ -364,10 +377,10 @@ function baselineLocationRecord(location, context) {
 }
 
 export function createEditorDocument(options = {}) {
-  const context = canonicalContext(options);
-  const updatedAt = dateString(options.updatedAt, new Date().toISOString());
-
   const baseDocument = options.baseDocument ?? options.editorDocument;
+  const worldTemplate = options.worldTemplate ?? getEditorWorldTemplate(baseDocument);
+  const context = canonicalContext(options, worldTemplate);
+  const updatedAt = dateString(options.updatedAt, new Date().toISOString());
   if (baseDocument !== undefined && baseDocument !== null) {
     const sanitizeOptions = { ...options };
     delete sanitizeOptions.baseDocument;
@@ -387,8 +400,9 @@ export function createEditorDocument(options = {}) {
     appearanceCatalogVersion: AREA_APPEARANCE_CATALOG_VERSION,
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
+    ...(worldTemplate === SINGLE_RING_TEMPLATE ? { worldTemplate } : {}),
     areas: context.baseAreas.map(canonicalAreaRecord),
-    tierLabels: defaultTierLabels(),
+    tierLabels: defaultTierLabels(worldTemplate),
     locations: context.baseLocations.map((location) => {
       const record = canonicalLocationRecord(location);
       // Fresh seed only: placement exported from Spider for UPD-026. Historical
@@ -648,7 +662,7 @@ function sanitizeTierLabels(candidate, context, errors, warnings) {
     const path = `tierLabels[${index}]`;
     if (!isRecord(entry) || !labels.has(entry.tier)) {
       errors.push(
-        issue("invalid-tier-label", "Cada rótulo debe pertenecer al anillo 1 o 2.", path),
+        issue("invalid-tier-label", "Cada rótulo debe pertenecer a un anillo de la plantilla.", path),
       );
       continue;
     }
@@ -695,7 +709,7 @@ function sanitizeTierLabels(candidate, context, errors, warnings) {
       },
     });
   }
-  const missing = [1, 2].filter((tier) => !seen.has(tier));
+  const missing = [...labels.keys()].filter((tier) => !seen.has(tier));
   if (missing.length > 0) {
     warnings.push(
       issue(
@@ -705,7 +719,7 @@ function sanitizeTierLabels(candidate, context, errors, warnings) {
       ),
     );
   }
-  return [labels.get(1), labels.get(2)];
+  return [...labels.values()];
 }
 
 function sanitizeLocationRecords(
@@ -1716,7 +1730,6 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
 }
 
 export function sanitizeEditorDraft(candidate, options = {}) {
-  const context = canonicalContext(options);
   const parsed = parseCandidate(candidate);
   if (parsed.errors.length > 0) {
     return { ok: false, document: null, errors: parsed.errors, warnings: [] };
@@ -1731,8 +1744,17 @@ export function sanitizeEditorDraft(candidate, options = {}) {
   }
 
   const source = parsed.value;
+  const worldTemplate = getEditorWorldTemplate(source);
+  const context = canonicalContext(options, worldTemplate);
   const errors = [];
   const warnings = [];
+  if (Object.hasOwn(source, "worldTemplate")
+    && (source.worldTemplate !== SINGLE_RING_TEMPLATE || source.schemaVersion !== EDITOR_DOCUMENT_SCHEMA_VERSION)) {
+    errors.push(issue("unknown-world-template", "La plantilla de zonas no es compatible con este documento.", "worldTemplate"));
+  }
+  if (options.worldTemplate !== undefined && worldTemplate !== options.worldTemplate) {
+    errors.push(issue("world-template-mismatch", "Abre un borrador de esa plantilla antes de importar el documento.", "worldTemplate"));
+  }
   if (source.kind !== EDITOR_DOCUMENT_KIND) {
     errors.push(
       issue(
@@ -1909,6 +1931,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     appearanceCatalogVersion: AREA_APPEARANCE_CATALOG_VERSION,
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
+    ...(worldTemplate === SINGLE_RING_TEMPLATE ? { worldTemplate } : {}),
     areas,
     tierLabels,
     locations,
@@ -1945,9 +1968,9 @@ export function sanitizeEditorDraft(candidate, options = {}) {
 }
 
 export function sanitizeEditorDocument(candidate, options = {}) {
-  const context = canonicalContext(options);
   const draft = sanitizeEditorDraft(candidate, options);
   if (!draft.ok) return draft;
+  const context = canonicalContext(options, getEditorWorldTemplate(draft.document));
   const validation = validatePublishableDocument(draft.document, context);
   return {
     ok: validation.errors.length === 0,
@@ -1979,7 +2002,6 @@ export class EditorDocumentError extends Error {
 }
 
 export function materializeEditorDraft(candidate, options = {}) {
-  const context = canonicalContext(options);
   const result = sanitizeEditorDraft(candidate, options);
   if (!result.ok) {
     throw new EditorDocumentError(
@@ -1987,6 +2009,7 @@ export function materializeEditorDraft(candidate, options = {}) {
       result.errors,
     );
   }
+  const context = canonicalContext(options, getEditorWorldTemplate(result.document));
   return {
     document: structuredClone(result.document),
     ...materializeEditorDocument(result.document, context),
@@ -1995,7 +2018,6 @@ export function materializeEditorDraft(candidate, options = {}) {
 }
 
 export function applyEditorDocument(candidate, options = {}) {
-  const context = canonicalContext(options);
   const result = sanitizeEditorDocument(candidate, options);
   if (!result.ok) {
     throw new EditorDocumentError(
@@ -2003,6 +2025,7 @@ export function applyEditorDocument(candidate, options = {}) {
       result.errors,
     );
   }
+  const context = canonicalContext(options, getEditorWorldTemplate(result.document));
   return {
     document: structuredClone(result.document),
     ...materializeEditorDocument(result.document, context),
@@ -2012,7 +2035,6 @@ export function applyEditorDocument(candidate, options = {}) {
 
 /** Read an already signed edition after its raw digest has been verified by the loader. */
 export function materializePublishedEditorDocument(candidate, options = {}) {
-  const context = canonicalContext(options);
   const draft = sanitizeEditorDraft(candidate, options);
   if (!draft.ok) {
     throw new EditorDocumentError(
@@ -2020,6 +2042,7 @@ export function materializePublishedEditorDocument(candidate, options = {}) {
       draft.errors,
     );
   }
+  const context = canonicalContext(options, getEditorWorldTemplate(draft.document));
   const validation = validatePublishableDocument(draft.document, context, { allowExcessAreaRelations: true });
   if (validation.errors.length > 0) {
     throw new EditorDocumentError(

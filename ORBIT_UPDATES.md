@@ -266,13 +266,13 @@ Sin propuestas pendientes de clasificar.
 
 - Versión: `1.3.1`
 - Estado de la cohorte: `abierta`
-- IDs: `UPD-048`
+- IDs: `UPD-048`, `UPD-049`
 
 ## Actualizaciones activas
 
 ### UPD-048 — Plantilla de anillo simple en Bee
 
-- Estado: `faltan-detalles`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 
@@ -291,23 +291,85 @@ junto a la disposición vigente de dos anillos bloqueados por nivel.
   zonas abiertas conservan movimiento libre y fronteras transitables según la
   regla canónica. El flujo protege nodos, IDs, requisitos y progreso existente.
 - Alcance: plantillas de zonas de Bee. Se preservan la Red académica y las reglas
-  de progresión. La disposición de base y anillo se comprobará antes de tocar
-  cartografía o guardados.
+  de progresión. El anillo simple se abre como borrador de curso nuevo.
+- Decisión de JoaquinDiazM: implementación autorizada. Entregar un curso de
+  demostración para personas que quieren conocer ORBIT y un JSON exportado
+  para importar desde la cuenta administradora. La cohorte sigue abierta.
 
 #### Preguntas bloqueantes
 
-- ¿La plantilla de un centro y seis zonas se elige al crear un curso nuevo
-  o también puede aplicarse a un curso existente? Se recomienda empezar por
-  cursos nuevos. Para convertir cursos existentes, hay que definir el destino
-  de las zonas y los nodos del segundo anillo.
+- Ninguna para crear un curso nuevo con un centro y seis zonas vecinas.
 
 #### Implementación y revisión
 
-- Resultado: pendiente de definición y autorización de JoaquinDiazM.
+- Base revisada: ORBIT 1.3.0. El documento editorial repone las zonas ausentes
+  a partir de su plantilla. La edición base tiene 19 zonas y un digest válido.
+- Rutas propias: Bee, modelo y formato editorial, validación de ediciones y
+  una prueba de importación de plantilla en `tests/course-edition.test.mjs`.
+- Resultado: Bee local abre un borrador separado de anillo simple con siete
+  zonas. El JSON declara su plantilla y se importa como curso nuevo. Las
+  ediciones de un curso existente conservan su plantilla, geometría y progreso.
+- Invariantes verificados: movimiento libre, una Red de aprendizaje, apertura
+  derivada y conservación de IDs. La demo usa las actividades del primer
+  anillo y la Guía de exploración (`new-node-0001`) en Campamento Base.
+- Pruebas automáticas: `npm run check` en una copia aislada de Windows, con
+  715 pruebas superadas, cinco omitidas y ninguna fallida. La API real de
+  Administración devolvió 201 al importar el JSON de la demo. La simulación
+  alcanzó las siete zonas y sus quince lugares. Quedaron catorce advertencias
+  del catálogo compartido por material del segundo anillo fuera de la demo.
+- Preflight del entorno: interfaz abierta en la copia temporal y en el
+  navegador integrado, separado de Edge. Origen `127.0.0.1:4173` con
+  `Cache-Control: no-store`. El puerto quedó libre y el build local conserva
+  la revisión de Electromagnetismo y coincide con la fuente en revisión.
+- Autoría y preview: la base de plantilla tiene revisión
+  `sha256:e53a279139317c5a20c4becf974b94692f380d74b32b2cda5f85b511998dee9f`.
+  Se creó, compiló y previsualizó la guía desde Spider. Su botón de confirmación
+  mostró la salida esperada. Bee guardó el rótulo «PRIMER RECORRIDO». Se exportó
+  `tmp/UPD-048/primer-recorrido.orbit.json` y se verificó su persistencia al recargar.
+  El servidor de ensayo materializó la revisión
+  `sha256:5153fd4245657be5d05260cbdd6950ad08301e6366498ff6918b7fd18b93ebf9`.
+- Revisión manual humana: pendiente. Comprobar en Edge el selector de Bee y
+  crear un curso nuevo con el archivo desde Administración en un servidor local.
+
+### UPD-049 — Catálogo de cursos tras ingresar a ORBIT
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.1`
+
+#### Solicitud original
+
+Después de ingresar alias y contraseña, mostrar los cursos a los que la
+persona tiene acceso. Docente puede tener varios cursos asignados por Admin.
+Estudiante puede usar las mismas credenciales en varios cursos registrados
+desde Owl, incluso con docentes distintos.
+
+#### Especificación elaborada por el agente
+
+- Criterios propuestos: tras iniciar sesión, mostrar un catálogo con los
+  cursos autorizados y abrir el elegido. Mostrar el estado de los cursos en
+  mantenimiento. Cada curso conserva su avance y permisos por separado.
+- El servidor hoy exige alias únicos y una sola matrícula por estudiante.
+  Revisar el alta en Owl, las matrículas existentes y la autorización de cada
+  curso, incluido el alcance del ADR 0013. Un alias coincidente por sí solo
+  nunca concede acceso ni reúne avances.
+- Propuesta para Owl: al matricular con alias y contraseña coincidentes,
+  añadir el curso a la identidad existente. Si no coinciden, rechazar el alta
+  sin cambiar su contraseña ni su acceso a otros cursos. Una baja desde Owl
+  afecta únicamente a la matrícula de ese curso.
+
+#### Preguntas bloqueantes
+
+- Confirmar la política para alias existentes y bajas por curso antes de
+  autorizar la implementación.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 
-- Estado: `propuesto`
+- Estado: `pospuesto`
 - Tipo: `bug`
 - Versión objetivo: `1.5.0`
 
@@ -327,7 +389,8 @@ nativa de Windows. Android ya reabre la copia guardada correctamente.
   estado y permitir volver al lanzador.
 - Alcance: cliente de Windows y sus copias de cursos. Edge está fuera del alcance.
   Android sirve de referencia para preservar la separación por cuenta y curso.
-- Decisión: reservado por JoaquinDiazM para la cohorte 1.5.0.
+- Decisión: la cohorte 1.5.0 está cerrada y se conserva para una reapertura
+  futura. Este punto no forma parte del ciclo activo.
 
 #### Preguntas bloqueantes
 
