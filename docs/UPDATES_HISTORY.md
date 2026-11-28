@@ -41,6 +41,24 @@ La sección de descartes usa la ficha original y añade únicamente su fecha de 
 
 ## Actualizaciones descartadas
 
+### UPD-050 — Consultar el changelog desde el actualizador
+
+- Estado: `descartado`
+- Tipo: `feature`
+- Versión objetivo: `1.3.2`
+- Fecha de descarte: 2026-11-28.
+
+#### Solicitud original
+
+Mostrar el changelog de la última actualización desde el botón del
+actualizador. Incorporar el mismo acceso en Android.
+
+#### Especificación elaborada por el agente
+
+- Criterio propuesto: en los clientes de Windows y Android, abrir desde
+  Actualizaciones las notas de la última versión oficial anunciada.
+- Primera propuesta de 1.3.2. Alcance detallado y autorización en esa cohorte.
+
 ### UPD-002 — Sistema de servidor online
 
 - Estado: `descartado`

@@ -334,7 +334,7 @@ junto a la disposición vigente de dos anillos bloqueados por nivel.
 
 ### UPD-049 — Catálogo de cursos tras ingresar a ORBIT
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 
@@ -385,11 +385,11 @@ desde Owl, incluso con docentes distintos.
   sin locks, journals, tombstones ni procesos propios. El servidor de ensayo
   verificó HTTPS, `Cache-Control: no-store` e inicio y cierre de sesión con
   datos desechables. Se cerró y quedó listo para inicialización humana.
-- Revisión manual humana: pendiente. Verificar en el ensayo HTTPS la creación
-  administrativa, una cuenta mixta, el catálogo, los permisos de Owl y una
-  baja que conserve el acceso y avance de otro curso.
+- Revisión manual humana: JoaquinDiazM reportó un resultado satisfactorio
+  y aprobó UPD-049 el 2026-11-28. Probó el conjunto del flujo con un orden
+  distinto al guion sugerido.
 
-### UPD-050 — Consultar el changelog desde el actualizador
+### UPD-051 — Lanzador con conexión, changelog y demo offline
 
 - Estado: `propuesto`
 - Tipo: `feature`
@@ -397,14 +397,38 @@ desde Owl, incluso con docentes distintos.
 
 #### Solicitud original
 
-Mostrar el changelog de la última actualización desde el botón del
-actualizador. Incorporar el mismo acceso en Android.
+Mantener dos secciones en la ventana inicial. Arriba, conectar a un servidor
+educativo por enlace, con una opción provisional para ORBIT.cl. Abajo, dividir
+la sección entre Actualizaciones a la izquierda y ORBIT Offline a la derecha.
+Mostrar siempre el changelog de la versión instalada. Incluir el curso adjunto
+para probar como docente y estudiante, explicar que el avance se conserva en
+el dispositivo y ofrecer un botón para restablecerlo.
 
 #### Especificación elaborada por el agente
 
-- Criterio propuesto: en los clientes de Windows y Android, abrir desde
-  Actualizaciones las notas de la última versión oficial anunciada.
-- Primera propuesta de 1.3.2. Alcance detallado y autorización en esa cohorte.
+- Alcance propuesto: lanzadores Windows y Android. Esta ficha sustituye a
+  `UPD-050` por decisión de JoaquinDiazM.
+- Conexión: introducir el enlace y pulsar **Conectarse**. Mostrar **ORBIT.cl**
+  como opción provisional identificada, sin intentar conectarse a ese dominio.
+- Actualizaciones: mostrar las notas de la versión instalada incluso sin red.
+  Conservar el flujo de actualización de Windows y definir el acceso a las
+  descargas nuevas en Android durante la autorización.
+- ORBIT Offline: abrir **Primer recorrido** sin red ni cuenta del servidor.
+  Ofrecer los perfiles de Docente y Estudiante y explicar el guardado local.
+  Se propone que **Restablecer avance** pida confirmación y afecte el avance
+  de ambos perfiles de la demo, con los cursos del servidor intactos.
+- Entregable de referencia: `primer-recorrido.orbit.json`, siete zonas,
+  quince lugares y formato editorial v6. Su SHA-256 coincide con el archivo
+  exportado por Spider y Bee para UPD-048.
+
+#### Preguntas bloqueantes
+
+- Confirmar si el restablecimiento afecta ambos perfiles de la demo o si se
+  debe elegir un perfil. Confirmar el alcance de la actualización en Android.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 
