@@ -161,6 +161,28 @@ test("login limpia contraseña y mantiene la interfaz cerrada hasta autorizació
   assert.equal(app.inert, false);
 });
 
+test("tras ingresar el catálogo muestra el rol por curso y respeta mantenimiento", async (t) => {
+  const { doc, win, app } = dom(t, { search: "?course=course-b" });
+  const authorized = session("account");
+  authorized.user.courseIds.push("course-b");
+  authorized.courses = [{ ...course, role: "student", maintenance: true },
+    { ...course, id: "course-b", title: "Curso B", role: "teacher", maintenance: true }];
+  const api = fakeApi(new OrbitApiError("authentication-required", "Ingresa", { status: 401 }));
+  const request = api.request.bind(api);
+  api.request = (path, options) => path === "/login" ? Promise.resolve(authorized) : request(path, options);
+  const pending = resolveOnlineContext({ documentRef: doc, windowRef: win, api });
+  await tick();
+  doc.querySelector("form").dispatch("submit");
+  await tick();
+  assert.equal(app.inert, true);
+  assert.match(doc.body.textContent, /Estudiante · En mantenimiento/);
+  assert.match(doc.body.textContent, /Docente · En mantenimiento/);
+  const buttons = doc.querySelectorAll("button");
+  assert.equal(buttons.find((button) => button.textContent === "Curso A").disabled, true);
+  buttons.find((button) => button.textContent === "Curso B").dispatch("click");
+  assert.equal((await pending).profile, "teacher");
+});
+
 for (const status of [401, 403, 423]) test(`rechazo HTTP ${status} nunca abre la copia offline`, async (t) => {
   const { doc, win, app } = dom(t);
   let providerCalls = 0;
@@ -268,10 +290,10 @@ test("logout intenta revocar la sesión remota pero no anuncia cierre local si e
   assert.deepEqual(events, ["logout"]);
 });
 
-test("administración separada crea docentes y cursos con responsables sin retener contraseñas", async (t) => {
+test("administración crea cuentas y cursos con responsables sin retener contraseñas", async (t) => {
   const { doc, element } = dom(t);
   const root = element("section");
-  const api = { calls: [], async request(path, options = {}) { this.calls.push({ path, ...structuredClone(options) }); return { users: [{ id: "teacher-a", alias: "Docente", role: "teacher" }], courses: [] }; } };
+  const api = { calls: [], async request(path, options = {}) { this.calls.push({ path, ...structuredClone(options) }); return { users: [{ id: "teacher-a", alias: "Docente", role: "account" }], courses: [] }; } };
   assert.throws(() => mountAdminPanel({ api, root, session: session(), documentRef: doc }), /administradora/);
   const panel = mountAdminPanel({ api, root, session: session("admin"), documentRef: doc });
   await tick();
@@ -280,7 +302,7 @@ test("administración separada crea docentes y cursos con responsables sin reten
   const password = teacherForm.querySelector('input[type="password"]'); password.value = "temporary-test-value";
   teacherForm.dispatch("submit"); await tick();
   assert.equal(password.value, "");
-  assert.ok(api.calls.some((call) => call.path === "/admin/teachers" && call.body.alias === "Docente nuevo"));
+  assert.ok(api.calls.some((call) => call.path === "/admin/accounts" && call.body.alias === "Docente nuevo"));
   const createCourse = root.querySelectorAll("form").find((form) => form.textContent.includes("Crear curso"));
   createCourse.querySelector('input[type="text"]').value = "Curso nuevo";
   createCourse.dispatch("submit"); await tick();

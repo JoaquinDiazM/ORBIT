@@ -46,10 +46,19 @@ de superar estos límites; no añadir una base de datos por anticipación.
 
 ### Identidad y permisos
 
-El administrador crea cursos y docentes y asigna los cursos. Un docente administra únicamente
-los cursos asignados. Cada cuenta de estudiante pertenece a un solo curso; para otro curso se
-crea otra cuenta. El alias es único en el servidor. No hay registro abierto, correo, analítica
-ni respuestas/intentos en el monitor. Las cuentas administrativas no son perfiles de juego.
+Desde UPD-049, Administración crea y gestiona las cuentas y asigna sus roles por curso.
+El alias y la credencial pertenecen a una sola identidad del servidor. Esa identidad puede ser
+docente y estudiante en cursos distintos. Cada curso admite un solo rol por cuenta.
+Los docentes consultan en Owl los alias de cuentas disponibles y gestionan las matrículas de
+estudiantes en sus cursos. Owl muestra el catálogo sin credenciales ni matrículas ajenas.
+El catálogo tras ingresar muestra los cursos y el rol de la cuenta. Las cuentas administrativas
+son operativas y el monitor muestra avance y finalización.
+
+El esquema de almacenamiento v2 conserva los responsables de cada curso y usa un registro
+por matrícula estudiantil con su propia generación de avance. La migración del esquema v1
+verifica el respaldo y conserva IDs, hashes, matrículas, progreso y generaciones sin fusionar
+cuentas. La siguiente transacción confirmada persiste el esquema v2. Las comprobaciones de
+autorización se repiten por curso antes de confirmar una escritura.
 
 Las contraseñas se procesan con scrypt, sal aleatoria individual y parámetros explícitos; no
 se pueden recuperar, solo restablecer. Hay límites de peticiones y de recursos criptográficos.
@@ -80,9 +89,10 @@ no simula validar una contraseña sin servidor. Al reconectar, vuelve a comproba
 generación de cuenta y revisión antes de sincronizar. Una respuesta tardía nunca sobrescribe
 finalizaciones posteriores ni cambia la identidad activa.
 
-Eliminar un estudiante borra cuenta y progreso juntos, invalida sus sesiones y retira las
-copias internas que permitirían recuperarlo inadvertidamente. Un dispositivo desconectado no
-puede recibir una revocación inmediata; al reconectar no puede recrear la cuenta eliminada.
+Dar de baja a un estudiante elimina su matrícula y avance de ese curso. La cuenta conserva
+sus otros cursos. Una matrícula posterior recibe otra generación. Suspender la cuenta o
+restablecer su contraseña revoca sus sesiones en el servidor. Cuando un dispositivo reconecta,
+vuelve a comprobar acceso y generación.
 Las copias exportadas están bajo custodia del administrador y contienen datos privados; su
 conservación y eliminación deben incluirse en la operación del equipo docente.
 
@@ -131,8 +141,8 @@ revisión aplicable, separados de las pruebas automáticas.
 - Backend externo o servicio global: añade proveedores y operación que el usuario descartó.
 - Framework de servidor, SQLite externo o Electron: mayores dependencias y empaquetado; no son
   necesarios para un único escritor y el tamaño del piloto. Revisar si cambia la escala.
-- Cuentas compartidas entre cursos y borradores colaborativos: complican permisos y baja;
-  el usuario eligió cuentas por curso y publicación durante mantenimiento.
+- UPD-027 usaba una cuenta estudiantil por curso. UPD-049 separa identidad y matrícula para
+  compartir credenciales entre cursos y conservar permisos y avances separados.
 - Reset total al publicar: contradice la conservación de avance solicitada.
 
 ## Consecuencias y regla de revisión
@@ -157,5 +167,5 @@ movimiento, Red única, apertura derivada, IDs, fuentes académicas y separació
 Introduce operación y custodia de datos a cargo del equipo docente, con límites explícitos.
 Antes de revisar el cambio deben probarse permisos negativos, aislamiento, reconexión,
 incompatibilidades, eliminación, recuperación y ejecución en ambas plataformas. Reconsiderar
-este ADR ante varias instancias escritoras, datos adicionales, cuentas multicurso, publicación
+este ADR ante varias instancias escritoras, datos adicionales, publicación
 sin mantenimiento, colaboración remota o una nueva dependencia.

@@ -25,6 +25,7 @@ import { GameApp } from "./game/game-app.js";
 import { UIController } from "./ui/ui-controller.js";
 import { setupPanelResizers } from "./ui/panel-resizer.js";
 import { resolveOnlineContext } from "./online/access.js";
+import { onlineCourseRole } from "./online/api-client.js";
 import { loadOfflineContext } from "./online/offline-store.js";
 import { prepareOnlineRuntime } from "./online/runtime-course.js";
 import { acquireOnlineRuntimeLock } from "./online/runtime-lock.js";
@@ -288,7 +289,7 @@ async function startOrbitRuntime() {
     startupReady = true;
     if (onlineContext) {
       showRetainedProgress(onlineContext, onlineRuntime.recoveries);
-      if (onlineContext.session.user.role === "student") {
+      if (onlineCourseRole(onlineContext.session, onlineContext.course.id) === "student") {
         onlineSync = new OnlineProgressSync({
           context: onlineContext,
           progression,

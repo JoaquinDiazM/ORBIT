@@ -18,6 +18,17 @@ export function field(documentRef, labelText, { type = "text", ...attributes } =
   return { input, label };
 }
 
+export function accountPicker(documentRef, accounts) {
+  const select = node(documentRef, "select", { required: true }, [
+    node(documentRef, "option", { value: "", text: "Elige una cuenta" }),
+    ...accounts.map(({ id, alias }) => node(documentRef, "option", { value: id, text: alias })),
+  ]);
+  const label = node(documentRef, "label", { className: "online-field" }, [
+    node(documentRef, "span", { text: "Cuenta de estudiante" }), select,
+  ]);
+  return { label, select };
+}
+
 export function action(documentRef, text, handler, attributes = {}) {
   const button = node(documentRef, "button", { type: "button", text, ...attributes });
   button.addEventListener("click", handler);

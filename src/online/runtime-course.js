@@ -4,7 +4,7 @@ import { reconcileCompletedLocations, sanitizeCompletedLocations } from "../core
 import { ProgressionModel } from "../core/progression.js";
 import { ProgressStorage } from "../core/storage.js";
 import { onlineProgressKey, readOfflineCourse, saveOfflineCourse } from "./offline-store.js";
-import { assertOnlineResponseIdentity } from "./api-client.js";
+import { assertOnlineResponseIdentity, onlineCourseRole } from "./api-client.js";
 
 export function onlineProgressError(code, message) {
   const error = new Error(message);
@@ -32,7 +32,7 @@ export async function prepareOnlineRuntime(context, {
   storageFactory = (key) => new ProgressStorage(key),
   isActive = () => true,
 } = {}) {
-  const student = context.session.user.role === "student";
+  const student = onlineCourseRole(context.session, context.course.id) === "student";
   const route = `/courses/${encodeURIComponent(context.course.id)}`;
   const previous = readOfflineCourse(context.scope, { storageFactory });
   let [response, progress] = context.offline
@@ -121,7 +121,7 @@ export async function prepareOnlineRuntime(context, {
     syncedCompletedLocations: completed,
   });
   const retainedGenerations = [...(previous?.retainedGenerations ?? [])];
-  if (student && previous && previous.progress.generation !== generation
+  if (student && previous?.progress && previous.progress.generation !== generation
     && !retainedGenerations.some((entry) => entry.generation === previous.progress.generation)) {
     retainedGenerations.push({ generation: previous.progress.generation, revision: previous.progress.revision });
   }

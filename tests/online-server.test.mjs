@@ -62,16 +62,18 @@ function client(runtime) {
 }
 async function provision(runtime) {
   const admin = client(runtime); await admin.login("admin-test");
-  const created = await admin.request("/admin/teachers", { method: "POST", body: { alias: "teacher-one", password: PASSWORD } });
+  const created = await admin.request("/admin/accounts", { method: "POST", body: { alias: "teacher-one", password: PASSWORD } });
   assert.equal(created.status, 201);
   const teacher = client(runtime); await teacher.login("teacher-one");
   const result = await admin.request("/admin/courses", { method: "POST", body: { title: "Curso de ensayo", teacherIds: [created.result.user.id] } });
   assert.equal(result.status, 201, JSON.stringify(result.result));
   const course = result.result.course;
-  const createdStudent = await teacher.request(`/courses/${course.id}/students`, { method: "POST", body: { alias: "student-one", password: PASSWORD } });
+  const createdStudent = await admin.request("/admin/accounts", { method: "POST", body: { alias: "student-one", password: PASSWORD } });
   assert.equal(createdStudent.status, 201);
+  const studentId = createdStudent.result.user.id;
+  assert.equal((await teacher.request(`/courses/${course.id}/students/${studentId}`, { method: "PUT", body: {} })).status, 200);
   const student = client(runtime); await student.login("student-one");
-  return { admin, teacher, student, course, teacherId: created.result.user.id, studentId: createdStudent.result.student.id };
+  return { admin, teacher, student, course, teacherId: created.result.user.id, studentId };
 }
 
 test("la política exacta admite el cliente web actual y revisa lanzadores identificados", async (t) => {
@@ -194,7 +196,44 @@ test("recuperación tras proceso interrumpido exige equipo, PID ausente y token 
   assert.equal(await readFile(path, "utf8"), "partial interrupted lock");
 });
 
-test("HTTP aislado: sesión, CSRF, permisos, mantenimiento, progreso y baja conjunta", async (t) => {
+test("una instancia v1 conserva cuentas, matrícula y generación al migrar", async (t) => {
+  const f = await fixture(t);
+  const legacy = await decodeBackup(await readFile(join(f.data, "state.json"), "utf8"));
+  legacy.schemaVersion = 1;
+  Object.assign(legacy.users[0], { courseId: null, generation: randomUUID() });
+  delete legacy.users[0].disabled;
+  const courseId = randomUUID();
+  const teacherId = randomUUID();
+  const studentId = randomUUID();
+  const generation = randomUUID();
+  const credentials = { password: legacy.users[0].password, sessionVersion: 1 };
+  legacy.users.push(
+    { ...credentials, id: teacherId, alias: "legacy-teacher", role: "teacher", courseId: null, generation: randomUUID() },
+    { ...credentials, id: studentId, alias: "legacy-student", role: "student", courseId, generation },
+  );
+  legacy.courses.push({ id: courseId, title: "Curso anterior", teacherIds: [teacherId], maintenance: false,
+    compatibility: [], edition: TEMPLATE });
+  legacy.progress.push({ userId: studentId, courseId, revision: TEMPLATE.revision, completedLocations: ["vector-workshop"] });
+  await writeFile(join(f.data, "state.json"), encodeBackup(legacy));
+  const runtime = await f.start();
+  const student = client(runtime);
+  const logged = await student.login("legacy-student");
+  assert.equal(logged.user.id, studentId);
+  assert.equal(logged.courses[0].role, "student");
+  const teacher = client(runtime);
+  assert.equal((await teacher.login("legacy-teacher")).courses[0].role, "teacher");
+  const { result: progress } = await student.request(`/courses/${courseId}/progress`);
+  assert.equal(progress.generation, `${legacy.epoch}:${generation}`);
+  assert.deepEqual(progress.completedLocations, ["vector-workshop"]);
+  assert.equal((await student.request(`/courses/${courseId}/progress`, { method: "PUT", body: {
+    generation: progress.generation, revision: progress.revision, completedLocations: progress.completedLocations,
+  } })).status, 200);
+  const saved = JSON.parse(await readFile(join(f.data, "state.json"), "utf8"));
+  assert.equal(saved.state.schemaVersion, 2);
+  assert.equal(saved.state.progress[0].generation, generation);
+});
+
+test("HTTP aislado: roles por curso, catálogo, avance separado y baja de una matrícula", async (t) => {
   const f = await fixture(t); const runtime = await f.start();
   const anonymous = client(runtime);
   assert.equal((await anonymous.request("/session")).status, 401);
@@ -204,7 +243,8 @@ test("HTTP aislado: sesión, CSRF, permisos, mantenimiento, progreso y baja conj
   assert.ok(!html.includes("admin-test"));
   const { admin, teacher, student, course, teacherId, studentId } = await provision(runtime);
   const session = await student.request("/session");
-  assert.equal(session.result.user.role, "student");
+  assert.equal(session.result.user.role, "account");
+  assert.equal(session.result.courses[0].role, "student");
   assert.equal((await student.request("/admin/overview")).status, 403);
   assert.equal((await student.request(`/courses/${course.id}/edition`)).status, 423);
   assert.equal((await teacher.request(`/courses/${course.id}/maintenance`, { method: "PUT", body: { enabled: false }, headers: { "X-Orbit-CSRF": "wrong" } })).status, 403);
@@ -227,21 +267,51 @@ test("HTTP aislado: sesión, CSRF, permisos, mantenimiento, progreso y baja conj
   assert.equal(monitor.students[0].completedCount, 1);
   assert.ok(!JSON.stringify(monitor).includes("password"));
   const other = await admin.request("/admin/courses", { method: "POST", body: { title: "Otro curso", teacherIds: [teacherId] } });
-  assert.equal((await student.request(`/courses/${other.result.course.id}/edition`)).status, 403);
-  const reset = await teacher.request(`/courses/${course.id}/students/${studentId}/password`, { method: "POST", body: { password: PASSWORD } });
+  const otherId = other.result.course.id;
+  assert.equal((await student.request(`/courses/${otherId}/edition`)).status, 403);
+  assert.equal((await teacher.request("/admin/accounts", { method: "POST", body: { alias: "teacher-cannot-create", password: PASSWORD } })).status, 403);
+  assert.equal((await teacher.request(`/courses/${course.id}/students`, { method: "POST", body: { alias: "teacher-cannot-create", password: PASSWORD } })).status, 405);
+  assert.equal((await teacher.request(`/courses/${course.id}/students/${studentId}/password`, { method: "POST", body: { password: PASSWORD } })).status, 404);
+  assert.equal((await teacher.request(`/courses/${course.id}/students/${teacherId}`, { method: "PUT", body: {} })).status, 409);
+  assert.equal((await admin.request(`/admin/courses/${course.id}/teachers`, { method: "PUT", body: { teacherIds: [studentId] } })).status, 409);
+  const managed = await admin.request("/admin/courses", { method: "POST", body: { title: "Curso impartido", teacherIds: [studentId] } });
+  assert.equal(managed.status, 201);
+  assert.equal((await teacher.request(`/courses/${managed.result.course.id}/students`)).status, 403);
+  const catalog = await teacher.request(`/courses/${otherId}/students`);
+  assert.deepEqual(catalog.result.availableAccounts, [{ id: studentId, alias: "student-one" }]);
+  assert.equal((await admin.request(`/courses/${otherId}/students/${studentId}`, { method: "PUT", body: {} })).status, 200);
+  assert.equal((await teacher.request(`/courses/${otherId}/maintenance`, { method: "PUT", body: { enabled: false } })).status, 200);
+  const roles = (await student.request("/session")).result.courses.map(({ role }) => role);
+  assert.deepEqual(roles, ["student", "student", "teacher"]);
+  const otherProgress = (await student.request(`/courses/${otherId}/progress`)).result;
+  assert.deepEqual(otherProgress.completedLocations, []);
+  assert.notEqual(otherProgress.generation, initial.generation);
+  const reset = await admin.request(`/admin/accounts/${studentId}/password`, { method: "POST", body: { password: PASSWORD } });
   assert.equal(reset.status, 200);
   assert.equal((await student.request("/session")).status, 401);
   await student.login("student-one");
   assert.deepEqual((await student.request(`/courses/${course.id}/progress`)).result.completedLocations, ["vector-workshop"]);
   assert.equal((await teacher.request(`/courses/${course.id}/students/${studentId}`, { method: "DELETE", body: { confirmAlias: "wrong" } })).status, 400);
   assert.equal((await teacher.request(`/courses/${course.id}/students/${studentId}`, { method: "DELETE", body: { confirmAlias: "student-one" } })).status, 200);
-  assert.equal((await update(["vector-workshop"])).status, 401);
-  assert.equal(runtime.store.snapshot().users.some((entry) => entry.id === studentId), false);
-  assert.equal(runtime.store.snapshot().progress.some((entry) => entry.userId === studentId), false);
+  assert.equal((await update(["vector-workshop"])).status, 403);
+  assert.equal((await student.request("/session")).status, 200);
+  assert.deepEqual((await student.request(`/courses/${otherId}/progress`)).result, otherProgress);
+  assert.equal(runtime.store.snapshot().users.some((entry) => entry.id === studentId), true);
+  assert.equal(runtime.store.snapshot().progress.some((entry) => entry.userId === studentId && entry.courseId === course.id), false);
   await assert.rejects(access(join(f.data, "previous.json")), { code: "ENOENT" });
-  assert.ok(!(await readFile(join(f.data, "state.json"), "utf8")).includes("student-one"));
+  assert.ok(!(await readFile(join(f.data, "state.json"), "utf8")).includes(PASSWORD));
+  assert.equal((await teacher.request(`/courses/${course.id}/students/${studentId}`, { method: "PUT", body: {} })).status, 200);
+  assert.equal((await update(["vector-workshop"])).result.error.code, "progress-generation-mismatch");
+  const statusPath = `/admin/accounts/${studentId}/status`;
+  assert.equal((await teacher.request(statusPath, { method: "PUT", body: { disabled: true } })).status, 403);
+  assert.equal((await admin.request(statusPath, { method: "PUT", body: { disabled: true } })).status, 200);
+  assert.equal((await student.request("/session")).status, 401);
+  assert.equal((await student.request("/login", { method: "POST", body: { alias: "student-one", password: PASSWORD } })).status, 401);
+  assert.equal((await admin.request(statusPath, { method: "PUT", body: { disabled: false } })).status, 200);
+  await student.login("student-one");
+  assert.deepEqual((await student.request(`/courses/${otherId}/progress`)).result, otherProgress);
   const privateFile = await fetch(`${runtime.origin}/state.json`); assert.equal(privateFile.status, 404);
-  const created = await admin.request("/admin/teachers", { method: "POST", body: { alias: "teacher-two", password: PASSWORD } });
+  const created = await admin.request("/admin/accounts", { method: "POST", body: { alias: "teacher-two", password: PASSWORD } });
   const reassigned = await admin.request(`/admin/courses/${course.id}/teachers`, { method: "PUT", body: { teacherIds: [created.result.user.id] } });
   assert.equal(reassigned.status, 200);
   assert.equal((await teacher.request(`/courses/${course.id}/students`)).status, 403);
@@ -274,7 +344,7 @@ test("dos servidores del mismo host admiten sesiones simultáneas sin confundir 
 
 test("publicar conserva avance compatible y requiere decisión para invalidación offline", async (t) => {
   const f = await fixture(t); const runtime = await f.start();
-  const { teacher, student, course } = await provision(runtime);
+  const { admin, teacher, student, course } = await provision(runtime);
   await teacher.request(`/courses/${course.id}/maintenance`, { method: "PUT", body: { enabled: false } });
   const progress = (await student.request(`/courses/${course.id}/progress`)).result;
   const earned = ["gauss-guide-post", "vector-workshop"];
@@ -282,7 +352,8 @@ test("publicar conserva avance compatible y requiere decisión para invalidació
     generation: progress.generation, revision: progress.revision, completedLocations: earned,
   } });
   assert.equal(saved.status, 200, JSON.stringify(saved.result));
-  await teacher.request(`/courses/${course.id}/students`, { method: "POST", body: { alias: "student-offline", password: PASSWORD } });
+  const createdOffline = await admin.request("/admin/accounts", { method: "POST", body: { alias: "student-offline", password: PASSWORD } });
+  await teacher.request(`/courses/${course.id}/students/${createdOffline.result.user.id}`, { method: "PUT", body: {} });
   const offline = client(runtime); await offline.login("student-offline");
   const offlineProgress = (await offline.request(`/courses/${course.id}/progress`)).result;
   const document = (await materializeCourseEdition(TEMPLATE)).editorDocument;

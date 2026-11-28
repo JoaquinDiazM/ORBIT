@@ -18,6 +18,12 @@ export function createOnlineScope(serverId, userId, courseId) {
   return parts.map((part) => encodeURIComponent(part)).join(":");
 }
 
+export function onlineCourseRole(session, courseId) {
+  return session?.user?.role === "account"
+    ? session.courses?.find(({ id }) => id === courseId)?.role ?? null
+    : session?.user?.role ?? null;
+}
+
 export function assertOnlineResponseIdentity(response, { serverId, userId }) {
   if (!serverId || !userId || response?.serverId !== serverId || response?.userId !== userId) {
     throw new OrbitApiError("online-account-changed", "La respuesta pertenece a otra cuenta o servidor. Vuelve a ingresar antes de continuar.", { status: 409 });

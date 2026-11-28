@@ -11,7 +11,7 @@ import { isLearningLocation, learningPrerequisiteIds } from "../../src/core/know
 import { createWorldIndex, deriveUnlockedAreaIds } from "../../src/core/world-graph.js";
 import { ServerStore } from "./store.mjs";
 import { assertClientVersion } from "./client-policy.mjs";
-import { apiError, normalizeAlias, validatePassword, hashPassword, verifyPassword,
+import { apiError, normalizeAlias, hashPassword, verifyPassword,
   newToken, tokenDigest, AttemptLimiter } from "./auth.mjs";
 
 const PREFIX = "/api/orbit";
@@ -41,28 +41,36 @@ function sameText(a, b) {
   return first.length === second.length && timingSafeEqual(first, second);
 }
 function within(root, path) { const rel = relative(root, path); return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel)); }
-function viewUser(user, state) {
-  return { id: user.id, alias: user.alias, role: user.role,
-    courseIds: user.role === "student" ? [user.courseId]
-      : state.courses.filter((course) => user.role === "admin" || course.teacherIds.includes(user.id)).map(({ id }) => id) };
+function studentEnrollment(state, userId, courseId) {
+  return state.progress.find((entry) => entry.userId === userId && entry.courseId === courseId);
 }
-function viewCourse(course, user) {
-  return { id: course.id, title: course.title, revision: course.edition.revision, maintenance: course.maintenance,
-    ...(user.role === "student" ? {} : { teacherIds: [...course.teacherIds] }) };
+function courseRole(state, user, course) {
+  if (user.role === "admin") return "admin";
+  if (course.teacherIds.includes(user.id)) return "teacher";
+  return studentEnrollment(state, user.id, course.id) ? "student" : null;
+}
+function viewUser(user, state) {
+  return { id: user.id, alias: user.alias, role: user.role, disabled: user.disabled,
+    courseIds: state.courses.filter((course) => courseRole(state, user, course)).map(({ id }) => id) };
+}
+function viewCourse(course, user, state) {
+  const role = courseRole(state, user, course);
+  return { id: course.id, title: course.title, revision: course.edition.revision, maintenance: course.maintenance, role,
+    ...(role === "admin" ? { teacherIds: [...course.teacherIds],
+      studentIds: state.progress.filter((entry) => entry.courseId === course.id).map(({ userId }) => userId) } : {}) };
 }
 function progressOf(state, user, course) {
-  const progress = state.progress.find((entry) => entry.userId === user.id);
-  return { serverId: state.serverId, userId: user.id, courseId: course.id, generation: `${state.epoch}:${user.generation}`,
+  const progress = studentEnrollment(state, user.id, course.id);
+  return { serverId: state.serverId, userId: user.id, courseId: course.id, generation: `${state.epoch}:${progress.generation}`,
     revision: course.edition.revision, completedLocations: [...progress.completedLocations] };
 }
 function authorizeCourse(state, user, id, { teacher = false, student = false } = {}) {
   const course = state.courses.find((entry) => entry.id === id);
-  const permitted = course && (user.role === "teacher" ? course.teacherIds.includes(user.id)
-    : user.role === "student" ? user.courseId === course.id : false);
-  if (!permitted || (teacher && user.role !== "teacher") || (student && user.role !== "student")) {
+  const role = course && courseRole(state, user, course);
+  if (!role || role === "admin" || (teacher && role !== "teacher") || (student && role !== "student")) {
     throw apiError(403, "access-denied", "No tienes acceso a ese curso o a esa operación.");
   }
-  if (user.role === "student" && course.maintenance) {
+  if (role === "student" && course.maintenance) {
     throw apiError(423, "course-maintenance", "El curso está en mantenimiento. Tu avance local se conserva.");
   }
   return course;
@@ -75,7 +83,7 @@ function ensureAliasAvailable(state, alias) {
 }
 function teacherIds(state, ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 50 || new Set(ids).size !== ids.length
-    || ids.some((id) => !state.users.some((user) => user.id === id && user.role === "teacher"))) {
+    || ids.some((id) => !state.users.some((user) => user.id === id && user.role === "account"))) {
     throw apiError(400, "invalid-input", "Selecciona al menos un docente válido, sin duplicados.");
   }
   return [...ids];
@@ -149,6 +157,11 @@ function requireAdminCourse(state, user, courseId) {
   return course;
 }
 
+function requireEnrollmentCourse(state, user, courseId) {
+  return user.role === "admin" ? requireAdminCourse(state, user, courseId)
+    : authorizeCourse(state, user, courseId, { teacher: true });
+}
+
 async function readBody(request) {
   if (request.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw apiError(415, "json-required", "La solicitud requiere JSON.");
@@ -219,16 +232,17 @@ export async function createOrbitServer({
       const matches = cookies.filter((entry) => entry.startsWith(`${cookieName}=`));
       const token = matches.length === 1 ? matches[0].slice(cookieName.length + 1) : "";
       const key = tokenDigest(token); const session = sessions.get(key);
-      const user = session && state.users.find((entry) => entry.id === session.userId
+      const user = session && state.users.find((entry) => entry.id === session.userId && !entry.disabled
         && entry.sessionVersion === session.version && state.epoch === session.epoch);
       if (!user) throw apiError(401, "authentication-required", "Ingresa con tu cuenta para continuar.");
       return { user, session, key };
     };
-    const sessionView = (state, user, session) => ({ serverId: state.serverId,
-      user: viewUser(user, state), csrfToken: session.csrf,
-      courses: state.courses.filter((course) => user.role === "admin"
-        || (user.role === "teacher" ? course.teacherIds.includes(user.id) : user.courseId === course.id))
-        .map((course) => viewCourse(course, user)) });
+    const sessionView = (state, user, session) => {
+      const view = viewUser(user, state);
+      return { serverId: state.serverId, user: view, csrfToken: session.csrf,
+        courses: state.courses.filter((course) => view.courseIds.includes(course.id))
+          .map((course) => viewCourse(course, user, state)) };
+    };
     const revokeUser = (id) => { for (const [key, session] of sessions) if (session.userId === id) sessions.delete(key); };
 
     const handleApi = async (request, response, path) => {
@@ -247,7 +261,7 @@ export async function createOrbitServer({
         const user = state.users.find((entry) => entry.alias === alias);
         const valid = await verifyPassword(body.password, user?.password ?? dummy);
         const current = store.snapshot();
-        if (!user || !valid || !current.users.some((entry) => entry.id === user.id && entry.sessionVersion === user.sessionVersion)
+        if (!user || !valid || !current.users.some((entry) => entry.id === user.id && !entry.disabled && entry.sessionVersion === user.sessionVersion)
           || current.epoch !== state.epoch) throw apiError(401, "invalid-credentials", "Alias o contraseña incorrectos.");
         pruneSessions();
         if (sessions.size >= 2000) throw apiError(503, "session-capacity", "No se pueden abrir más sesiones en este momento.");
@@ -270,33 +284,45 @@ export async function createOrbitServer({
       if (path === "/admin/overview" && method === "GET") {
         requireAdmin(auth.user);
         return json(response, 200, { users: state.users.map((user) => viewUser(user, state)),
-          courses: state.courses.map((course) => viewCourse(course, auth.user)) });
+          courses: state.courses.map((course) => viewCourse(course, auth.user, state)) });
       }
       // Every mutation checks the live identity/authorization again inside the serialized transaction.
       const mutate = (operation, options) => store.transact(async (draft) => {
         const current = authenticate(request, draft);
         return operation(draft, current.user);
       }, options);
-      if (path === "/admin/teachers" && method === "POST") {
+      if (path === "/admin/accounts" && method === "POST") {
         requireAdmin(auth.user); exactFields(body, ["alias", "password"]);
         const alias = normalizeAlias(body.alias); const password = await hashPassword(body.password);
         const user = await mutate((draft, actor) => {
           requireAdmin(actor); ensureAliasAvailable(draft, alias);
-          const created = { id: randomUUID(), alias, password, role: "teacher", courseId: null,
-            generation: randomUUID(), sessionVersion: 1 };
+          const created = { id: randomUUID(), alias, password, role: "account", disabled: false, sessionVersion: 1 };
           draft.users.push(created); return viewUser(created, draft);
         });
         return json(response, 201, { user });
       }
-      const teacherPassword = /^\/admin\/teachers\/([a-f0-9-]+)\/password$/.exec(path);
-      if (teacherPassword && method === "POST") {
+      const accountPassword = /^\/admin\/accounts\/([a-f0-9-]+)\/password$/.exec(path);
+      if (accountPassword && method === "POST") {
         requireAdmin(auth.user); exactFields(body, ["password"]); const password = await hashPassword(body.password);
         await mutate((draft, actor) => {
-          requireAdmin(actor); const user = draft.users.find((entry) => entry.id === teacherPassword[1] && entry.role === "teacher");
-          if (!user) throw apiError(404, "not-found", "No existe ese docente.");
+          requireAdmin(actor); const user = draft.users.find((entry) => entry.id === accountPassword[1] && entry.role === "account");
+          if (!user) throw apiError(404, "not-found", "No existe esa cuenta.");
           user.password = password; user.sessionVersion += 1;
         });
-        revokeUser(teacherPassword[1]); return json(response, 200, { ok: true });
+        revokeUser(accountPassword[1]); return json(response, 200, { ok: true });
+      }
+      const accountStatus = /^\/admin\/accounts\/([a-f0-9-]+)\/status$/.exec(path);
+      if (accountStatus && method === "PUT") {
+        requireAdmin(auth.user); exactFields(body, ["disabled"]);
+        if (typeof body.disabled !== "boolean") throw apiError(400, "invalid-input", "Indica el estado de la cuenta.");
+        await mutate((draft, actor) => {
+          requireAdmin(actor);
+          const user = draft.users.find((entry) => entry.id === accountStatus[1] && entry.role === "account");
+          if (!user) throw apiError(404, "not-found", "No existe esa cuenta.");
+          user.disabled = body.disabled;
+          user.sessionVersion += 1;
+        });
+        revokeUser(accountStatus[1]); return json(response, 200, { ok: true });
       }
       if (path === "/admin/courses" && method === "POST") {
         requireAdmin(auth.user); exactFields(body, ["title", "teacherIds", "document"]);
@@ -311,7 +337,7 @@ export async function createOrbitServer({
           requireAdmin(actor);
           const created = { id: randomUUID(), title: courseTitle, teacherIds: teacherIds(draft, body.teacherIds),
             maintenance: true, edition, compatibility: [] };
-          draft.courses.push(created); return viewCourse(created, actor);
+          draft.courses.push(created); return viewCourse(created, actor, draft);
         });
         return json(response, 201, { course });
       }
@@ -360,7 +386,12 @@ export async function createOrbitServer({
         const course = await mutate((draft, actor) => {
           requireAdmin(actor); const found = draft.courses.find((entry) => entry.id === assignments[1]);
           if (!found) throw apiError(404, "not-found", "No existe ese curso.");
-          found.teacherIds = teacherIds(draft, body.teacherIds); return viewCourse(found, actor);
+          const assigned = teacherIds(draft, body.teacherIds);
+          if (assigned.some((id) => studentEnrollment(draft, id, found.id))) {
+            throw apiError(409, "course-role-conflict", "Una cuenta matriculada como estudiante no puede ser docente de ese curso.");
+          }
+          found.teacherIds = assigned;
+          return viewCourse(found, actor, draft);
         });
         return json(response, 200, { course });
       }
@@ -370,15 +401,16 @@ export async function createOrbitServer({
         const course = state.courses.find(({ id }) => id === offlineEdition[1]);
         if (!course) throw apiError(404, "not-found", "No existe ese curso.");
         return json(response, 200, { serverId: state.serverId, userId: auth.user.id,
-          course: viewCourse(course, auth.user), edition: course.edition, compatibility: course.compatibility });
+          course: viewCourse(course, auth.user, state), edition: course.edition, compatibility: course.compatibility });
       }
-      const match = /^\/courses\/([a-f0-9-]+)\/(edition|progress|students|maintenance|validate|publish)(?:\/([a-f0-9-]+)(\/password)?)?$/.exec(path);
+      const match = /^\/courses\/([a-f0-9-]+)\/(edition|progress|students|maintenance|validate|publish)(?:\/([a-f0-9-]+))?$/.exec(path);
       if (!match) throw apiError(404, "not-found", "No existe esa operación.");
-      const [, courseId, action, targetId, passwordSuffix] = match;
-      const course = authorizeCourse(state, auth.user, courseId);
+      const [, courseId, action, targetId] = match;
+      const course = action === "students" ? requireEnrollmentCourse(state, auth.user, courseId)
+        : authorizeCourse(state, auth.user, courseId);
       if (action === "edition" && method === "GET" && !targetId) {
         return json(response, 200, { serverId: state.serverId, userId: auth.user.id,
-          course: viewCourse(course, auth.user), edition: course.edition, compatibility: course.compatibility });
+          course: viewCourse(course, auth.user, state), edition: course.edition, compatibility: course.compatibility });
       }
       if (action === "progress" && !targetId) {
         authorizeCourse(state, auth.user, courseId, { student: true });
@@ -395,7 +427,7 @@ export async function createOrbitServer({
               throw apiError(400, "invalid-input", "El avance enviado no es válido.");
             }
             const loaded = await materializeCourseEdition(currentCourse.edition);
-            const saved = draft.progress.find((entry) => entry.userId === user.id);
+            const saved = studentEnrollment(draft, user.id, currentCourse.id);
             let incoming;
             if (body.revision === currentCourse.edition.revision) incoming = assertCompleted(body.completedLocations, loaded, saved.completedLocations);
             else {
@@ -418,57 +450,62 @@ export async function createOrbitServer({
           return json(response, 200, progress);
         }
       }
-      authorizeCourse(state, auth.user, courseId, { teacher: true });
       if (action === "students" && method === "GET" && !targetId) {
         const loaded = await materializeCourseEdition(course.edition);
         const academic = new Set(loaded.locations.filter(isLearningLocation).map(({ id }) => id));
-        return json(response, 200, { students: state.users.filter((user) => user.role === "student" && user.courseId === courseId).map((user) => {
-          const progress = progressOf(state, user, course);
+        const enrolled = new Map(state.progress.filter((entry) => entry.courseId === courseId)
+          .map((entry) => [entry.userId, entry]));
+        const students = [];
+        const availableAccounts = [];
+        for (const user of state.users) {
+          const progress = enrolled.get(user.id);
+          if (!progress) {
+            if (user.role === "account" && !user.disabled && !course.teacherIds.includes(user.id)) {
+              availableAccounts.push({ id: user.id, alias: user.alias });
+            }
+            continue;
+          }
           const completedCount = progress.completedLocations.filter((id) => academic.has(id)).length;
-          return { id: user.id, alias: user.alias, courseId, completedLocations: progress.completedLocations,
-            completedCount, totalCount: academic.size, finished: completedCount === academic.size };
-        }) });
+          students.push({ id: user.id, alias: user.alias, courseId, completedLocations: progress.completedLocations,
+            completedCount, totalCount: academic.size, finished: completedCount === academic.size });
+        }
+        return json(response, 200, { students, availableAccounts });
       }
-      if (action === "students" && method === "POST" && !targetId) {
-        exactFields(body, ["alias", "password"]); const alias = normalizeAlias(body.alias);
-        const password = await hashPassword(body.password);
-        const student = await mutate((draft, actor) => {
-          const currentCourse = authorizeCourse(draft, actor, courseId, { teacher: true }); ensureAliasAvailable(draft, alias);
-          const user = { id: randomUUID(), alias, password, role: "student", courseId, generation: randomUUID(), sessionVersion: 1 };
-          draft.users.push(user); draft.progress.push({ userId: user.id, courseId, revision: currentCourse.edition.revision, completedLocations: [] });
-          return { id: user.id, alias, courseId, completedLocations: [], completedCount: 0,
-            totalCount: currentCourse.edition.document.learningNetwork.nodeIds.length, finished: false };
-        });
-        return json(response, 201, { student });
-      }
-      if (action === "students" && targetId && method === "POST" && passwordSuffix) {
-        exactFields(body, ["password"]); const password = await hashPassword(body.password);
+      if (action === "students" && targetId && method === "PUT") {
+        exactFields(body, []);
         await mutate((draft, actor) => {
-          authorizeCourse(draft, actor, courseId, { teacher: true });
-          const student = draft.users.find((entry) => entry.id === targetId && entry.role === "student" && entry.courseId === courseId);
-          if (!student) throw apiError(404, "not-found", "No existe ese estudiante en el curso.");
-          student.password = password; student.sessionVersion += 1;
+          const currentCourse = requireEnrollmentCourse(draft, actor, courseId);
+          const account = draft.users.find((user) => user.id === targetId && user.role === "account" && !user.disabled);
+          if (!account) throw apiError(404, "not-found", "La cuenta no está disponible para matrícula.");
+          if (currentCourse.teacherIds.includes(account.id)) {
+            throw apiError(409, "course-role-conflict", "Un docente del curso no puede ser estudiante en ese mismo curso.");
+          }
+          if (!studentEnrollment(draft, account.id, courseId)) {
+            draft.progress.push({ userId: account.id, courseId, generation: randomUUID(),
+              revision: currentCourse.edition.revision, completedLocations: [] });
+          }
         });
-        revokeUser(targetId); return json(response, 200, { ok: true });
+        return json(response, 200, { ok: true });
       }
-      if (action === "students" && targetId && method === "DELETE" && !passwordSuffix) {
+      if (action === "students" && targetId && method === "DELETE") {
         exactFields(body, ["confirmAlias"]);
         await mutate((draft, actor) => {
-          authorizeCourse(draft, actor, courseId, { teacher: true });
-          const student = draft.users.find((entry) => entry.id === targetId && entry.role === "student" && entry.courseId === courseId);
-          if (!student) throw apiError(404, "not-found", "No existe ese estudiante en el curso.");
-          if (body.confirmAlias !== student.alias) throw apiError(400, "confirmation-required", "Escribe el alias exacto para confirmar la baja de cuenta y avance.");
-          draft.users = draft.users.filter((entry) => entry.id !== targetId);
-          draft.progress = draft.progress.filter((entry) => entry.userId !== targetId);
+          requireEnrollmentCourse(draft, actor, courseId);
+          const enrollment = studentEnrollment(draft, targetId, courseId);
+          if (!enrollment) throw apiError(404, "not-found", "No existe esa matrícula en el curso.");
+          const account = draft.users.find((entry) => entry.id === targetId);
+          if (body.confirmAlias !== account.alias) throw apiError(400, "confirmation-required", "Escribe el alias exacto para confirmar la baja de este curso.");
+          draft.progress = draft.progress.filter((entry) => entry !== enrollment);
         }, { purgeHistory: true });
-        revokeUser(targetId); return json(response, 200, { ok: true });
+        return json(response, 200, { ok: true });
       }
+      if (action !== "students") authorizeCourse(state, auth.user, courseId, { teacher: true });
       if (action === "maintenance" && method === "PUT" && !targetId) {
         exactFields(body, ["enabled"]);
         if (typeof body.enabled !== "boolean") throw apiError(400, "invalid-input", "enabled debe ser booleano.");
         const changed = await mutate((draft, actor) => {
           const found = authorizeCourse(draft, actor, courseId, { teacher: true }); found.maintenance = body.enabled;
-          return viewCourse(found, actor);
+          return viewCourse(found, actor, draft);
         });
         return json(response, 200, { course: changed });
       }
@@ -486,7 +523,7 @@ export async function createOrbitServer({
           const decision = plan.requiresDecision ? "reset-affected" : "preserve";
           if (body.decision !== decision) throw apiError(409, "incompatible-progress", "Confirma explícitamente la decisión del plan de publicación.", { plan });
           applyPublication(draft, found, { plan, edition, next });
-          return { course: viewCourse(found, actor), edition: found.edition, compatibility: found.compatibility };
+          return { course: viewCourse(found, actor, draft), edition: found.edition, compatibility: found.compatibility };
         });
         return json(response, 200, result);
       }

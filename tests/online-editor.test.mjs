@@ -190,22 +190,20 @@ test("documento, fuente incompleta y apariencia quedan aislados por servidor, cu
 test("Owl exige docente online y confirmación exacta para la baja del curso seleccionado", async () => {
   const selected = context(); const calls = [];
   const student = { id: "student-a", courseId: selected.course.id, alias: "Estudiante A", completedCount: 2, totalCount: 4, finished: false, completedLocations: ["a", "b"] };
-  selected.api = { async request(path, options) { calls.push({ path, ...options }); return { students: [student] }; } };
+  const candidate = { id: "account-b", alias: "Estudiante B" };
+  selected.api = { async request(path, options) { calls.push({ path, ...options }); return { students: [student], availableAccounts: [candidate] }; } };
   for (const bad of [{ ...selected, profile: "student" }, { ...selected, offline: true }, { ...selected, course: { ...selected.course, id: "foreign" } }]) {
     assert.throws(() => createOwlActions(bad), /docente/);
     assert.throws(() => new OnlinePublicationController({ context: bad, model: makeModel() }), /docente/);
   }
   const owl = createOwlActions(selected);
-  assert.deepEqual(await owl.list(), [student]);
+  assert.deepEqual(await owl.list(), { students: [student], availableAccounts: [candidate] });
   assert.throws(() => owl.remove(student, "estudiante a"), /exactamente/);
-  assert.throws(() => owl.resetPassword({ ...student, courseId: "foreign" }, "test"), /otro curso/);
   assert.equal(calls.length, 1);
-  await owl.create(" Estudiante nuevo ", "test-password");
-  await owl.resetPassword(student, "replacement-test");
+  await owl.enroll(candidate.id);
   await owl.remove(student, student.alias);
   assert.deepEqual(calls.slice(1), [
-    { path: "/courses/class-a/students", method: "POST", body: { alias: "Estudiante nuevo", password: "test-password" } },
-    { path: "/courses/class-a/students/student-a/password", method: "POST", body: { password: "replacement-test" } },
+    { path: "/courses/class-a/students/account-b", method: "PUT" },
     { path: "/courses/class-a/students/student-a", method: "DELETE", body: { confirmAlias: "Estudiante A" } },
   ]);
   selected.api.request = async () => ({ students: [{ ...student, courseId: "foreign" }] });
@@ -215,7 +213,7 @@ test("Owl exige docente online y confirmación exacta para la baja del curso sel
 test("Owl muestra progreso y finalización, sin renderizar campos ajenos al monitor", async (t) => {
   const env = installContentDOM(); t.after(env.restore);
   const doc = env.document, selected = context();
-  selected.api = { async request() { return { students: [{ id: "s", alias: "Estudiante", courseId: "class-a", completedCount: 3, totalCount: 3, finished: true, answers: "privado-no-renderizar" }] }; } };
+  selected.api = { async request() { return { students: [{ id: "s", alias: "Estudiante", courseId: "class-a", completedCount: 3, totalCount: 3, finished: true, answers: "privado-no-renderizar" }], availableAccounts: [] }; } };
   const parent = doc.createElement("nav"); doc.body.append(parent);
   const panel = mountOwlPanel({ context: selected, documentRef: doc, parent });
   await panel.refresh();

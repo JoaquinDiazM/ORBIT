@@ -1,5 +1,5 @@
 import { ProgressStorage } from "../core/storage.js";
-import { assertOnlineResponseIdentity } from "./api-client.js";
+import { assertOnlineResponseIdentity, onlineCourseRole } from "./api-client.js";
 
 const defaultStorageFactory = (key) => new ProgressStorage(key);
 const CACHE_KIND = "orbit-offline-course";
@@ -30,7 +30,7 @@ function safeIdentity(context) {
   const { serverId, user } = context.session;
   return {
     serverId,
-    user: { id: user.id, alias: user.alias, role: user.role, courseIds: [context.course.id] },
+    user: { id: user.id, alias: user.alias, role: onlineCourseRole(context.session, context.course.id), courseIds: [context.course.id] },
   };
 }
 
@@ -76,10 +76,15 @@ function readAccess(serverId, storageFactory) {
 
 export function activateOfflineAccount(session, { storageFactory = defaultStorageFactory } = {}) {
   const { storage, userId, scopes } = readAccess(session.serverId, storageFactory);
-  const allowed = new Set(session.courses.map(({ id }) => onlineScope(session.serverId, session.user.id, id)));
+  const allowed = new Map(session.courses.map(({ id }) => [onlineScope(session.serverId, session.user.id, id), onlineCourseRole(session, id)]));
   const catalog = storageFactory(savedCoursesKey(session.serverId, session.user.id)).load();
   const known = [...(userId === session.user.id ? scopes : []), ...(Array.isArray(catalog) ? catalog : [])];
-  storage.save({ userId: session.user.id, scopes: [...new Set(known)].filter((scope) => allowed.has(scope)) });
+  const valid = [...new Set(known)].filter((scope) => {
+    if (!allowed.has(scope)) return false;
+    try { return readOfflineCourse(scope, { storageFactory })?.session.user.role === allowed.get(scope); }
+    catch { return false; }
+  });
+  storage.save({ userId: session.user.id, scopes: valid });
 }
 
 export function saveOfflineCourse(context, { edition, compatibility = [], progress, retainedGenerations = [] }, {
@@ -135,10 +140,12 @@ export async function loadOfflineContext({ serverId, courseId, target = "orbit",
     .filter((course) => course?.session.serverId === serverId && course.session.user.id === access.userId);
   const cached = courseId ? copies.find((entry) => entry.course.id === courseId) : copies[0];
   if (!cached) return null;
-  const courses = copies.map((copy) => copy.course);
+  const courses = copies.map((copy) => ({ ...copy.course, role: copy.session.user.role }));
+  const user = { ...cached.session.user, role: cached.session.user.role === "admin" ? "admin" : "account",
+    courseIds: courses.map(({ id }) => id) };
   const entry = (copy) => ({
     api,
-    session: { ...copy.session, user: { ...copy.session.user, courseIds: courses.map(({ id }) => id) }, courses },
+    session: { serverId, user, courses },
     course: copy.course,
     profile: "student",
     scope: copy.scope,

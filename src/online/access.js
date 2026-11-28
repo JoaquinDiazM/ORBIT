@@ -1,4 +1,4 @@
-import { OrbitApiClient, OrbitApiError, createOnlineScope } from "./api-client.js";
+import { OrbitApiClient, OrbitApiError, createOnlineScope, onlineCourseRole } from "./api-client.js";
 import { activateOfflineAccount, forgetOfflineAccess } from "./offline-store.js";
 import { mountAdminPanel } from "./admin-panel.js";
 import { action, announce, createOnlineDialog, field, node, setFormBusy, status } from "./ui.js";
@@ -17,14 +17,16 @@ export function validateOnlineSession(candidate, serverId, { offline = false } =
   if (!candidate || candidate.serverId !== serverId
     || !candidate.user || typeof candidate.user.id !== "string" || !candidate.user.id
     || typeof candidate.user.alias !== "string" || !candidate.user.alias
-    || !["student", "teacher", "admin"].includes(candidate.user.role)
+    || !["account", "student", "teacher", "admin"].includes(candidate.user.role)
     || !Array.isArray(candidate.user.courseIds) || !Array.isArray(candidate.courses)
     || (!offline && (typeof candidate.csrfToken !== "string" || !candidate.csrfToken))) {
     throw new OrbitApiError("invalid-session", "La sesión no coincide con este servidor o no es válida.", { status: 502 });
   }
   const user = candidate.user;
   if (user.courseIds.some((id) => typeof id !== "string" || !id)
-    || (user.role === "student" && user.courseIds.length !== 1)) {
+    || new Set(user.courseIds).size !== user.courseIds.length
+    || (user.role === "student" && user.courseIds.length !== 1)
+    || (user.role === "account" && user.courseIds.length !== candidate.courses.length)) {
     throw new OrbitApiError("invalid-session", "La sesión no contiene una matrícula válida.", { status: 502 });
   }
   const seen = new Set();
@@ -32,7 +34,8 @@ export function validateOnlineSession(candidate, serverId, { offline = false } =
     if (!course || typeof course.id !== "string" || !course.id || seen.has(course.id)
       || typeof course.title !== "string" || typeof course.revision !== "string"
       || typeof course.maintenance !== "boolean"
-      || (user.role !== "admin" && !user.courseIds.includes(course.id))) {
+      || (user.role !== "admin" && !user.courseIds.includes(course.id))
+      || (user.role === "account" && !["teacher", "student"].includes(course.role))) {
       throw new OrbitApiError("invalid-session", "La lista de cursos autorizados no es válida.", { status: 502 });
     }
     seen.add(course.id);
@@ -111,7 +114,7 @@ export function mountOnlineSession(context, { documentRef = document, windowRef 
     announce(state, detail, error);
     if (!view.dialog.open && live.textContent !== detail) announce(live, detail, error);
   }
-  const studentAccount = context.session.user.role === "student";
+  const studentAccount = onlineCourseRole(context.session, context.course.id) === "student";
   showStatus(context.offline
     ? studentAccount ? "Sin conexión. El avance se sincronizará al reconectar."
       : "Sin conexión. Esta copia es para estudio y su avance se guarda en este dispositivo."
@@ -170,7 +173,7 @@ function loginForm({ api, shell, serverId, documentRef, initialError }) {
       alias.label, password.label, node(documentRef, "button", { type: "submit", text: "Ingresar" }), message,
     ]);
     shell.replaceChildren(node(documentRef, "h1", { text: "Ingresar a ORBIT" }),
-      node(documentRef, "p", { text: "Usa el alias y la contraseña que te entregó tu docente o administrador. No necesitas registrarte." }), form);
+      node(documentRef, "p", { text: "Usa el alias y la contraseña que te entregó Administración." }), form);
     if (initialError) announce(message, initialError.message, true);
     alias.input.focus();
     let busy = false;
@@ -198,9 +201,10 @@ function loginForm({ api, shell, serverId, documentRef, initialError }) {
 
 function selectCourse({ session, shell, documentRef, windowRef, requestedCourseId, forceChoice, onLogout }) {
   const requested = session.courses.find((course) => course.id === requestedCourseId);
-  const allowedNow = (course) => session.user.role !== "student" || !course.maintenance;
+  const allowedNow = (course) => onlineCourseRole(session, course.id) !== "student" || !course.maintenance;
   if (!forceChoice && requested && allowedNow(requested)) return Promise.resolve(requested);
-  if (!forceChoice && !requestedCourseId && session.courses.length === 1 && allowedNow(session.courses[0])) {
+  if (session.user.role !== "account" && !forceChoice && !requestedCourseId
+    && session.courses.length === 1 && allowedNow(session.courses[0])) {
     return Promise.resolve(session.courses[0]);
   }
   return new Promise((resolve) => {
@@ -212,8 +216,9 @@ function selectCourse({ session, shell, documentRef, windowRef, requestedCourseI
     for (const course of session.courses) {
       const button = action(documentRef, course.title, () => resolve(course));
       button.disabled = !allowedNow(course);
+      const role = onlineCourseRole(session, course.id) === "teacher" ? "Docente" : "Estudiante";
       list.append(node(documentRef, "div", { className: "online-course-card" }, [button,
-        node(documentRef, "span", { text: course.maintenance ? "En mantenimiento" : "Disponible" }),
+        node(documentRef, "span", { text: `${role} · ${course.maintenance ? "En mantenimiento" : "Disponible"}` }),
       ]));
     }
     shell.append(node(documentRef, "div", { className: "online-actions" }, [
@@ -235,6 +240,7 @@ export async function resolveOnlineContext({
   const url = new URL(windowRef.location.href);
   const requestedCourseId = url.searchParams.get("course");
   let session;
+  let signedIn = false;
   try {
     session = validateOnlineSession(await api.request("/session"), markers.serverId);
     api.setSession(session);
@@ -256,7 +262,9 @@ export async function resolveOnlineContext({
         if (choice) {
           const selected = cachedSession.courses.find((entry) => entry.id === choice.course.id);
           if (!selected || choice.session.user.id !== cachedSession.user.id) throw new Error("La copia no pertenece a esta cuenta.");
-          const context = { ...choice, api, session: cachedSession, course: selected, profile: "student", scope: createOnlineScope(markers.serverId, cachedSession.user.id, selected.id), offline: true };
+          const context = { ...choice, api, session: cachedSession, course: selected, profile: "student",
+            scope: createOnlineScope(markers.serverId, cachedSession.user.id, selected.id), offline: true,
+            offlineAccountActive: Boolean(activateOffline) };
           releaseAccessShell(shell, documentRef);
           mountOnlineSession(context, { documentRef, windowRef });
           return context;
@@ -264,6 +272,7 @@ export async function resolveOnlineContext({
       }
     }
     session = await loginForm({ api, shell, serverId: markers.serverId, documentRef, initialError: error.status === 401 ? null : error });
+    signedIn = true;
   }
   const offlineAccountActive = target === "orbit" && Boolean(activateOffline);
   activateOffline?.(session);
@@ -278,13 +287,15 @@ export async function resolveOnlineContext({
     mountAdminPanel({ api, session, root: shell, documentRef, onLogout, editMapInvitations: target === "editor", offlineAccountActive });
     return new Promise(() => {});
   }
-  const course = await selectCourse({ session, shell, documentRef, windowRef, requestedCourseId, forceChoice: url.searchParams.get("chooseCourse") === "1", onLogout });
+  const forceChoice = url.searchParams.get("chooseCourse") === "1" || (signedIn && session.user.role === "account");
+  const course = await selectCourse({ session, shell, documentRef, windowRef, requestedCourseId, forceChoice, onLogout });
   url.searchParams.set("course", course.id);
   url.searchParams.delete("chooseCourse");
   url.searchParams.delete("profile");
   url.searchParams.delete("debug");
   windowRef.history.replaceState(null, "", url.href);
-  const context = { api, session, course, profile: session.user.role, scope: createOnlineScope(markers.serverId, session.user.id, course.id), offline: false, offlineAccountActive };
+  const profile = onlineCourseRole(session, course.id);
+  const context = { api, session, course, profile, scope: createOnlineScope(markers.serverId, session.user.id, course.id), offline: false, offlineAccountActive };
   releaseAccessShell(shell, documentRef);
   mountOnlineSession(context, { documentRef, windowRef });
   return context;

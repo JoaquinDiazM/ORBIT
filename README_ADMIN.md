@@ -80,13 +80,18 @@ de distribuirlo.
 
 ## Crear un curso y dar acceso
 
-1. Entra por el enlace del servidor con la cuenta administradora. Crea un docente y un curso,
-   y asigna ese curso al docente.
+1. Entra por el enlace del servidor con la cuenta administradora. Usa **Crear cuenta** para
+   cada persona. Al crear un curso, selecciona al menos un **Docente responsable**.
 2. Entra como docente en **ORBIT Editor** para preparar o importar el contenido. Activa
    **Mantenimiento** antes de publicar cambios y revisa su impacto en el avance.
-3. En **Owl**, crea las cuentas de los estudiantes. Entrega por un canal privado la dirección
-   HTTPS y las credenciales de ORBIT de cada participante.
+3. Matricula cuentas existentes desde **Matrículas de estudiantes** en Administración o desde
+   **Owl** como docente del curso. Administración entrega el enlace HTTPS y las credenciales por
+   un canal privado. Cada persona entra una vez y elige un curso en su catálogo.
 4. Comprueba con una cuenta de estudiante que el curso abre y que su avance aparece en Owl.
+
+La misma cuenta puede ser docente y estudiante en cursos distintos. Administración restablece
+contraseñas, suspende y reactiva cuentas. La baja en Owl quita la matrícula y el avance del
+curso seleccionado. Una suspensión conserva las asignaciones y el avance del servidor.
 
 ## Copias y actualizaciones
 
@@ -112,6 +117,8 @@ Después verifica y arranca la instancia con tus comandos habituales.
 
 - Los cursos, las cuentas y los avances permanecen en `datos/`. El docente puede
   consultar el avance desde Owl y decide las operaciones sobre él.
+- La actualización a 1.3.1 convierte el estado v1 a v2 al persistir el siguiente cambio.
+  Conserva credenciales, asignaciones y avances. Guarda un respaldo previo para volver a 1.3.0.
 - Puedes conservar una copia privada en `backups/`. Si eliges una copia temporal,
   se usa para comprobar la compatibilidad durante la actualización.
 - De forma predeterminada se aplica la compatibilidad habitual. La opción de

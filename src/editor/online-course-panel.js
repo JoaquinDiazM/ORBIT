@@ -1,4 +1,5 @@
 import { action, announce, coursePath, createOnlineDialog, field, node, status } from "../online/ui.js";
+import { onlineCourseRole } from "../online/api-client.js";
 
 export class OnlinePublicationController {
   constructor({ context, model, draftStorage = null }) {
@@ -49,7 +50,7 @@ export class OnlinePublicationController {
       throw new Error("La sesión cambió. Recarga antes de continuar.");
     }
     const course = session.courses?.find((entry) => entry.id === this.context.course.id);
-    if (!course) throw new Error("Esta cuenta ya no tiene acceso al curso.");
+    if (!course || onlineCourseRole(session, course.id) !== "teacher") throw new Error("Esta cuenta ya no tiene acceso docente al curso.");
     this.context.api.setSession(session);
     this.context.course = course;
     if (course.revision !== this.baseRevision) this.invalidate();

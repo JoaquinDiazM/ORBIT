@@ -79,8 +79,8 @@ Para una prueba en la misma máquina:
 node scripts/orbit-server.mjs serve --data RUTA_PRIVADA --host 127.0.0.1 --port 8080 --origin http://127.0.0.1:8080
 ```
 
-La terminal imprime el enlace. Abre el panel con la cuenta administradora, crea un docente y
-un curso, asígnalo y vuelve a entrar como docente para importar el borrador o preparar otro.
+La terminal imprime el enlace. Abre Administración, crea una cuenta y asígnala como docente
+responsable al crear el curso. Entra con esa cuenta y elige el curso en el catálogo.
 Este enlace loopback no sirve directamente para otros equipos.
 
 Para Internet/VPN, usa el nombre y certificado entregados por el administrador de red:
@@ -111,10 +111,13 @@ el token del diagnóstico. No detiene procesos y rechaza un propietario vivo o a
 
 ## Cuentas, Owl y mantenimiento
 
-El docente crea un alias único y contraseña para cada estudiante de su curso. Una cuenta
-estudiantil pertenece a un curso; una misma persona usa otra cuenta en otro curso. Entrega
-las credenciales por un canal apropiado. Owl muestra avance y finalización, sin respuestas
-ni intentos. Restablecer contraseña conserva el avance; eliminar elimina cuenta y avance.
+Administración crea las cuentas, asigna roles por curso y restablece contraseñas. Cada persona
+usa el mismo alias y contraseña para entrar a su catálogo de cursos. Puede ser docente y
+estudiante en cursos distintos. Entrega sus credenciales por un canal apropiado.
+
+El docente matricula cuentas existentes en su curso desde Owl, que muestra avance y
+finalización. La baja de una matrícula quita únicamente el avance de ese curso. Una suspensión
+o un cambio de contraseña interrumpe las sesiones de la cuenta y conserva su avance.
 
 Prepara el borrador en este dispositivo e importa/exporta para trasladarlo. Para publicar,
 activa mantenimiento, valida la edición y revisa su impacto. Si hay cambios incompatibles,

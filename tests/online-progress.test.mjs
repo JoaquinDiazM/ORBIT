@@ -6,6 +6,7 @@ import { ProgressStorage } from "../src/core/storage.js";
 import { materializeCourseEdition } from "../src/core/course-edition.js";
 import { reconcileCompletedLocations } from "../src/core/course-progress-compatibility.js";
 import { OnlineProgressSync } from "../src/online/progress-sync.js";
+import { onlineCourseRole } from "../src/online/api-client.js";
 import { prepareOnlineRuntime } from "../src/online/runtime-course.js";
 import { acquireOnlineRuntimeLock } from "../src/online/runtime-lock.js";
 import {
@@ -218,7 +219,7 @@ test("docentes y administradores recuperan sus cursos sin capacidades ni sincron
       saveOfflineCourse({ session, course, offlineAccountActive: true, scope: onlineScope("server", role, course.id) }, { edition }, env);
     }
     const result = await loadOfflineContext({ serverId: "server", courseId: "one", api }, env);
-    assert.equal(result.session.user.role, role);
+    assert.equal(onlineCourseRole(result.session, "one"), role);
     assert.equal(result.profile, "student");
     assert.deepEqual(result.choices.map(({ course }) => course.id), ["two", "one"]);
     assert.equal(result.cached.progress, null);
@@ -232,6 +233,25 @@ test("docentes y administradores recuperan sus cursos sin capacidades ni sincron
   assert.equal((await loadOfflineContext({ serverId: "server", api }, env)).session.user.id, "teacher");
   forgetOfflineAccess("server", env);
   assert.equal(await loadOfflineContext({ serverId: "server", api }, env), null);
+});
+
+test("una cuenta conserva copias mixtas por curso y deja de ofrecer roles revocados", async () => {
+  const env = setup();
+  const student = { ...env.context.course, role: "student" };
+  const teacher = { ...student, id: "course-b", role: "teacher" };
+  const session = { ...env.context.session, user: { ...env.context.session.user, role: "account", courseIds: [student.id, teacher.id] },
+    courses: [student, teacher] };
+  for (const course of session.courses) {
+    const scope = onlineScope(session.serverId, session.user.id, course.id);
+    saveOfflineCourse({ ...env.context, session, course, scope }, { edition, progress: env.state.progress }, env);
+  }
+  const offline = await loadOfflineContext({ serverId: session.serverId }, env);
+  assert.deepEqual(offline.choices.map(({ course }) => [course.id, onlineCourseRole(offline.session, course.id)]),
+    [[teacher.id, "teacher"], [student.id, "student"]]);
+  const permissionsChanged = { ...session, courses: [student, { ...teacher, role: "student" }] };
+  activateOfflineAccount(permissionsChanged, env);
+  assert.equal(await loadOfflineContext({ serverId: session.serverId, courseId: teacher.id }, env), null);
+  assert.equal((await loadOfflineContext({ serverId: session.serverId }, env)).course.id, student.id);
 });
 
 test("restauración cambia generación, no resucita avance y conserva copia exportable", async () => {

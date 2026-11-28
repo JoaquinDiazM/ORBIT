@@ -12,8 +12,32 @@ const unique = (values) => new Set(values).size === values.length;
 const record = (value) => value && typeof value === "object" && !Array.isArray(value);
 function invalid(message) { throw apiError(400, "invalid-store", message); }
 
+function migrateServerState(state) {
+  if (state.schemaVersion !== 1) return state;
+  if (!Array.isArray(state.users) || !Array.isArray(state.courses) || !Array.isArray(state.progress)
+    || ![...state.users, ...state.courses, ...state.progress].every(record)) invalid("Formato de servidor inválido.");
+  const users = new Map(state.users.map((user) => [user.id, user]));
+  const students = new Set(state.users.filter((user) => user.role === "student").map((user) => user.id));
+  if (state.users.some((user) => !["admin", "teacher", "student"].includes(user.role)
+    || !UUID.test(user.generation) || (user.role !== "student" && user.courseId !== null))
+    || state.courses.some((course) => !Array.isArray(course.teacherIds)
+      || course.teacherIds.some((id) => users.get(id)?.role !== "teacher"))) invalid("Asignaciones anteriores inválidas.");
+  const progress = state.progress.map((entry) => {
+    const user = users.get(entry.userId);
+    if (!students.delete(entry.userId) || user.courseId !== entry.courseId) invalid("Matrícula anterior inválida.");
+    return { ...entry, generation: user.generation };
+  });
+  if (students.size) invalid("Falta el avance de una matrícula anterior.");
+  return {
+    ...state, schemaVersion: 2, progress,
+    users: state.users.map(({ id, alias, role, password, sessionVersion }) => ({
+      id, alias, role: role === "admin" ? "admin" : "account", disabled: false, password, sessionVersion,
+    })),
+  };
+}
+
 export async function validateServerState(state) {
-  if (!record(state) || state.kind !== "orbit-server-state" || state.schemaVersion !== 1
+  if (!record(state) || state.kind !== "orbit-server-state" || state.schemaVersion !== 2
     || !UUID.test(state.serverId) || !UUID.test(state.epoch)
     || !Array.isArray(state.users) || !Array.isArray(state.courses) || !Array.isArray(state.progress)
     || state.users.length > 1000 || state.courses.length > 50 || state.progress.length > 1000
@@ -24,11 +48,10 @@ export async function validateServerState(state) {
   const courses = new Map(state.courses.map((course) => [course.id, course]));
   for (const user of state.users) {
     if (!UUID.test(user.id) || normalizeAlias(user.alias) !== user.alias
-      || !["admin", "teacher", "student"].includes(user.role) || !validPasswordRecord(user.password)
+      || !["admin", "account"].includes(user.role) || !validPasswordRecord(user.password)
       || !Number.isSafeInteger(user.sessionVersion) || user.sessionVersion < 1
-      || !UUID.test(user.generation)
-      || (user.role === "student" ? !courses.has(user.courseId) : user.courseId !== null)) {
-      invalid("Cuenta inválida o fuera de su curso.");
+      || typeof user.disabled !== "boolean" || (user.role === "admin" && user.disabled)) {
+      invalid("Cuenta inválida.");
     }
   }
   if (!state.users.some((user) => user.role === "admin")) invalid("Falta la cuenta administradora.");
@@ -36,7 +59,8 @@ export async function validateServerState(state) {
   for (const course of state.courses) {
     if (!UUID.test(course.id) || !text(course.title) || course.title.length > 160
       || typeof course.maintenance !== "boolean" || !Array.isArray(course.teacherIds)
-      || !unique(course.teacherIds) || course.teacherIds.some((id) => users.get(id)?.role !== "teacher")
+      || !course.teacherIds.length || !unique(course.teacherIds)
+      || course.teacherIds.some((id) => users.get(id)?.role !== "account")
       || !Array.isArray(course.compatibility) || course.compatibility.length > 1000) {
       invalid("Curso inválido.");
     }
@@ -58,18 +82,18 @@ export async function validateServerState(state) {
       && course.compatibility.at(-1).toRevision !== course.edition.revision) invalid("Historial incompleto.");
   }
   const seen = new Set();
+  const allowedLocations = new Map([...materialized].map(([id, edition]) => [id, new Set(edition.locations
+    .filter((location) => !["base", "debug"].includes(location.kind)).map((location) => location.id))]));
   for (const progress of state.progress) {
     const user = users.get(progress.userId);
     const course = courses.get(progress.courseId);
-    const allowed = new Set((materialized.get(progress.courseId)?.locations ?? [])
-      .filter((location) => !["base", "debug"].includes(location.kind)).map(({ id }) => id));
-    if (!user || user.role !== "student" || user.courseId !== progress.courseId
-      || seen.has(progress.userId) || !course || progress.revision !== course.edition.revision
+    const membership = `${progress.courseId}:${progress.userId}`;
+    if (user?.role !== "account" || !course || course.teacherIds.includes(user.id)
+      || seen.has(membership) || !UUID.test(progress.generation) || progress.revision !== course.edition.revision
       || !Array.isArray(progress.completedLocations) || !unique(progress.completedLocations)
-      || progress.completedLocations.some((id) => !allowed.has(id))) invalid("Avance inválido.");
-    seen.add(progress.userId);
+      || progress.completedLocations.some((id) => !allowedLocations.get(course.id).has(id))) invalid("Matrícula o avance inválido.");
+    seen.add(membership);
   }
-  if (state.users.some((user) => user.role === "student" && !seen.has(user.id))) invalid("Cuenta sin avance.");
   return state;
 }
 
@@ -89,8 +113,8 @@ export async function decodeBackup(bytes) {
     || envelope.digest !== createHash("sha256").update(JSON.stringify(envelope.state)).digest("hex")) {
     invalid("La copia no coincide con su digest.");
   }
-  await validateServerState(envelope.state);
-  return envelope.state;
+  const state = migrateServerState(envelope.state);
+  return validateServerState(state);
 }
 
 async function readVerifiedBackup(path) {
@@ -293,8 +317,8 @@ export async function restoreServerBackup(directory, source) {
 }
 
 export function createInitialServerState(admin) {
-  return { kind: "orbit-server-state", schemaVersion: 1, serverId: randomUUID(), epoch: randomUUID(),
-    users: [{ id: randomUUID(), alias: admin.alias, role: "admin", courseId: null,
-      generation: randomUUID(), sessionVersion: 1, password: admin.password }],
+  return { kind: "orbit-server-state", schemaVersion: 2, serverId: randomUUID(), epoch: randomUUID(),
+    users: [{ id: randomUUID(), alias: admin.alias, role: "admin", disabled: false,
+      sessionVersion: 1, password: admin.password }],
     courses: [], progress: [], updatedAt: new Date().toISOString() };
 }

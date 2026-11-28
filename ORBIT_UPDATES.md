@@ -265,14 +265,15 @@ Sin propuestas pendientes de clasificar.
 ## Cohorte inmediata
 
 - Versión: `1.3.1`
-- Estado de la cohorte: `abierta`
+- Estado de la cohorte: `cerrada`
 - IDs: `UPD-048`, `UPD-049`
+- Cierre confirmado por JoaquinDiazM: 2026-11-28.
 
 ## Actualizaciones activas
 
 ### UPD-048 — Plantilla de anillo simple en Bee
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 
@@ -328,12 +329,12 @@ junto a la disposición vigente de dos anillos bloqueados por nivel.
   `tmp/UPD-048/primer-recorrido.orbit.json` y se verificó su persistencia al recargar.
   El servidor de ensayo materializó la revisión
   `sha256:5153fd4245657be5d05260cbdd6950ad08301e6366498ff6918b7fd18b93ebf9`.
-- Revisión manual humana: pendiente. Comprobar en Edge el selector de Bee y
-  crear un curso nuevo con el archivo desde Administración en un servidor local.
+- Revisión manual humana: JoaquinDiazM aprobó la plantilla y el entregable el
+  2026-11-28.
 
 ### UPD-049 — Catálogo de cursos tras ingresar a ORBIT
 
-- Estado: `propuesto`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 
@@ -346,26 +347,64 @@ desde Owl, incluso con docentes distintos.
 
 #### Especificación elaborada por el agente
 
-- Criterios propuestos: tras iniciar sesión, mostrar un catálogo con los
+- Criterios acordados: tras iniciar sesión, mostrar un catálogo con los
   cursos autorizados y abrir el elegido. Mostrar el estado de los cursos en
   mantenimiento. Cada curso conserva su avance y permisos por separado.
-- El servidor hoy exige alias únicos y una sola matrícula por estudiante.
-  Revisar el alta en Owl, las matrículas existentes y la autorización de cada
-  curso, incluido el alcance del ADR 0013. Un alias coincidente por sí solo
-  nunca concede acceso ni reúne avances.
-- Propuesta para Owl: al matricular con alias y contraseña coincidentes,
-  añadir el curso a la identidad existente. Si no coinciden, rechazar el alta
-  sin cambiar su contraseña ni su acceso a otros cursos. Una baja desde Owl
-  afecta únicamente a la matrícula de ese curso.
+- Decisión de JoaquinDiazM: una cuenta del servidor, con credenciales que
+  gestiona exclusivamente Administración. Admin crea, gestiona y asigna
+  cuentas como docentes o estudiantes. Docente matricula cuentas existentes
+  como estudiantes en sus propios cursos desde Owl. La baja actúa por curso.
+- Una misma identidad puede ser docente en un curso y estudiante en otro.
+  El servidor impide que tenga ambos roles en el mismo curso. Owl limita su
+  catálogo a cuentas matriculables y nunca expone contraseñas ni hashes.
+- Invariantes: preservar IDs, finalizaciones, generación de progreso y permisos
+  en la migración de datos. Control de accesos y gestión de cuenta en servidor.
 
 #### Preguntas bloqueantes
 
-- Confirmar la política para alias existentes y bajas por curso antes de
-  autorizar la implementación.
+- Ninguna. Alcance y autorización registrados el 2026-11-28.
 
 #### Implementación y revisión
 
-- Resultado: pendiente de autorización de JoaquinDiazM.
+- Base revisada: ORBIT 1.3.0. Las cuentas v1 distinguían un rol global y
+  ligaban cada estudiante a un solo curso. El catálogo ya tenía selección
+  básica, pero omitía la pantalla al haber un único curso disponible.
+- Rutas propias: almacenamiento y API del servidor, catálogo, Administración,
+  Owl, carga y sincronización por curso, guías operativas y ADR 0013.
+- Resultado: Administración crea cuentas, restablece contraseñas, suspende y
+  reactiva cuentas y asigna sus roles. Owl matricula cuentas existentes en el
+  curso de su docente. Una baja afecta solo a esa matrícula. El esquema v2
+  conserva los IDs, credenciales, asignaciones y generaciones del esquema v1.
+- Pruebas automáticas: `npm run check` pasó en una copia aislada de Windows,
+  con 718 pruebas superadas, cinco omitidas y cero fallos. Las pruebas HTTP
+  verificaron migración v1, rol por curso, rechazo de roles simultáneos,
+  permisos, suspensión, sesiones y avances independientes. El piloto local
+  usó dos cursos y diez cuentas estudiantiles y comprobó la reconexión offline.
+- Preflight del entorno: build validado `559a2ab1139e` concordante con la
+  fuente y el paquete de 511 archivos. El puerto local 4173 quedó libre,
+  sin locks, journals, tombstones ni procesos propios. El servidor de ensayo
+  verificó HTTPS, `Cache-Control: no-store` e inicio y cierre de sesión con
+  datos desechables. Se cerró y quedó listo para inicialización humana.
+- Revisión manual humana: pendiente. Verificar en el ensayo HTTPS la creación
+  administrativa, una cuenta mixta, el catálogo, los permisos de Owl y una
+  baja que conserve el acceso y avance de otro curso.
+
+### UPD-050 — Consultar el changelog desde el actualizador
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.2`
+
+#### Solicitud original
+
+Mostrar el changelog de la última actualización desde el botón del
+actualizador. Incorporar el mismo acceso en Android.
+
+#### Especificación elaborada por el agente
+
+- Criterio propuesto: en los clientes de Windows y Android, abrir desde
+  Actualizaciones las notas de la última versión oficial anunciada.
+- Primera propuesta de 1.3.2. Alcance detallado y autorización en esa cohorte.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

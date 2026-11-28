@@ -1,4 +1,4 @@
-import { action, announce, field, node, setFormBusy, status } from "./ui.js";
+import { accountPicker, action, announce, coursePath, field, node, setFormBusy, status } from "./ui.js";
 import { MAP_INVITATION_MAX_LENGTH } from "../core/map-invitations.js";
 import { materializeCourseEdition } from "../core/course-edition.js";
 import { assertOnlineResponseIdentity } from "./api-client.js";
@@ -13,7 +13,7 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
   const refreshButton = action(documentRef, "Actualizar", () => void refresh());
   root.replaceChildren(
     node(documentRef, "h1", { text: "Administración de ORBIT" }),
-    node(documentRef, "p", { text: `Cuenta administradora: ${session.user.alias}. Asigna docentes y cursos; Owl pertenece a cada docente.` }),
+    node(documentRef, "p", { text: `Cuenta administradora: ${session.user.alias}. Crea cuentas y asigna sus roles en cada curso.` }),
     node(documentRef, "div", { className: "online-actions" }, [
       refreshButton,
       editMapInvitations ? node(documentRef, "a", { href: "./index.html", text: "Volver a ORBIT" })
@@ -48,12 +48,36 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
   function teacherChoices(teachers, selected = []) {
     const group = node(documentRef, "fieldset", {}, [node(documentRef, "legend", { text: "Docentes responsables" })]);
     const controls = teachers.map((teacher) => {
-      const control = field(documentRef, teacher.alias, { type: "checkbox", value: teacher.id });
+      const control = field(documentRef, teacher.disabled ? `${teacher.alias} · Suspendida` : teacher.alias, { type: "checkbox", value: teacher.id });
       control.input.checked = selected.includes(teacher.id);
       group.append(control.label);
       return control.input;
     });
     return { group, selected: () => controls.filter((input) => input.checked).map((input) => input.value) };
+  }
+
+  function courseEnrollments(course, accounts) {
+    const route = `${coursePath(course.id)}/students`;
+    const studentIds = new Set(course.studentIds ?? []);
+    const candidates = accounts.filter(({ id, disabled }) => !disabled && !studentIds.has(id) && !course.teacherIds.includes(id));
+    const details = node(documentRef, "details", { className: "online-form" }, [node(documentRef, "summary", { text: "Matrículas de estudiantes" })]);
+    if (candidates.length) {
+      const picker = accountPicker(documentRef, candidates);
+      const form = node(documentRef, "form", { className: "online-form" }, [picker.label,
+        node(documentRef, "button", { type: "submit", text: "Matricular estudiante" })]);
+      submit(form, () => api.request(`${route}/${encodeURIComponent(picker.select.value)}`, { method: "PUT" }));
+      details.append(form);
+    } else details.append(node(documentRef, "p", { text: "No hay cuentas disponibles para matricular." }));
+    for (const account of accounts.filter(({ id }) => studentIds.has(id))) {
+      const confirm = field(documentRef, `Alias para quitar la matrícula de ${account.alias}`, { required: true, autocomplete: "off" });
+      const remove = node(documentRef, "form", { className: "online-form" }, [confirm.label,
+        node(documentRef, "button", { type: "submit", text: "Quitar matrícula y avance de este curso" })]);
+      submit(remove, () => api.request(`${route}/${encodeURIComponent(account.id)}`, {
+        method: "DELETE", body: { confirmAlias: confirm.input.value },
+      }));
+      details.append(remove);
+    }
+    return details;
   }
 
   function mapInvitations(course) {
@@ -94,33 +118,39 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
   }
 
   function render(overview) {
-    const teachers = overview.users.filter((user) => user.role === "teacher");
-    const teacherSection = node(documentRef, "section", {}, [node(documentRef, "h2", { text: "Docentes" })]);
-    const alias = field(documentRef, "Alias del docente", { required: true, maxlength: 80, autocomplete: "off" });
+    const accounts = overview.users.filter((user) => user.role === "account");
+    const accountSection = node(documentRef, "section", {}, [node(documentRef, "h2", { text: "Cuentas" })]);
+    const alias = field(documentRef, "Alias de la cuenta", { required: true, maxlength: 80, autocomplete: "off" });
     const password = field(documentRef, "Contraseña inicial", { type: "password", required: true, autocomplete: "new-password", maxlength: 256 });
-    const createTeacher = node(documentRef, "form", { className: "online-form" }, [
-      alias.label, password.label, node(documentRef, "button", { type: "submit", text: "Crear docente" }),
+    const createAccount = node(documentRef, "form", { className: "online-form" }, [
+      alias.label, password.label, node(documentRef, "button", { type: "submit", text: "Crear cuenta" }),
     ]);
-    submit(createTeacher, () => api.request("/admin/teachers", {
+    submit(createAccount, () => api.request("/admin/accounts", {
       method: "POST", body: { alias: alias.input.value.trim(), password: password.input.value },
     }), password.input);
-    teacherSection.append(createTeacher);
-    if (!teachers.length) teacherSection.append(node(documentRef, "p", { text: "Crea un docente antes de asignar un curso." }));
-    for (const teacher of teachers) {
-      const replacement = field(documentRef, `Nueva contraseña de ${teacher.alias}`, { type: "password", required: true, autocomplete: "new-password", maxlength: 256 });
+    accountSection.append(createAccount);
+    if (!accounts.length) accountSection.append(node(documentRef, "p", { text: "Crea una cuenta antes de asignar responsables a un curso." }));
+    for (const account of accounts) {
+      const route = `/admin/accounts/${encodeURIComponent(account.id)}`;
+      const replacement = field(documentRef, `Nueva contraseña de ${account.alias}`, { type: "password", required: true, autocomplete: "new-password", maxlength: 256 });
       const form = node(documentRef, "form", { className: "online-form online-row" }, [
-        node(documentRef, "strong", { text: teacher.alias }), replacement.label,
+        replacement.label,
         node(documentRef, "button", { type: "submit", text: "Restablecer contraseña" }),
       ]);
-      submit(form, () => api.request(`/admin/teachers/${encodeURIComponent(teacher.id)}/password`, {
+      submit(form, () => api.request(`${route}/password`, {
         method: "POST", body: { password: replacement.input.value },
       }), replacement.input);
-      teacherSection.append(form);
+      const change = node(documentRef, "form", { className: "online-form" }, [
+        node(documentRef, "button", { type: "submit", text: account.disabled ? "Reactivar cuenta" : "Suspender cuenta" })]);
+      submit(change, () => api.request(`${route}/status`, { method: "PUT", body: { disabled: !account.disabled } }));
+      accountSection.append(node(documentRef, "details", {}, [
+        node(documentRef, "summary", { text: `${account.alias}${account.disabled ? " · Suspendida" : ""}` }), form, change,
+      ]));
     }
 
     const courseSection = node(documentRef, "section", {}, [node(documentRef, "h2", { text: "Cursos" })]);
     const title = field(documentRef, "Título del curso", { required: true, maxlength: 160 });
-    const selection = teacherChoices(teachers);
+    const selection = teacherChoices(accounts.filter((account) => !account.disabled));
     const imported = field(documentRef, "Documento de Editor (opcional)", { type: "file", accept: "application/json,.json" });
     const createCourse = node(documentRef, "form", { className: "online-form" }, [
       title.label, selection.group, imported.label,
@@ -143,7 +173,8 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
     });
     courseSection.append(createCourse);
     for (const course of overview.courses) {
-      const assignments = teacherChoices(teachers, course.teacherIds);
+      const eligible = accounts.filter(({ id, disabled }) => (!disabled || course.teacherIds.includes(id)) && !course.studentIds?.includes(id));
+      const assignments = teacherChoices(eligible, course.teacherIds);
       const form = node(documentRef, "form", { className: "online-form online-row" }, [
         node(documentRef, "h3", { text: course.title }),
         node(documentRef, "p", { text: course.maintenance ? "En mantenimiento" : "Disponible para estudiantes" }),
@@ -155,7 +186,7 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
         if (!teacherIds.length) throw new Error("El curso necesita al menos un docente responsable.");
         return api.request(`/admin/courses/${encodeURIComponent(course.id)}/teachers`, { method: "PUT", body: { teacherIds } });
       });
-      courseSection.append(form);
+      courseSection.append(form, courseEnrollments(course, accounts));
       if (offlineAccountActive) {
         const save = action(documentRef, "Guardar curso para estudiar sin conexión", async () => {
           save.disabled = true;
@@ -180,7 +211,7 @@ export function mountAdminPanel({ api, session, root, documentRef = document, on
       }
       if (editMapInvitations) courseSection.append(mapInvitations(course));
     }
-    contents.replaceChildren(teacherSection, courseSection);
+    contents.replaceChildren(accountSection, courseSection);
   }
 
   async function refresh() {

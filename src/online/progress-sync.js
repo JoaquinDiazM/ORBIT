@@ -1,6 +1,7 @@
 import { sanitizeCompletedLocations } from "../core/course-progress-compatibility.js";
 import { saveOfflineCourse } from "./offline-store.js";
 import { assertServerProgress, onlineProgressError } from "./runtime-course.js";
+import { onlineCourseRole } from "./api-client.js";
 
 export class OnlineProgressSync {
   constructor({ context, progression, cache, storageFactory, onAccessRequired = () => {},
@@ -70,7 +71,7 @@ export class OnlineProgressSync {
         if (this.disposed) return;
         if (session?.serverId !== this.context.session.serverId
           || session?.user?.id !== this.context.session.user.id
-          || session?.user?.role !== "student"
+          || onlineCourseRole(session, this.context.course.id) !== "student"
           || !session.user.courseIds?.includes(this.context.course.id)
           || typeof session.csrfToken !== "string" || !session.csrfToken) {
           throw onlineProgressError("online-account-changed", "La sesión pertenece a otra cuenta. Tu avance local se conserva; vuelve a ingresar con la cuenta original.");
@@ -104,12 +105,14 @@ export class OnlineProgressSync {
         }
         // Union with the current model, never with a snapshot taken before an awaited request.
         this.progression.mergeSynchronizedCompletions(result.completedLocations);
-        this.cache = saveOfflineCourse(this.context, {
+        const cache = saveOfflineCourse({ ...this.context, offline: false }, {
           edition: this.cache.edition,
           compatibility: this.cache.compatibility,
           progress: result,
           retainedGenerations: this.cache.retainedGenerations,
         }, { storageFactory: this.storageFactory });
+        if (!cache) throw onlineProgressError("online-account-changed", "La cuenta activa de este dispositivo cambió.");
+        this.cache = cache;
         this.context.offline = false;
         this.status("connected", "Avance guardado en este dispositivo y sincronizado con el servidor.");
         // New completions arriving during PUT remain durable and trigger another bounded request.

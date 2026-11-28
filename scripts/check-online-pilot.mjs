@@ -79,7 +79,7 @@ export async function runPilotProbe(connection) {
   const courses = [];
   for (let index = 0; index < 2; index++) {
     const alias = `pilot-teacher-${index}`;
-    const { user } = await admin.api.request("/admin/teachers", { method: "POST", body: { alias, password } });
+    const { user } = await admin.api.request("/admin/accounts", { method: "POST", body: { alias, password } });
     const { course } = await admin.api.request("/admin/courses", { method: "POST", body: { title: `Plantilla de ensayo ${index + 1}`, teacherIds: [user.id] } });
     const teacher = probeClient(origin);
     await teacher.login(alias, password);
@@ -88,7 +88,8 @@ export async function runPilotProbe(connection) {
     courses.push(course);
     for (let number = 0; number < 5; number++) {
       const studentAlias = `pilot-student-${index}-${number}`;
-      const { student } = await teacher.api.request(`/courses/${course.id}/students`, { method: "POST", body: { alias: studentAlias, password } });
+      const { user: student } = await admin.api.request("/admin/accounts", { method: "POST", body: { alias: studentAlias, password } });
+      await teacher.api.request(`/courses/${course.id}/students/${student.id}`, { method: "PUT" });
       const client = probeClient(origin);
       const session = await client.login(studentAlias, password);
       const context = { api: client.api, session, course: session.courses[0], profile: "student", offline: false,
@@ -146,13 +147,13 @@ export async function runPilotProbe(connection) {
   }
   const second = students[1];
   const newPassword = `${password}-reset`;
-  await teachers[0].api.request(`/courses/${courses[0].id}/students/${second.student.id}/password`, { method: "POST", body: { password: newPassword } });
+  await admin.api.request(`/admin/accounts/${second.student.id}/password`, { method: "POST", body: { password: newPassword } });
   await assert.rejects(second.client.api.request("/session"), { status: 401 });
   await second.client.login(second.student.alias, newPassword);
   assert.ok((await second.client.api.request(`/courses/${courses[0].id}/progress`)).completedLocations.includes(second.first.id));
   const removed = students[2];
   await teachers[0].api.request(`/courses/${courses[0].id}/students/${removed.student.id}`, { method: "DELETE", body: { confirmAlias: removed.student.alias } });
-  await assert.rejects(removed.client.api.request(`/courses/${courses[0].id}/progress`), { status: 401 });
+  await assert.rejects(removed.client.api.request(`/courses/${courses[0].id}/progress`), { status: 403 });
   await teachers[1].api.request(`/courses/${courses[1].id}/maintenance`, { method: "PUT", body: { enabled: true } });
   await assert.rejects(students[5].client.api.request(`/courses/${courses[1].id}/progress`), { status: 423 });
   await teachers[1].api.request(`/courses/${courses[1].id}/maintenance`, { method: "PUT", body: { enabled: false } });
@@ -160,7 +161,7 @@ export async function runPilotProbe(connection) {
   students.forEach(({ sync }) => sync.stop());
   return { ok: true, teachers: 2, courses: 2, studentsCreated: 10, academicLocationsReachedOffline: academic.length,
     publicResourcesVerified: config.resources.length, buildId: config.buildId,
-    verified: ["login", "course-permissions", "progress-isolation", "offline-resume", "reconnection", "owl", "password-reset", "account-deletion", "maintenance"],
+    verified: ["login", "course-permissions", "progress-isolation", "offline-resume", "reconnection", "owl", "password-reset", "enrollment-removal", "maintenance"],
     browserReview: "pending" };
 }
 
