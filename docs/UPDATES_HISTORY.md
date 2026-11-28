@@ -3526,3 +3526,136 @@ siendo las actuales. Preparar las decisiones de diseño antes de implementar.
   En la aplicación Windows, abrir el curso sin red quedó en «Conectando con
   ORBIT…». Edge mostró un error DNS. La aprobación acepta publicar con esa
   limitación de Windows y reserva su corrección a `UPD-047`.
+
+## ORBIT 1.3.1 — 2026-11-28
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-048`, `UPD-049`
+- Commit de release: `66c28fde60b39259f4cc653523c11ff3265c91a6`
+- Verificación del release: [paquete del servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46171904757), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46171904743) e [instalador y actualización de Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46171904799).
+
+### UPD-048 — Plantilla de anillo simple en Bee
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.1`
+- Fecha: 2026-11-28.
+- Commit de release: `66c28fde60b39259f4cc653523c11ff3265c91a6`
+- Resultado: Plantilla de anillo simple para un curso nuevo, con siete zonas, exportación e importación.
+- Versión objetivo: `1.3.1`
+
+#### Solicitud original
+
+Agregar a Bee de ORBIT Editor una segunda plantilla de zonas, de anillo simple,
+junto a la disposición vigente de dos anillos bloqueados por nivel.
+
+#### Especificación elaborada por el agente
+
+- Objetivo observable: Bee ofrece dos opciones y el editor muestra la geometría
+  correspondiente a la elegida. Se propone un centro y seis zonas vecinas para
+  el anillo simple.
+- Criterios propuestos: la plantilla de dos anillos sigue disponible. El anillo
+  simple se previsualiza, valida y vuelve a abrir conservando su geometría. Las
+  zonas abiertas conservan movimiento libre y fronteras transitables según la
+  regla canónica. El flujo protege nodos, IDs, requisitos y progreso existente.
+- Alcance: plantillas de zonas de Bee. Se preservan la Red académica y las reglas
+  de progresión. El anillo simple se abre como borrador de curso nuevo.
+- Decisión de JoaquinDiazM: implementación autorizada. Entregar un curso de
+  demostración para personas que quieren conocer ORBIT y un JSON exportado
+  para importar desde la cuenta administradora. La cohorte sigue abierta.
+
+#### Preguntas bloqueantes
+
+- Ninguna para crear un curso nuevo con un centro y seis zonas vecinas.
+
+#### Implementación y revisión
+
+- Base revisada: ORBIT 1.3.0. El documento editorial repone las zonas ausentes
+  a partir de su plantilla. La edición base tiene 19 zonas y un digest válido.
+- Rutas propias: Bee, modelo y formato editorial, validación de ediciones y
+  una prueba de importación de plantilla en `tests/course-edition.test.mjs`.
+- Resultado: Bee local abre un borrador separado de anillo simple con siete
+  zonas. El JSON declara su plantilla y se importa como curso nuevo. Las
+  ediciones de un curso existente conservan su plantilla, geometría y progreso.
+- Invariantes verificados: movimiento libre, una Red de aprendizaje, apertura
+  derivada y conservación de IDs. La demo usa las actividades del primer
+  anillo y la Guía de exploración (`new-node-0001`) en Campamento Base.
+- Pruebas automáticas: `npm run check` en una copia aislada de Windows, con
+  715 pruebas superadas, cinco omitidas y ninguna fallida. La API real de
+  Administración devolvió 201 al importar el JSON de la demo. La simulación
+  alcanzó las siete zonas y sus quince lugares. Quedaron catorce advertencias
+  del catálogo compartido por material del segundo anillo fuera de la demo.
+- Preflight del entorno: interfaz abierta en la copia temporal y en el
+  navegador integrado, separado de Edge. Origen `127.0.0.1:4173` con
+  `Cache-Control: no-store`. El puerto quedó libre y el build local conserva
+  la revisión de Electromagnetismo y coincide con la fuente en revisión.
+- Autoría y preview: la base de plantilla tiene revisión
+  `sha256:e53a279139317c5a20c4becf974b94692f380d74b32b2cda5f85b511998dee9f`.
+  Se creó, compiló y previsualizó la guía desde Spider. Su botón de confirmación
+  mostró la salida esperada. Bee guardó el rótulo «PRIMER RECORRIDO». Se exportó
+  `tmp/UPD-048/primer-recorrido.orbit.json` y se verificó su persistencia al recargar.
+  El servidor de ensayo materializó la revisión
+  `sha256:5153fd4245657be5d05260cbdd6950ad08301e6366498ff6918b7fd18b93ebf9`.
+- Revisión manual humana: JoaquinDiazM aprobó la plantilla y el entregable el
+  2026-11-28.
+
+### UPD-049 — Catálogo de cursos tras ingresar a ORBIT
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.1`
+- Fecha: 2026-11-28.
+- Commit de release: `66c28fde60b39259f4cc653523c11ff3265c91a6`
+- Resultado: Catálogo de cursos y cuenta única con rol por curso. Administración gestiona cuentas y Owl matricula en el curso del docente.
+- Versión objetivo: `1.3.1`
+
+#### Solicitud original
+
+Después de ingresar alias y contraseña, mostrar los cursos a los que la
+persona tiene acceso. Docente puede tener varios cursos asignados por Admin.
+Estudiante puede usar las mismas credenciales en varios cursos registrados
+desde Owl, incluso con docentes distintos.
+
+#### Especificación elaborada por el agente
+
+- Criterios acordados: tras iniciar sesión, mostrar un catálogo con los
+  cursos autorizados y abrir el elegido. Mostrar el estado de los cursos en
+  mantenimiento. Cada curso conserva su avance y permisos por separado.
+- Decisión de JoaquinDiazM: una cuenta del servidor, con credenciales que
+  gestiona exclusivamente Administración. Admin crea, gestiona y asigna
+  cuentas como docentes o estudiantes. Docente matricula cuentas existentes
+  como estudiantes en sus propios cursos desde Owl. La baja actúa por curso.
+- Una misma identidad puede ser docente en un curso y estudiante en otro.
+  El servidor impide que tenga ambos roles en el mismo curso. Owl limita su
+  catálogo a cuentas matriculables y nunca expone contraseñas ni hashes.
+- Invariantes: preservar IDs, finalizaciones, generación de progreso y permisos
+  en la migración de datos. Control de accesos y gestión de cuenta en servidor.
+
+#### Preguntas bloqueantes
+
+- Ninguna. Alcance y autorización registrados el 2026-11-28.
+
+#### Implementación y revisión
+
+- Base revisada: ORBIT 1.3.0. Las cuentas v1 distinguían un rol global y
+  ligaban cada estudiante a un solo curso. El catálogo ya tenía selección
+  básica, pero omitía la pantalla al haber un único curso disponible.
+- Rutas propias: almacenamiento y API del servidor, catálogo, Administración,
+  Owl, carga y sincronización por curso, guías operativas y ADR 0013.
+- Resultado: Administración crea cuentas, restablece contraseñas, suspende y
+  reactiva cuentas y asigna sus roles. Owl matricula cuentas existentes en el
+  curso de su docente. Una baja afecta solo a esa matrícula. El esquema v2
+  conserva los IDs, credenciales, asignaciones y generaciones del esquema v1.
+- Pruebas automáticas: `npm run check` pasó en una copia aislada de Windows,
+  con 718 pruebas superadas, cinco omitidas y cero fallos. Las pruebas HTTP
+  verificaron migración v1, rol por curso, rechazo de roles simultáneos,
+  permisos, suspensión, sesiones y avances independientes. El piloto local
+  usó dos cursos y diez cuentas estudiantiles y comprobó la reconexión offline.
+- Preflight del entorno: build validado `559a2ab1139e` concordante con la
+  fuente y el paquete de 511 archivos. El puerto local 4173 quedó libre,
+  sin locks, journals, tombstones ni procesos propios. El servidor de ensayo
+  verificó HTTPS, `Cache-Control: no-store` e inicio y cierre de sesión con
+  datos desechables. Se cerró y quedó listo para inicialización humana.
+- Revisión manual humana: JoaquinDiazM reportó un resultado satisfactorio
+  y aprobó UPD-049 el 2026-11-28. Probó el conjunto del flujo con un orden
+  distinto al guion sugerido.
