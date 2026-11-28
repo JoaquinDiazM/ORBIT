@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-048 — Plantilla de anillo simple en Bee
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 
@@ -334,7 +334,7 @@ junto a la disposición vigente de dos anillos bloqueados por nivel.
 
 ### UPD-049 — Catálogo de cursos tras ingresar a ORBIT
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.1`
 

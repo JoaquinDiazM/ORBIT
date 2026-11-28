@@ -2,6 +2,26 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.1] - 2026-11-28
+
+### Añadido
+
+- Bee ofrece una plantilla de anillo simple para cursos nuevos. El borrador tiene
+  un centro y seis zonas vecinas y se puede exportar e importar en Administración.
+- Después de iniciar sesión, el catálogo muestra los cursos asignados y el rol
+  de la cuenta en cada uno. Una cuenta puede estudiar en un curso y enseñar en otro.
+
+### Cambiado
+
+- Administración crea y gestiona cuentas. Owl matricula cuentas existentes
+  dentro del curso del docente. Las bajas se aplican a esa matrícula y su avance.
+- El servidor migra el estado v1 a v2 y conserva credenciales, asignaciones y
+  avance. Conserva un respaldo previo si necesitas volver a 1.3.0.
+
+### Verificación
+
+- Cohorte cerrada `UPD-048` y `UPD-049`, aprobada por JoaquinDiazM.
+
 ## [1.3.0] - 2026-11-27
 
 ### Añadido
