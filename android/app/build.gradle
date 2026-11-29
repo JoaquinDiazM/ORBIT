@@ -3,7 +3,8 @@ plugins {
 }
 
 def preview = providers.gradleProperty('orbitPreview').map { it == 'true' }.orElse(false)
-def orbitVersion = providers.gradleProperty('orbitVersion').orElse('1.3.0')
+def packageVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def orbitVersion = providers.gradleProperty('orbitVersion').orElse(packageVersion)
 def orbitBuild = providers.gradleProperty('orbitVersionCode').orElse('1030001')
 
 android {
@@ -19,6 +20,10 @@ android {
         if (preview.get()) applicationIdSuffix '.preview'
     }
     sourceSets.main.assets.srcDir(rootProject.file('../artifacts/android-assets'))
+    buildTypes.debug {
+        applicationIdSuffix '.review'
+        resValue 'string', 'orbit_app_name', 'ORBIT Revisión'
+    }
     if (preview.get()) {
         signingConfigs {
             previewKey {

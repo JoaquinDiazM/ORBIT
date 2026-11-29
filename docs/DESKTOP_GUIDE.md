@@ -5,16 +5,19 @@
 1. Descarga `orbit-windows-x64-setup.exe` en [GitHub Releases](https://github.com/JoaquinDiazM/ORBIT/releases).
 2. Ejecuta el instalador y abre **ORBIT** desde Inicio. Usa Windows 10 u 11 de 64 bits.
    Si falta WebView2, el instalador lo obtiene de Microsoft.
-3. Pega la dirección HTTPS que te entregó el docente y pulsa **Abrir ORBIT**. El
-   curso abre su inicio de sesión habitual. Usa tu alias y contraseña de ORBIT.
+3. Pega la dirección HTTPS que te entregó el docente y pulsa **Conectarse**. El
+   servidor abre su inicio de sesión habitual. Usa tu alias y contraseña de ORBIT.
 4. Para elegir otro servidor o actualizar, abre **Servidor y actualizaciones** en el
    menú de la ventana del curso. Pulsa **Buscar actualizaciones** y, si hay una
    versión disponible, **Instalar y reiniciar**. Conserva el mismo origen HTTPS
    del curso para mantener sus datos del navegador. Los enlaces de los túneles
    de prueba cambian entre arranques.
 
-**VPN institucional** queda como opción informativa. El servidor se inicia y se
-administra mediante el flujo de la [guía del servidor](SERVER_GUIDE.md).
+El lanzador incluye las notas de la versión instalada y **ORBIT Offline** para
+explorar *Primer recorrido*. El avance local se guarda por perfil y
+**Restablecer avance** devuelve ambos perfiles de la demo al inicio tras la
+confirmación. **ORBIT.cl** se muestra como opción provisional. El servidor
+se inicia y administra según la [guía del servidor](SERVER_GUIDE.md).
 
 ## Compilación y distribución
 
@@ -24,6 +27,7 @@ Rust 1.100.0. [Requisitos de Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```powershell
 npm ci
+npm run build:desktop
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run desktop -- build --ci --target x86_64-pc-windows-msvc -- --locked
 ```

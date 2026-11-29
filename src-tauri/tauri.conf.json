@@ -14,8 +14,8 @@
       {
         "label": "launcher",
         "title": "ORBIT",
-        "width": 660,
-        "height": 610,
+        "width": 880,
+        "height": 700,
         "minWidth": 410,
         "minHeight": 410,
         "center": true

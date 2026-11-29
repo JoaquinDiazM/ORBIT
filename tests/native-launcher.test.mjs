@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { APP_CONFIG } from "../src/config.js";
+import { installedReleaseNotes } from "../scripts/stage-native-launcher.mjs";
+import { createCourseEdition } from "../src/core/course-edition.js";
+import { DEMO_COURSE_ID, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
+import { ProgressionModel } from "../src/core/progression.js";
+import { ProgressStorage } from "../src/core/storage.js";
+
+function memoryStorage() {
+  const entries = new Map();
+  return {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+    removeItem: (key) => entries.delete(key),
+  };
+}
+
+test("las notas empaquetadas corresponden a la versión instalada", async () => {
+  const changelog = await readFile(new URL("../CHANGELOG.md", import.meta.url), "utf8");
+  const installed = installedReleaseNotes(changelog, APP_CONFIG.version);
+  assert.equal(installed.version, APP_CONFIG.version);
+  assert.ok(installed.notes.flatMap(({ items }) => items).length > 0);
+  const earlier = installedReleaseNotes(changelog, "1.3.0");
+  assert.ok(earlier.notes[0].items.some((item) => item.includes("joystick fijo")));
+  assert.ok(earlier.notes.some(({ title }) => title === "Verificación"));
+  assert.throws(() => installedReleaseNotes(changelog, "99.8.7"), /99\.8\.7/);
+});
+
+test("Primer recorrido abre una edición propia con las siete zonas alcanzables", async () => {
+  const source = JSON.parse(await readFile(new URL("../desktop/content/primer-recorrido.orbit.json", import.meta.url)));
+  const edition = await createCourseEdition({ ...source, courseId: DEMO_COURSE_ID }, {
+    courseId: DEMO_COURSE_ID, appliedAt: source.updatedAt,
+  });
+  const course = await loadDemoCourse({ fetchImpl: async (url) => {
+    assert.equal(url.pathname.split("/").at(-1), "primer-recorrido.edition.json");
+    return Response.json(edition);
+  } });
+  assert.equal(course.courseId, DEMO_COURSE_ID);
+  assert.equal(course.acceptsUnversionedProgress, false);
+  assert.equal(course.areas.length, 7);
+  assert.equal(course.locations.length, 15);
+  assert.equal(course.validation.simulation.unlockedAreas.size, 7);
+  assert.equal(demoProfile("teacher"), "teacher");
+  assert.equal(demoProfile("debug"), "student");
+});
+
+test("el reinicio quita el avance de ambos perfiles de la demo y se puede reintentar", () => {
+  const storage = memoryStorage();
+  const student = new ProgressStorage(demoProgressKey("student"), storage);
+  const teacher = new ProgressStorage(demoProgressKey("teacher"), storage);
+  const formerBundledProgress = new ProgressStorage("orbit-progress:v4:student", storage);
+  const onlineProgress = new ProgressStorage("orbit-progress:online:v4:another-course", storage);
+  const demoEditor = new ProgressStorage("orbit-editor:v6:primer-recorrido", storage);
+  const retained = { course: "other" };
+  for (const entry of [formerBundledProgress, onlineProgress, demoEditor]) entry.save(retained);
+  student.save({ completedLocations: ["vector-workshop"] });
+  teacher.save({ completedLocations: [] });
+  const reset = ProgressionModel.demoResetStorage(storage);
+  const remove = storage.removeItem;
+  storage.removeItem = (key) => {
+    if (key === teacher.key) throw new Error("falló la eliminación");
+    remove(key);
+  };
+  assert.throws(reset.reset);
+  assert.equal(reset.inspect().pending, false);
+  assert.ok(storage.getItem(student.key));
+  assert.ok(storage.getItem(teacher.key));
+  storage.removeItem = remove;
+  reset.reset();
+  reset.reset();
+  assert.equal(storage.getItem(student.key), null);
+  assert.equal(storage.getItem(teacher.key), null);
+  assert.equal(reset.inspect().pending, false);
+  for (const entry of [formerBundledProgress, onlineProgress, demoEditor]) assert.deepEqual(entry.load(), retained);
+});

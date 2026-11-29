@@ -14,6 +14,7 @@ import {
   recoverCourseApplication,
 } from "../core/course-application.js";
 import { createCourseEdition, loadCourseEdition, materializeCourseEdition } from "../core/course-edition.js";
+import { demoProfile, isDemoCourse, loadDemoCourse } from "../core/demo-course.js";
 import { withExclusiveCourseLock } from "../core/course-lock.js";
 import { validateProjectData } from "../core/validator.js";
 import { CourseApplicationCoordinator } from "./course-application-coordinator.js";
@@ -89,16 +90,19 @@ function configureProfileShell(profile, editorAccess) {
 }
 
 const url = new URL(window.location.href);
+const demo = isDemoCourse();
 const onlineContext = await resolveOnlineContext({ target: "editor", activateOffline: activateOfflineAccount });
-const profile = onlineContext?.profile ?? resolveEditorProfile({ requestedProfile: url.searchParams.get("profile") });
+const requestedProfile = url.searchParams.get("profile");
+const profile = onlineContext?.profile ?? (demo ? demoProfile(requestedProfile)
+  : resolveEditorProfile({ requestedProfile }));
 const profileCapabilities = getProfileCapabilities(profile);
 const editorAccess = profileCapabilities.editorAccess;
-const singleRingDraft = !onlineContext && editorAccess === "full"
+const singleRingDraft = !onlineContext && !demo && editorAccess === "full"
   && url.searchParams.get("template") === SINGLE_RING_TEMPLATE;
 configureProfileShell(profile, editorAccess);
 const templateLinks = document.querySelector("#editor-world-templates");
 if (templateLinks) {
-  templateLinks.hidden = Boolean(onlineContext) || editorAccess !== "full";
+  templateLinks.hidden = Boolean(onlineContext) || demo || editorAccess !== "full";
   templateLinks.querySelector(singleRingDraft ? 'a[href*="template="]' : 'a:not([href*="template="])')?.setAttribute("aria-current", "page");
 }
 if (singleRingDraft) {
@@ -132,7 +136,7 @@ if (editorAccess === "blocked") {
     "color:#a9bfd0",
   );
 } else {
-  const startupTransaction = onlineContext || singleRingDraft ? { pending: false } : inspectCourseApplicationTransaction({
+  const startupTransaction = onlineContext || demo || singleRingDraft ? { pending: false } : inspectCourseApplicationTransaction({
     courseId: APP_CONFIG.activeCourseId,
   });
   const browserRecovery = startupTransaction.pending
@@ -144,8 +148,8 @@ if (editorAccess === "blocked") {
   if (browserRecovery.recovered) {
     console.info(`Se recuperó el journal local del curso: ${browserRecovery.action}.`);
   }
-  const course = onlineContext ? await loadOnlineEditorCourse(onlineContext)
-    : singleRingDraft ? await loadSingleRingTemplate() : await loadCourseEdition();
+  const course = await (onlineContext ? loadOnlineEditorCourse(onlineContext)
+    : demo ? loadDemoCourse() : singleRingDraft ? loadSingleRingTemplate() : loadCourseEdition());
   const validation = validateProjectData({
     areas: course.areas,
     locations: course.locations,
@@ -171,7 +175,7 @@ if (editorAccess === "blocked") {
   const rawEditorStorage = new ProgressStorage(
     storageKey,
     onlineContext && editorAccess === "read-only" ? null : undefined,
-    onlineContext || singleRingDraft ? [] : [
+    onlineContext || demo || singleRingDraft ? [] : [
       `orbit-editor:v5:${course.courseId}`,
       `orbit-editor:v4:${course.courseId}`,
       `orbit-editor:v3:${course.courseId}`,
@@ -208,14 +212,14 @@ if (editorAccess === "blocked") {
         courseId: course.courseId,
       })
     : null;
-  const applicationCoordinator = editorAccess === "full" && !onlineContext && !singleRingDraft
+  const applicationCoordinator = editorAccess === "full" && !onlineContext && !demo && !singleRingDraft
     ? new CourseApplicationCoordinator({
         currentEdition: course.edition,
         authorClient: new EditorAuthorClient(),
         documentOptions,
       })
     : null;
-  const localServiceClient = editorAccess === "full" && !onlineContext
+  const localServiceClient = editorAccess === "full" && !onlineContext && !demo
     ? new EditorLocalServiceClient()
     : null;
   const bowerbird = new EditorBowerbirdSession({
@@ -233,7 +237,7 @@ if (editorAccess === "blocked") {
     localServiceClient,
     courseEdition: course,
     courseWarnings,
-    contentSourceSession: onlineKeys || singleRingDraft ? new ContentSourceSession({
+    contentSourceSession: onlineKeys || demo || singleRingDraft ? new ContentSourceSession({
       model,
       storage: new ProgressStorage(onlineKeys?.scratch ?? `${storageKey}:source`),
     }) : undefined,

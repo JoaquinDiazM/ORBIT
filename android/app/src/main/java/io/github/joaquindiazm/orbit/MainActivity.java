@@ -1,11 +1,12 @@
 package io.github.joaquindiazm.orbit;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
@@ -17,10 +18,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -29,12 +29,15 @@ import java.net.URISyntaxException;
 
 public final class MainActivity extends Activity {
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
-    private static final String LOCAL_PAGE = "https://" + LOCAL_HOST + "/assets/orbit/index.html";
+    private static final String LAUNCHER_PAGE = "https://" + LOCAL_HOST + "/assets/index.html";
+    private static final String DEMO_PAGE = "https://" + LOCAL_HOST + "/assets/orbit/index.html";
+    private static final String APK_URL = "https://github.com/JoaquinDiazM/ORBIT/releases/latest/download/orbit-android.apk";
     private static final int BACKGROUND = Color.rgb(14, 30, 46);
     private static final int INK = Color.rgb(218, 239, 248);
     private static final int ACCENT = Color.rgb(135, 232, 255);
     private LinearLayout root;
     private WebView web;
+    private boolean launcherVisible;
     private URI course;
     private TextView courseStatus;
 
@@ -83,49 +86,47 @@ public final class MainActivity extends Activity {
     private void showLauncher() {
         disposeWeb();
         root.removeAllViews();
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        LinearLayout contents = new LinearLayout(this);
-        contents.setOrientation(LinearLayout.VERTICAL);
-        contents.setGravity(Gravity.CENTER_VERTICAL);
-        contents.setPadding(dp(24), dp(12), dp(24), dp(12));
-        scroll.addView(contents);
-        root.addView(scroll);
+        launcherVisible = true;
+        course = null;
+        courseStatus = null;
+        String saved = getPreferences(MODE_PRIVATE).getString("server", "");
+        showWeb(launcherUrl(saved, false));
+    }
 
-        contents.addView(label(getString(R.string.orbit_app_name).toUpperCase(java.util.Locale.ROOT), 30, ACCENT));
-        contents.addView(label("v" + BuildConfig.VERSION_NAME, 14, INK));
-        TextView formLabel = label("Dirección HTTPS del curso", 16, INK);
-        EditText address = new EditText(this);
-        address.setId(android.view.View.generateViewId());
-        formLabel.setLabelFor(address.getId());
-        contents.addView(formLabel);
-        address.setSingleLine(true);
-        address.setTextColor(INK);
-        address.setHintTextColor(INK);
-        address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        address.setHint("https://");
-        address.setText(getPreferences(MODE_PRIVATE).getString("server", ""));
-        contents.addView(address);
+    private String launcherUrl(String address, boolean invalid) {
+        Uri.Builder page = Uri.parse(LAUNCHER_PAGE).buildUpon().appendQueryParameter("server", address);
+        if (invalid) page.appendQueryParameter("invalid", "1");
+        return page.toString();
+    }
 
-        TextView status = label("", 15, INK);
-        status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        LinearLayout actions = new LinearLayout(this);
-        Button connect = button("Abrir curso");
-        connect.setOnClickListener(view -> {
-            URI target = courseAddress(address.getText().toString());
+    private void followLauncherLink(WebView view, WebResourceRequest request) {
+        if (!request.isForMainFrame() || request.isRedirect()) return;
+        Uri link = request.getUrl();
+        if (APK_URL.equals(link.toString()) && request.hasGesture()) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, link));
+            } catch (ActivityNotFoundException error) {
+                Toast.makeText(this, "Abre GitHub Releases desde un navegador para descargar el APK.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (!permitted(link)) return;
+        if (DEMO_PAGE.equals(link.toString())) {
+            root.post(() -> { if (web == view) open(null); });
+            return;
+        }
+        if (!"/assets/connect".equals(link.getEncodedPath())) return;
+        String address = link.getQueryParameter("address");
+        URI target = courseAddress(address == null ? "" : address);
+        root.post(() -> {
+            if (web != view) return;
             if (target == null) {
-                status.setText("Introduce el enlace HTTPS de ORBIT.");
+                view.loadUrl(launcherUrl(address == null || address.length() > 2048 ? "" : address, true));
                 return;
             }
             getPreferences(MODE_PRIVATE).edit().putString("server", target.toASCIIString()).apply();
             open(target);
         });
-        Button offline = button("ORBIT sin conexión");
-        offline.setOnClickListener(view -> open(null));
-        actions.addView(connect);
-        actions.addView(offline);
-        contents.addView(actions);
-        contents.addView(status);
     }
 
     static URI courseAddress(String text) {
@@ -153,6 +154,8 @@ public final class MainActivity extends Activity {
     }
 
     private void open(URI target) {
+        disposeWeb();
+        launcherVisible = false;
         course = target;
         root.removeAllViews();
         LinearLayout bar = new LinearLayout(this);
@@ -165,7 +168,12 @@ public final class MainActivity extends Activity {
         courseStatus.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bar.addView(courseStatus);
         root.addView(bar);
+        showWeb(target == null ? DEMO_PAGE : target.toASCIIString());
+    }
 
+    private void showWeb(String address) {
+        boolean local = course == null;
+        boolean launcher = launcherVisible;
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web = new WebView(this);
@@ -181,17 +189,26 @@ public final class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !permitted(request.getUrl());
+                if (web != view) return true;
+                if (launcher) {
+                    followLauncherLink(view, request);
+                    return true;
+                }
+                Uri target = request.getUrl();
+                String path = target.getEncodedPath();
+                return !permitted(target) || (local && (path == null || !path.startsWith("/assets/orbit/")));
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                return local ? loader.shouldInterceptRequest(request.getUrl()) : null;
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) courseStatus.setText("No se pudo abrir la página. Revisa el enlace o vuelve a Inicio.");
+                if (request.isForMainFrame() && web == view && courseStatus != null) {
+                    courseStatus.setText("No se pudo abrir la página. Revisa el enlace o vuelve a Inicio.");
+                }
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        web.loadUrl(target == null ? LOCAL_PAGE : target.toASCIIString());
+        web.loadUrl(address);
     }
 
     private void disposeWeb() {
@@ -203,8 +220,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else if (web != null) showLauncher();
+        if (!launcherVisible && web != null && web.canGoBack()) web.goBack();
+        else if (!launcherVisible) showLauncher();
         else super.onBackPressed();
     }
 

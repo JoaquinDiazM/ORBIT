@@ -13,6 +13,7 @@ import {
   recoverCourseApplication,
 } from "./core/course-application.js";
 import { loadCourseEdition } from "./core/course-edition.js";
+import { DEMO_COURSE_ID, demoProfile, demoProgressKey, isDemoCourse, loadDemoCourse } from "./core/demo-course.js";
 import {
   assertCourseRuntimeEntryAvailable,
   prepareCourseRuntimeLock,
@@ -40,6 +41,7 @@ async function startOrbitRuntime() {
   let disposeRuntime = null;
   let startupCancelled = false;
   let startupReady = false;
+  const demo = isDemoCourse();
   try {
     const onlineContext = await resolveOnlineContext({ offlineProvider: loadOfflineContext });
     if (onlineContext) {
@@ -57,21 +59,22 @@ async function startOrbitRuntime() {
         return;
       }
     } else {
+      const demoReset = demo ? ProgressionModel.demoResetStorage() : null;
       const courseSession = await prepareCourseRuntimeLock({
-        courseId: APP_CONFIG.activeCourseId,
-        inspectTransaction: () => inspectCourseApplicationTransaction({
+        courseId: demo ? DEMO_COURSE_ID : APP_CONFIG.activeCourseId,
+        inspectTransaction: demoReset?.inspect ?? (() => inspectCourseApplicationTransaction({
           courseId: APP_CONFIG.activeCourseId,
-        }),
-        recoverTransaction: () => recoverCourseApplication({
+        })),
+        recoverTransaction: demoReset?.recover ?? (() => recoverCourseApplication({
           courseId: APP_CONFIG.activeCourseId,
-        }),
+        })),
       });
       runtimeLock = courseSession.runtimeLock;
       if (courseSession.reloadRequired) {
         window.location.reload();
         return;
       }
-      await assertCourseRuntimeEntryAvailable();
+      if (!demo) await assertCourseRuntimeEntryAvailable();
     }
     if (runtimeLock) {
       void runtimeLock.finished.catch((error) => {
@@ -84,11 +87,12 @@ async function startOrbitRuntime() {
       (url.searchParams.get("debug") ?? "").toLowerCase(),
     );
     const requestedProfile = url.searchParams.get("profile");
-    const profile = onlineContext?.profile ?? resolveOrbitProfile({ requestedProfile, debugRequested });
+    const profile = onlineContext?.profile ?? (demo ? demoProfile(requestedProfile)
+      : resolveOrbitProfile({ requestedProfile, debugRequested }));
     const profileCapabilities = getProfileCapabilities(profile);
     const debugInitiallyEnabled = profileCapabilities.canUseDebugger && debugRequested;
-    const storageKey = `${APP_CONFIG.storagePrefix}:v${APP_CONFIG.progressSchemaVersion}:${profile}`;
-    const legacyStorageKeys = createLegacyProgressKeys({
+    const storageKey = demo ? demoProgressKey(profile) : `${APP_CONFIG.storagePrefix}:v${APP_CONFIG.progressSchemaVersion}:${profile}`;
+    const legacyStorageKeys = demo ? [] : createLegacyProgressKeys({
       prefixes: [APP_CONFIG.storagePrefix, ...APP_CONFIG.legacyStoragePrefixes],
       currentVersion: APP_CONFIG.progressSchemaVersion,
       profile,
@@ -99,7 +103,7 @@ async function startOrbitRuntime() {
       ? await prepareOnlineRuntime(onlineContext, { isActive: () => !startupCancelled })
       : null;
     const course = onlineRuntime?.course
-      ?? await loadCourseEdition({ courseId: APP_CONFIG.activeCourseId });
+      ?? await (demo ? loadDemoCourse() : loadCourseEdition({ courseId: APP_CONFIG.activeCourseId }));
     const validation = validateProjectData({
       areas: course.areas,
       locations: course.locations,
@@ -303,7 +307,7 @@ async function startOrbitRuntime() {
         });
         onlineSync.start();
       }
-    } else {
+    } else if (!demo) {
       maintenanceMonitor = new OrbitMaintenanceMonitor({
         onMaintenance: () => {
           const shell = document.querySelector("#app");

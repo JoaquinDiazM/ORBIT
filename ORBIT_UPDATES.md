@@ -265,14 +265,15 @@ Sin propuestas pendientes de clasificar.
 ## Cohorte inmediata
 
 - Versión: `1.3.2`
-- Estado de la cohorte: `abierta`
+- Estado de la cohorte: `cerrada`
 - IDs: `UPD-051`
+- Cierre confirmado por JoaquinDiazM: 2026-11-28.
 
 ## Actualizaciones activas
 
 ### UPD-051 — Lanzador con conexión, changelog y demo offline
 
-- Estado: `propuesto`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.3.2`
 
@@ -287,29 +288,56 @@ el dispositivo y ofrecer un botón para restablecerlo.
 
 #### Especificación elaborada por el agente
 
-- Alcance propuesto: lanzadores Windows y Android. Esta ficha sustituye a
+- Alcance autorizado: lanzadores Windows y Android. Esta ficha sustituye a
   `UPD-050` por decisión de JoaquinDiazM.
 - Conexión: introducir el enlace y pulsar **Conectarse**. Mostrar **ORBIT.cl**
   como opción provisional identificada, sin intentar conectarse a ese dominio.
 - Actualizaciones: mostrar las notas de la versión instalada incluso sin red.
-  Conservar el flujo de actualización de Windows y definir el acceso a las
-  descargas nuevas en Android durante la autorización.
+  Conservar el flujo de actualización firmado de Windows. En Android, el botón
+  abre la descarga oficial del APK.
 - ORBIT Offline: abrir **Primer recorrido** sin red ni cuenta del servidor.
   Ofrecer los perfiles de Docente y Estudiante y explicar el guardado local.
-  Se propone que **Restablecer avance** pida confirmación y afecte el avance
+  **Restablecer avance** pide confirmación y afecta el avance
   de ambos perfiles de la demo, con los cursos del servidor intactos.
 - Entregable de referencia: `primer-recorrido.orbit.json`, siete zonas,
   quince lugares y formato editorial v6. Su SHA-256 coincide con el archivo
   exportado por Spider y Bee para UPD-048.
+- Criterios: los lanzadores conservan el enlace HTTPS del servidor y muestran
+  la opción provisional sin navegar a ORBIT.cl. Ambos perfiles de la demo
+  guardan y recuperan avances independientes sin red. Cancelar el restablecimiento
+  conserva los avances y confirmarlo devuelve ambos perfiles al inicio.
+- Invariantes: progreso por edición y perfil, permisos remotos verificados por
+  el servidor y modo estático independiente. Se conservan el origen remoto y
+  el canal de firma. Las copias offline de cursos del servidor quedan fuera
+  del alcance de este punto. ADR 0013, 0014 y 0015.
 
 #### Preguntas bloqueantes
 
-- Confirmar si el restablecimiento afecta ambos perfiles de la demo o si se
-  debe elegir un perfil. Confirmar el alcance de la actualización en Android.
+- Ninguna.
 
 #### Implementación y revisión
 
-- Resultado: pendiente de autorización de JoaquinDiazM.
+- Base revisada: `a9fed86ab9ae61cb6c0a6cad24f90cc5d4b81737`.
+- Rutas propias: lanzador, empaquetado nativo, runtime de la demo, documentación y pruebas.
+- Resultado: lanzador compartido en Windows y Android, notas de la versión
+  instalada empaquetadas y demo con identidad `primer-recorrido`. La fuente
+  editorial es la exportación aprobada de UPD-048, copiada byte por byte.
+  El empaquetado usa su mapa y contenido con un ID propio para sus guardados.
+  Restablecer retira de forma recuperable solo el progreso de ambos perfiles.
+- Pruebas automáticas: `npm run check` pasó en copia aislada con 721 pruebas
+  aprobadas, 5 omitidas y 0 fallos. Se prepararon y comprobaron los assets para
+  ambos clientes, con versión 1.3.1, changelog local y la misma edición de la
+  demo. Se probaron también eventos del lanzador mediante DOM e IPC inyectados.
+- Preflight del entorno: puerto 4173 libre después del sondeo HTTP, que respondió
+  `200` con `Cache-Control: no-store` para ORBIT, Editor y el módulo de la demo.
+  Sin lock, journal, tombstone ni proceso de autoría o sondeo del agente.
+  Fuente, `dist` y `build-info.json` coinciden. El `tmp/` previo permanece local.
+- Revisión manual humana: pendiente. [Guion de UPD-051](docs/reviews/UPD-051.md).
+  Este entorno no dispone de las toolchains nativas de Windows y Android.
+  Quedan por compilar y probar la candidata Windows y el APK en los dispositivos.
+- Observaciones del usuario: JoaquinDiazM autorizó UPD-051, aceptó confirmar y
+  restablecer ambos perfiles y usar la descarga oficial del APK en Android.
+  Cerró la cohorte 1.3.2 con este único ID.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

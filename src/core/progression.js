@@ -12,6 +12,7 @@ import { isLocationAllowedForProfile } from "./profile-policy.js";
 import { getLocationSteps } from "./location-steps.js";
 import { migrateProgressState } from "./progress-migrations.js";
 import { ProgressStorage, StoragePersistenceError } from "./storage.js";
+import { DEMO_PROFILES, demoProgressKey } from "./demo-course.js";
 import {
   createWorldIndex,
   deriveUnlockedAreaIds,
@@ -93,6 +94,33 @@ export class ProgressCompatibilityError extends Error {
 }
 
 export class ProgressionModel {
+  static demoResetStorage(storage) {
+    const journalKey = "orbit-demo-progress:reset:journal";
+    const backupKey = "orbit-demo-progress:reset:backup";
+    const removals = DEMO_PROFILES.map(demoProgressKey);
+    const journal = new ProgressStorage(journalKey, storage);
+    const backup = new ProgressStorage(backupKey, storage);
+    return {
+      inspect: () => ({ pending: journal.snapshotSerialized([journalKey])[0].present }),
+      recover: () => {
+        const result = journal.recoverTransaction({
+          journalKey,
+          expectedTargetKeys: removals,
+          validateTransaction: ({ journal: pending }) => pending.backupKey === backupKey
+            && pending.after.every((entry) => !entry.present),
+        });
+        backup.clear();
+        return result;
+      },
+      reset: () => {
+        journal.applyRecoverableTransaction({
+          id: "demo-progress-reset", journalKey, backupKey, removals,
+        });
+        backup.clear();
+      },
+    };
+  }
+
   constructor({
     profile,
     storage,

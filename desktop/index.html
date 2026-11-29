@@ -15,29 +15,56 @@
       </header>
 
       <section aria-labelledby="connection-heading">
-        <h2 id="connection-heading">Conectarse a un curso</h2>
+        <h2 id="connection-heading">Conexión al servidor educativo</h2>
         <form id="connect">
-          <label for="server">Dirección del servidor</label>
-          <p id="server-hint">Pega el enlace HTTPS que recibiste. Iniciarás sesión dentro del curso.</p>
+          <label for="server">Enlace del servidor</label>
           <div class="connection">
             <input id="server" type="url" inputmode="url" autocomplete="off" spellcheck="false"
-              aria-describedby="server-hint" placeholder="https://" maxlength="2048" required disabled>
-            <button id="open-course" type="submit" disabled>Abrir ORBIT</button>
+              placeholder="https://" maxlength="2048" required disabled>
+            <button id="open-course" type="submit" disabled>Conectarse</button>
           </div>
         </form>
+        <div class="official-server">
+          <button class="secondary" type="button" disabled>ORBIT.cl</button>
+          <small>Servidor de ORBIT · Próximamente</small>
+        </div>
         <p id="connection-status" role="status"></p>
-        <button id="open-offline" class="secondary" type="button" disabled>ORBIT sin conexión</button>
-        <div class="vpn"><span>VPN institucional</span><span>Próximamente</span></div>
       </section>
 
-      <section aria-labelledby="updates-heading">
-        <h2 id="updates-heading">Actualizaciones</h2>
-        <p id="update-status" role="status"></p>
-        <div class="actions">
-          <button id="check-updates" class="secondary" type="button" disabled>Buscar actualizaciones</button>
-          <button id="install-update" type="button" hidden>Instalar y reiniciar</button>
+      <section class="resources" aria-label="Actualizaciones y demo local">
+        <div aria-labelledby="updates-heading">
+          <h2 id="updates-heading">Actualizaciones</h2>
+          <div id="installed-release"></div>
+          <p id="update-status" role="status"></p>
+          <div class="actions">
+            <button id="check-updates" class="secondary" type="button" disabled hidden>Buscar actualizaciones</button>
+            <button id="install-update" type="button" hidden>Instalar y reiniciar</button>
+            <a id="android-update" class="button secondary" hidden
+              href="https://github.com/JoaquinDiazM/ORBIT/releases/latest/download/orbit-android.apk">Descargar APK oficial</a>
+          </div>
+        </div>
+        <div aria-labelledby="offline-heading">
+          <h2 id="offline-heading">ORBIT Offline</h2>
+          <p>Explora <strong>Primer recorrido</strong> como Estudiante o Docente, sin cuenta ni conexión.</p>
+          <p>El avance de cada perfil se guarda en este dispositivo.</p>
+          <div class="actions">
+            <button id="open-offline" type="button" disabled>ORBIT Offline</button>
+            <button id="reset-offline" class="secondary" type="button" disabled>Restablecer avance</button>
+          </div>
+          <p id="offline-status" role="status"></p>
         </div>
       </section>
+
+      <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+        <form method="dialog">
+          <h2 id="reset-title">¿Restablecer el avance de la demo?</h2>
+          <p id="reset-description">Estudiante y Docente volverán al inicio de Primer recorrido.</p>
+          <div class="actions">
+            <button class="secondary" value="cancel" autofocus>Cancelar</button>
+            <button value="reset">Restablecer ambos perfiles</button>
+          </div>
+        </form>
+      </dialog>
     </main>
   </body>
 </html>

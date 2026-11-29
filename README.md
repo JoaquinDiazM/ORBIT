@@ -10,22 +10,26 @@ aprendizaje** abre nuevas zonas del mapa. La versión alfa incluye una ruta de
 
 1. Descarga el [instalador para Windows](https://github.com/JoaquinDiazM/ORBIT/releases/latest/download/orbit-windows-x64-setup.exe) para Windows 10 u 11 de 64 bits.
 2. Abre el archivo y sigue el asistente. Luego busca **ORBIT** en el menú Inicio.
-3. Pega el enlace HTTPS de tu curso y pulsa **Abrir ORBIT**. Inicia sesión con el alias y la
+3. Pega el enlace HTTPS de tu servidor educativo y pulsa **Conectarse**. Inicia sesión con el alias y la
    contraseña que te entregaron.
 
 Para actualizar, abre **Servidor y actualizaciones** desde la ventana del curso, pulsa
 **Buscar actualizaciones** y, si hay una nueva versión, elige **Instalar y reiniciar**.
 También puedes abrir el enlace de tu curso directamente en el navegador.
 
-Desde 1.3.0, **ORBIT sin conexión** abre el contenido incluido en la aplicación.
-En Windows 1.3.0, la reapertura sin conexión de cursos guardados del servidor
-tiene una limitación conocida. Conéctate al servidor para abrir esos cursos.
+En **Actualizaciones** puedes leer las notas de la versión instalada sin conexión.
+**ORBIT Offline** abre *Primer recorrido* como Estudiante o Docente. Cada perfil guarda
+su avance en el dispositivo. **Restablecer avance** pide confirmación y devuelve
+ambos perfiles de la demo al inicio.
+
+En Windows, conéctate al servidor para reabrir sus cursos guardados.
 
 ## Android desde 1.3.0
 
 Descarga el [APK de ORBIT](https://github.com/JoaquinDiazM/ORBIT/releases/latest/download/orbit-android.apk).
-Tras instalarlo, elige **Abrir curso** con su enlace HTTPS u **ORBIT sin conexión**
-para el contenido incluido. La aplicación se juega en horizontal. Usa el joystick
+Tras instalarlo, usa **Conectarse** con el enlace HTTPS del servidor educativo
+u **ORBIT Offline** para abrir *Primer recorrido*. **Descargar APK oficial** abre
+la descarga más reciente desde el navegador. La aplicación se juega en horizontal. Usa el joystick
 para moverte, toca un nodo al alcance para interactuar y da dos toques en el
 fondo de un hexágono abierto para viajar a su centro.
 

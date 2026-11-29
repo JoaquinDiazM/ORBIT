@@ -644,16 +644,16 @@ test("el editor carga la edición activa y reserva aplicación/exportación para
     main,
     /startupTransaction\.pending\s*\? await withExclusiveCourseLock\([\s\S]*recoverCourseApplication\(/,
   );
-  assert.match(main, /await loadCourseEdition\(\)/);
+  assert.match(main, /const course = await \([\s\S]{0,200}loadCourseEdition\(\)/);
   assert.ok(
-    main.indexOf("withExclusiveCourseLock(") < main.indexOf("await loadCourseEdition()"),
+    main.indexOf("withExclusiveCourseLock(") < main.indexOf("loadCourseEdition()"),
     "la recuperación local debe quedar serializada antes de cargar la edición",
   );
   assert.match(main, /validateProjectData\(\{\s*areas: course\.areas,\s*locations: course\.locations/s);
   assert.match(main, /baseDocument: course\.editorDocument/);
   assert.match(main, /`orbit-editor:v4:\$\{course\.courseId\}`/);
-  assert.match(main, /applicationCoordinator = editorAccess === "full"/);
-  assert.match(main, /localServiceClient = editorAccess === "full"/);
+  assert.match(main, /applicationCoordinator = editorAccess === "full" && !onlineContext && !demo/);
+  assert.match(main, /localServiceClient = editorAccess === "full" && !onlineContext && !demo/);
   assert.match(main, /\? new EditorLocalServiceClient\(\)\s*: null/);
   const safeApiStart = main.indexOf("const safeApi = {");
   const installedApiStart = main.indexOf("window.OrbitEditor =", safeApiStart);
