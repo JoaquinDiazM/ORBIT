@@ -26,11 +26,11 @@ $program = Join-Path $installed 'orbit-desktop.exe'
 $beforeSetup = $oldApp = $updateSetup = $newApp = $null
 try {
   $repo = 'JoaquinDiazM/ORBIT'
-  $baseline = 'v1.2.3'
+  $baseline = '1.3.1'
   $assetName = 'orbit-windows-x64-setup.exe'
-  $expectedDigest = gh release view $baseline --repo $repo --json assets --jq '.assets[] | select(.name == "orbit-windows-x64-setup.exe") | .digest'
+  $expectedDigest = gh release view "v$baseline" --repo $repo --json assets --jq '.assets[] | select(.name == "orbit-windows-x64-setup.exe") | .digest'
   if ($LASTEXITCODE -ne 0 -or $expectedDigest -cnotmatch '^sha256:[a-f0-9]{64}$') { throw 'The baseline installer is missing its digest.' }
-  gh release download $baseline --repo $repo --pattern $assetName --dir $root
+  gh release download "v$baseline" --repo $repo --pattern $assetName --dir $root
   if ($LASTEXITCODE -ne 0) { throw 'Could not download the baseline installer.' }
   $before = Join-Path $root $assetName
   $actualDigest = (Get-FileHash -LiteralPath $before -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -38,7 +38,7 @@ try {
 
   $beforeSetup = Start-Process -FilePath $before -ArgumentList "/S /D=$installed" -WindowStyle Hidden -PassThru
   Assert-InstallerSucceeded $beforeSetup
-  if ((Get-InstalledVersion $program) -ne '1.2.3') { throw 'The baseline application was not installed.' }
+  if ((Get-InstalledVersion $program) -ne $baseline) { throw 'The baseline application was not installed.' }
 
   $settings = Join-Path $env:APPDATA 'io.github.joaquindiazm.orbit'
   $serverFile = Join-Path $settings 'server-url'
@@ -51,7 +51,7 @@ try {
   $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
   Start-Sleep -Milliseconds 500
   if ($oldApp.HasExited) { throw 'The baseline application did not remain running.' }
-  $updateSetup = Start-Process -FilePath $Candidate -ArgumentList '/P /UPDATE /R' -WindowStyle Hidden -PassThru
+  $updateSetup = Start-Process -FilePath $Candidate -ArgumentList '/P /UPDATE /R /ARGS' -WindowStyle Hidden -PassThru
   Start-Sleep -Seconds 3
   if ($updateSetup.HasExited) { throw 'The update stopped before the old process closed.' }
   if (!$oldApp.HasExited) {
@@ -72,7 +72,7 @@ try {
       (Get-CimInstance Win32_OperatingSystem).LastBootUpTime -ne $boot) {
     throw 'The updated application did not reopen with the expected version and settings.'
   }
-  Write-Output "ORBIT upgraded from 1.2.3 to $Version, reopened and kept the saved server without rebooting Windows."
+  Write-Output "ORBIT upgraded from $baseline to $Version, reopened and kept the saved server without rebooting Windows."
 } finally {
   foreach ($process in @($oldApp, $newApp, $beforeSetup, $updateSetup)) {
     if ($process -and !$process.HasExited) { $process.Kill(); $process.WaitForExit() }

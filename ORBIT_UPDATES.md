@@ -266,7 +266,7 @@ Sin propuestas pendientes de clasificar.
 
 - Versión: `1.3.3`
 - Estado de la cohorte: `abierta`
-- IDs: `UPD-052`
+- IDs: `UPD-052`, `UPD-053`
 
 ## Actualizaciones activas
 
@@ -307,6 +307,64 @@ cualquier dirección y cantidad.
 #### Implementación y revisión
 
 - Resultado: pendiente de definición y autorización de JoaquinDiazM.
+
+### UPD-053 — Recuperar la actualización de ORBIT en Windows
+
+- Estado: `en-revision`
+- Tipo: `bug`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+**Instalar y reiniciar** en 1.3.1 abre el instalador de 1.3.2 y queda
+esperando que se libere el ejecutable. JoaquinDiazM autoriza corregirlo y
+distribuir candidatas de prueba. Menciona McAfee como posible causa y
+prefiere resolverlo manteniendo la protección.
+
+#### Especificación elaborada por el agente
+
+- El instalador de destino permite actualizar desde 1.3.1 y volver a abrir ORBIT
+  conservando la dirección del servidor y los datos locales.
+- El instalador distingue un acceso compatible de una escritura bloqueada.
+  Ante un bloqueo persistente permite reintentar o cancelar con el código
+  de Windows y conserva el ejecutable anterior.
+- La instalación por usuario, firma y versión del actualizador y el formato
+  de progreso se rigen por [ADR 0014](docs/decisions/0014-tauri-windows-client.md).
+  La candidata debe permitir probar el salto con McAfee activo.
+
+#### Preguntas bloqueantes
+
+- Ninguna para preparar la corrección y su candidata.
+
+#### Implementación y revisión
+
+- Base revisada: `4eef470`, ORBIT 1.3.2, Tauri CLI 2.12.6 y Updater 2.14.1.
+- La captura corresponde al mensaje de espera del instalador. No identifica
+  el proceso que usaba el archivo ni acredita un bloqueo de McAfee.
+- Rutas propias: comprobación NSIS, pruebas Windows, flujo de release de
+  Windows y ADR 0014.
+- Resultado: NSIS espera solo si falla el acceso necesario sobre el
+  ejecutable. Ofrece **Reintentar** y **Cancelar** con el código de Windows
+  si la espera se agota.
+- Pruebas automáticas: `npm run check` pasó en una copia aislada de Windows
+  con 722 pruebas aprobadas y 5 omitidas. NSIS cubrió instalación limpia, cierre
+  demorado, lectura compatible, bloqueos transitorio y persistente, reintento
+  y desinstalación. En una cuenta desechable el instalador firmado, invocado
+  con los argumentos de Tauri, reemplazó el 1.3.1 oficial y reabrió ORBIT con
+  el servidor guardado y el mismo arranque de Windows.
+  [GitHub Actions](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46315608223).
+- Preflight: copia temporal, PID y puerto 4173 comprobados antes y después
+  del sondeo. ORBIT y Editor respondieron `200` con `Cache-Control: no-store`.
+  Versiones, build ID y revisión de curso concordaron con el checkout
+  canónico. Sin lock, journal ni tombstone de autoría activo.
+- Candidata: [1.3.3-rc.1](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.3.3-rc.1),
+  preliminar de Windows firmada y con los tres hashes de sus archivos
+  verificados. GitHub sigue resolviendo el canal estable a 1.3.2.
+- Revisión humana pendiente: ejecutar el instalador de la preliminar sobre
+  1.3.1 con McAfee activo y elegir **No desinstalar** si se ofrece. Confirmar
+  reapertura, servidor y avance. La prueba del clic **Instalar y reiniciar**
+  queda pendiente para el canal estable. Si falla, registrar el código de
+  Windows que muestre el instalador.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 
