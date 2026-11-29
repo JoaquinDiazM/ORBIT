@@ -17,6 +17,14 @@ function memoryStorage() {
   };
 }
 
+test("el lanzador declara KaTeX local antes de cargar el módulo principal", async () => {
+  const html = await readFile(new URL("../desktop/index.html", import.meta.url), "utf8");
+  const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(map, "El lanzador necesita un mapa de importación para KaTeX.");
+  assert.ok(map.index < html.indexOf('<script type="module" src="./main.js">'));
+  assert.equal(JSON.parse(map[1]).imports.katex, "./orbit/vendor/katex/katex.mjs");
+});
+
 test("las notas empaquetadas corresponden a la versión instalada", async () => {
   const changelog = await readFile(new URL("../CHANGELOG.md", import.meta.url), "utf8");
   const installed = installedReleaseNotes(changelog, APP_CONFIG.version);

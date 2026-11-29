@@ -26,10 +26,10 @@ Se requiere Node.js 24, Rust con destino MSVC x64 y Visual Studio Build Tools co
 Rust 1.100.0. [Requisitos de Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```powershell
-npm ci
-npm run build:desktop
+npm.cmd ci
+npm.cmd run build:desktop
 cargo test --locked --manifest-path src-tauri/Cargo.toml
-npm run desktop -- build --ci --target x86_64-pc-windows-msvc -- --locked
+npm.cmd run desktop -- build --ci --target x86_64-pc-windows-msvc -- --locked
 ```
 
 El build local crea el instalador en `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis`.

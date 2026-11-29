@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-051 — Lanzador con conexión, changelog y demo offline
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.2`
 
@@ -332,9 +332,24 @@ el dispositivo y ofrecer un botón para restablecerlo.
   `200` con `Cache-Control: no-store` para ORBIT, Editor y el módulo de la demo.
   Sin lock, journal, tombstone ni proceso de autoría o sondeo del agente.
   Fuente, `dist` y `build-info.json` coinciden. El `tmp/` previo permanece local.
-- Revisión manual humana: pendiente. [Guion de UPD-051](docs/reviews/UPD-051.md).
-  Este entorno no dispone de las toolchains nativas de Windows y Android.
-  Quedan por compilar y probar la candidata Windows y el APK en los dispositivos.
+- Revisión manual humana: aprobada por JoaquinDiazM el 2026-11-29.
+  [Guion de UPD-051](docs/reviews/UPD-051.md).
+  En PowerShell, `npm.cmd ci` completó la instalación. El primer intento de
+  compilación se detuvo antes de Tauri por el bloqueo de `npm.ps1`. El guion
+  usa ahora `npm.cmd` y comprueba que existe el ejecutable antes de abrirlo.
+  JoaquinDiazM instaló Build Tools 2026 y Rust/Cargo 1.100.1 para Windows x64.
+  La candidata Windows compiló y abrió el lanzador, con Actualizaciones vacía
+  y controles inactivos. El trazado de módulos del paquete Windows reprodujo
+  la importación de `katex` sin resolver antes de iniciar el lanzador. Su HTML
+  incluye ahora un mapa que apunta al KaTeX local del curso en ambos paquetes.
+  El hilo «Asistencia en pruebas manuales» registra ese diagnóstico y el guion
+  para repetir la prueba. Después de la corrección, JoaquinDiazM informó en el
+  chat de coordinación que todo anduvo razonablemente bien y aprobó UPD-051.
+  El hilo de apoyo no desglosa un resultado manual específico para Android.
+- Comprobaciones de la corrección: `npm.cmd run check` pasó en copia aislada
+  con 722 pruebas aprobadas, 5 omitidas y 0 fallos. El trazado resolvió los 31
+  módulos del lanzador empaquetado para Windows y Android. Tauri recompiló la
+  candidata Windows con `--locked` en una copia temporal, retirada al terminar.
 - Observaciones del usuario: JoaquinDiazM autorizó UPD-051, aceptó confirmar y
   restablecer ambos perfiles y usar la descarga oficial del APK en Android.
   Cerró la cohorte 1.3.2 con este único ID.
