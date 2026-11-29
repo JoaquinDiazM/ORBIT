@@ -59,6 +59,14 @@ cerrar ORBIT y reintentar. El instalador conserva la reapertura de la aplicació
 tras una actualización exitosa. El flujo original de descarga inicial sigue
 usando la comprobación de Tauri.
 
+UPD-053 sustituye las consultas y el cierre de procesos de Restart Manager
+en el instalador y el desinstalador. NSIS prueba el acceso necesario sobre el
+ejecutable exacto con una apertura que conserva el contenido. Un lector que
+comparte escritura permite avanzar. Un bloqueo real se espera durante unos
+20 segundos y ofrece reintentar o cancelar con el código de Windows. Se
+mantienen la instalación por usuario, la verificación de Tauri y la
+reapertura de ORBIT.
+
 Los mantenedores necesitan Rust, las herramientas MSVC y una clave de actualización
 custodiada para generar releases. La firma del actualizador verifica la continuidad de
 ORBIT. Un certificado Authenticode es una integración separada con Windows.

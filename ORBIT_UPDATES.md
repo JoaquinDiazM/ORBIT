@@ -266,7 +266,7 @@ Sin propuestas pendientes de clasificar.
 
 - Versión: `1.3.3`
 - Estado de la cohorte: `abierta`
-- IDs: `UPD-052`
+- IDs: `UPD-052`, `UPD-053`
 
 ## Actualizaciones activas
 
@@ -307,6 +307,46 @@ cualquier dirección y cantidad.
 #### Implementación y revisión
 
 - Resultado: pendiente de definición y autorización de JoaquinDiazM.
+
+### UPD-053 — Recuperar la actualización de ORBIT en Windows
+
+- Estado: `en-implementacion`
+- Tipo: `bug`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+**Instalar y reiniciar** en 1.3.1 abre el instalador de 1.3.2 y queda
+esperando que se libere el ejecutable. JoaquinDiazM autoriza corregirlo y
+distribuir candidatas de prueba. Menciona McAfee como posible causa y
+prefiere resolverlo manteniendo la protección.
+
+#### Especificación elaborada por el agente
+
+- El instalador de destino permite actualizar desde 1.3.1 y volver a abrir ORBIT
+  conservando la dirección del servidor y los datos locales.
+- El instalador distingue un acceso compatible de una escritura bloqueada.
+  Ante un bloqueo persistente permite reintentar o cancelar con el código
+  de Windows y conserva el ejecutable anterior.
+- La instalación por usuario, firma y versión del actualizador y el formato
+  de progreso se rigen por [ADR 0014](docs/decisions/0014-tauri-windows-client.md).
+  La candidata debe permitir probar el salto con McAfee activo.
+
+#### Preguntas bloqueantes
+
+- Ninguna para preparar la corrección y su candidata.
+
+#### Implementación y revisión
+
+- Base revisada: `4eef470`, ORBIT 1.3.2, Tauri CLI 2.12.6 y Updater 2.14.1.
+- La captura corresponde al mensaje de espera del instalador. No identifica
+  el proceso que usaba el archivo ni acredita un bloqueo de McAfee.
+- Rutas propias: comprobación NSIS, pruebas Windows, flujo de release de
+  Windows y ADR 0014.
+- Pruebas automáticas y preflight: en ejecución.
+- Revisión humana pendiente: pulsar **Buscar actualizaciones → Instalar y
+  reiniciar** desde el cliente 1.3.1 y verificar que la candidata se abre en la
+  misma sesión de Windows y conserva la dirección del servidor y el avance.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 
