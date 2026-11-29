@@ -3659,3 +3659,97 @@ desde Owl, incluso con docentes distintos.
 - Revisión manual humana: JoaquinDiazM reportó un resultado satisfactorio
   y aprobó UPD-049 el 2026-11-28. Probó el conjunto del flujo con un orden
   distinto al guion sugerido.
+
+## ORBIT 1.3.2 — 2026-11-29
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-051`
+- Commit de release: `e43eeeb126e21e5afdb61fdf6880aa38c7349935`
+- Verificación del release: [paquete del servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46292150215), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46292150250) e [instalador y actualización de Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46292150226).
+
+### UPD-051 — Lanzador con conexión, changelog y demo offline
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.2`
+- Fecha: 2026-11-29.
+- Commit de release: `e43eeeb126e21e5afdb61fdf6880aa38c7349935`
+- Resultado: Lanzador con conexión, changelog local y demo Primer recorrido en Windows y Android.
+- Versión objetivo: `1.3.2`
+
+#### Solicitud original
+
+Mantener dos secciones en la ventana inicial. Arriba, conectar a un servidor
+educativo por enlace, con una opción provisional para ORBIT.cl. Abajo, dividir
+la sección entre Actualizaciones a la izquierda y ORBIT Offline a la derecha.
+Mostrar siempre el changelog de la versión instalada. Incluir el curso adjunto
+para probar como docente y estudiante, explicar que el avance se conserva en
+el dispositivo y ofrecer un botón para restablecerlo.
+
+#### Especificación elaborada por el agente
+
+- Alcance autorizado: lanzadores Windows y Android. Esta ficha sustituye a
+  `UPD-050` por decisión de JoaquinDiazM.
+- Conexión: introducir el enlace y pulsar **Conectarse**. Mostrar **ORBIT.cl**
+  como opción provisional identificada, sin intentar conectarse a ese dominio.
+- Actualizaciones: mostrar las notas de la versión instalada incluso sin red.
+  Conservar el flujo de actualización firmado de Windows. En Android, el botón
+  abre la descarga oficial del APK.
+- ORBIT Offline: abrir **Primer recorrido** sin red ni cuenta del servidor.
+  Ofrecer los perfiles de Docente y Estudiante y explicar el guardado local.
+  **Restablecer avance** pide confirmación y afecta el avance
+  de ambos perfiles de la demo, con los cursos del servidor intactos.
+- Entregable de referencia: `primer-recorrido.orbit.json`, siete zonas,
+  quince lugares y formato editorial v6. Su SHA-256 coincide con el archivo
+  exportado por Spider y Bee para UPD-048.
+- Criterios: los lanzadores conservan el enlace HTTPS del servidor y muestran
+  la opción provisional sin navegar a ORBIT.cl. Ambos perfiles de la demo
+  guardan y recuperan avances independientes sin red. Cancelar el restablecimiento
+  conserva los avances y confirmarlo devuelve ambos perfiles al inicio.
+- Invariantes: progreso por edición y perfil, permisos remotos verificados por
+  el servidor y modo estático independiente. Se conservan el origen remoto y
+  el canal de firma. Las copias offline de cursos del servidor quedan fuera
+  del alcance de este punto. ADR 0013, 0014 y 0015.
+
+#### Preguntas bloqueantes
+
+- Ninguna.
+
+#### Implementación y revisión
+
+- Base revisada: `a9fed86ab9ae61cb6c0a6cad24f90cc5d4b81737`.
+- Rutas propias: lanzador, empaquetado nativo, runtime de la demo, documentación y pruebas.
+- Resultado: lanzador compartido en Windows y Android, notas de la versión
+  instalada empaquetadas y demo con identidad `primer-recorrido`. La fuente
+  editorial es la exportación aprobada de UPD-048, copiada byte por byte.
+  El empaquetado usa su mapa y contenido con un ID propio para sus guardados.
+  Restablecer retira de forma recuperable solo el progreso de ambos perfiles.
+- Pruebas automáticas: `npm run check` pasó en copia aislada con 721 pruebas
+  aprobadas, 5 omitidas y 0 fallos. Se prepararon y comprobaron los assets para
+  ambos clientes, con versión 1.3.1, changelog local y la misma edición de la
+  demo. Se probaron también eventos del lanzador mediante DOM e IPC inyectados.
+- Preflight del entorno: puerto 4173 libre después del sondeo HTTP, que respondió
+  `200` con `Cache-Control: no-store` para ORBIT, Editor y el módulo de la demo.
+  Sin lock, journal, tombstone ni proceso de autoría o sondeo del agente.
+  Fuente, `dist` y `build-info.json` coinciden. El `tmp/` previo permanece local.
+- Revisión manual humana: aprobada por JoaquinDiazM el 2026-11-29.
+  [Guion de UPD-051](docs/reviews/UPD-051.md).
+  En PowerShell, `npm.cmd ci` completó la instalación. El primer intento de
+  compilación se detuvo antes de Tauri por el bloqueo de `npm.ps1`. El guion
+  usa ahora `npm.cmd` y comprueba que existe el ejecutable antes de abrirlo.
+  JoaquinDiazM instaló Build Tools 2026 y Rust/Cargo 1.100.1 para Windows x64.
+  La candidata Windows compiló y abrió el lanzador, con Actualizaciones vacía
+  y controles inactivos. El trazado de módulos del paquete Windows reprodujo
+  la importación de `katex` sin resolver antes de iniciar el lanzador. Su HTML
+  incluye ahora un mapa que apunta al KaTeX local del curso en ambos paquetes.
+  El hilo «Asistencia en pruebas manuales» registra ese diagnóstico y el guion
+  para repetir la prueba. Después de la corrección, JoaquinDiazM informó en el
+  chat de coordinación que todo anduvo razonablemente bien y aprobó UPD-051.
+  El hilo de apoyo no desglosa un resultado manual específico para Android.
+- Comprobaciones de la corrección: `npm.cmd run check` pasó en copia aislada
+  con 722 pruebas aprobadas, 5 omitidas y 0 fallos. El trazado resolvió los 31
+  módulos del lanzador empaquetado para Windows y Android. Tauri recompiló la
+  candidata Windows con `--locked` en una copia temporal, retirada al terminar.
+- Observaciones del usuario: JoaquinDiazM autorizó UPD-051, aceptó confirmar y
+  restablecer ambos perfiles y usar la descarga oficial del APK en Android.
+  Cerró la cohorte 1.3.2 con este único ID.
