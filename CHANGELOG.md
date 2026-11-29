@@ -2,6 +2,25 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.2] - 2026-11-29
+
+### Añadido
+
+- El lanzador de Windows y Android muestra las notas de la versión instalada,
+  incluso sin conexión. Android incluye un acceso a la descarga oficial del APK.
+- ORBIT Offline abre Primer recorrido sin cuenta. Los perfiles de Estudiante y
+  Docente guardan avances separados. El lanzador puede reiniciar ambos avances
+  de la demo tras una confirmación.
+
+### Cambiado
+
+- La conexión se organiza en una sección para el servidor educativo, con el
+  enlace HTTPS habitual y ORBIT.cl indicado como opción futura.
+
+### Verificación
+
+- Cohorte cerrada `UPD-051`, aprobada por JoaquinDiazM.
+
 ## [1.3.1] - 2026-11-28
 
 ### Añadido

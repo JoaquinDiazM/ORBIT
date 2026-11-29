@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-051 — Lanzador con conexión, changelog y demo offline
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.2`
 
