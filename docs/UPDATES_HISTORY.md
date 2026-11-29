@@ -3733,7 +3733,7 @@ el dispositivo y ofrecer un botón para restablecerlo.
   Sin lock, journal, tombstone ni proceso de autoría o sondeo del agente.
   Fuente, `dist` y `build-info.json` coinciden. El `tmp/` previo permanece local.
 - Revisión manual humana: aprobada por JoaquinDiazM el 2026-11-29.
-  [Guion de UPD-051](docs/reviews/UPD-051.md).
+  [Guion de UPD-051](reviews/UPD-051.md).
   En PowerShell, `npm.cmd ci` completó la instalación. El primer intento de
   compilación se detuvo antes de Tauri por el bloqueo de `npm.ps1`. El guion
   usa ahora `npm.cmd` y comprueba que existe el ejecutable antes de abrirlo.
