@@ -394,7 +394,7 @@ prefiere resolverlo manteniendo la protección.
 
 ### UPD-054 — Preferencias iniciales de sonido y de Red
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -418,11 +418,12 @@ Empezar con ambos sonidos al 50 % y Directo en la Red de aprendizaje de Visual. 
 - Resultado: Perfiles nuevos empiezan al 50 % en ambas categorías, con Red Directo y navegación Global. Se conservan valores guardados.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Perfiles nuevos, volúmenes independientes y persistencia al reabrir.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-055 — Quitar el aviso sobre el mapa al acercarse a un nodo
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -445,11 +446,12 @@ Retirar el aviso flotante con la tecla E y el nombre del lugar que aparece al re
 - Resultado: Retirado el aviso flotante. La detección de nodos y sus acciones siguen disponibles por tecla y toque.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Selección del nodo cercano, proyección y ausencia del aviso en el HTML.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-056 — Quitar la leyenda fija de teclas de Windows
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -472,11 +474,12 @@ Retirar la leyenda de teclas de la esquina inferior derecha de Windows.
 - Resultado: Ocultada la leyenda en el cliente de Windows desde el servidor o la demo empaquetada. Ayuda conserva los atajos.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Candidata Windows x64 compilada con identidad review133. El paquete incluye la marca de plataforma, que oculta la leyenda en la demo.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-057 — Panel superior retráctil con marco y fondo
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -499,11 +502,12 @@ Plegar el panel superior en Windows y Android, recuperar su marco y fondo y reti
 - Resultado: Control superior accesible, fondo y marco recuperados. El espacio se recalcula al plegar y se retiró Transporte del HUD.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Cambio de visibilidad y estado accesible del botón, prueba de progreso y coexistencia de paneles.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-058 — Renombrar Biblioteca a Formulario
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -526,11 +530,12 @@ Usar un icono de cuaderno para Biblioteca, llamarla Formulario y renombrar su su
 - Resultado: Formulario usa un cuaderno. Fórmulas, Constantes y Símbolos conservan sus paneles y accesos.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Etiquetas, jerarquía, apertura y retorno de foco con el menú contraído.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-059 — Gadgets como entrada principal con brújula
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -553,11 +558,12 @@ Sacar Gadgets de Formulario y situarlo al nivel de Contenido y Ajustes con un ic
 - Resultado: Gadgets usa una brújula y abre directamente el panel principal de herramientas.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Apertura, foco y desbloqueo reactivo de Gadgets.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-060 — Integrar el Glosario en las referencias del Formulario
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -580,11 +586,12 @@ Eliminar el submenú Glosario y distribuir sus entradas en los otros submenús, 
 - Resultado: Seis definiciones van a Símbolos. Campo conservativo y sus dos teoremas van a Fórmulas. Se conservan texto, notación, fuente y requisitos.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Los dos destinos muestran las entradas cuando se completa Taller Vectorial.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-061 — Retirar la nota demostrativa de Ayuda
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -607,11 +614,12 @@ Quitar de Ajustes → Ayuda el texto sobre contenido demostrativo y preparación
 - Resultado: Retirado el párrafo solicitado de Ayuda.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Ausencia del párrafo y conservación del panel y sus controles.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 ### UPD-062 — Volver a Inicio en Android con un botón compacto
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -634,7 +642,8 @@ Reemplazar la cinta superior nativa de Android con un botón **>>** en la esquin
 - Resultado: El botón >> abre el lanzador desde el curso y la demo, superpuesto en la esquina superior derecha. El WebView ocupa toda la altura.
 - Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Recursos web Android empaquetados y comprobados. La compilación nativa del APK queda en el guion de revisión.
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
-- Revisión manual humana: pendiente. [Guion de interfaz y comprobaciones nativas](docs/reviews/UPD-054-062.md).
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](docs/reviews/UPD-054-062.md).
 
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
