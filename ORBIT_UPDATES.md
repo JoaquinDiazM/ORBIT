@@ -372,7 +372,7 @@ Spider en el menú Editor. Mover a Squid Crear, Modificar e Inventario.
 
 ### UPD-065 — Reducir la altura del botón del panel superior
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -410,7 +410,7 @@ alto. Con el panel plegado, recuperar más altura que en 1.3.3.
 - Revisión manual humana: JoaquinDiazM no aprobó la primera posición. El 2026-11-30 pidió centrar
   el botón bajo la barra y liberar su altura al plegar. Si una ventana se
   ensancha sobre el botón, la ventana debe quedar delante.
-  Comprobación humana de la corrección pendiente.
+  Corrección aprobada por JoaquinDiazM el 2026-11-30.
   [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-066 — Retirar el aviso de decoración de Bowerbird
@@ -450,7 +450,7 @@ concede progreso.» de Bowerbird.
 
 ### UPD-067 — Ampliar el Inventario de Squid y convertir el nodo Base en ORBIT
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -494,11 +494,16 @@ Transporte, gadget y Debugger siguen sin edición de contenido ni metadatos.
   Se verificaron los tres tipos que fallaban y la protección de borrado.
 - Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
   5 omitidas y 0 fallos. Build `ac55a509cf36`.
+- Comprobación solicitada al aprobar: ORBIT Offline refleja el Inventario al
+  volver al mapa incluido, con las finalizaciones conservadas. En el curso
+  online, la nueva edición solo llega a Estudiante tras validar, publicar
+  durante mantenimiento y reabrir. Las pruebas específicas de ambos modos
+  pasaron con almacenamiento y servidor desechables.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
 - Revisión manual humana: JoaquinDiazM informó el 2026-11-30 que Guardar no funcionaba para
   transportes, gadgets ni Debugger. Solicitó corregir la entrada desde Squid.
-  Comprobación humana de la corrección pendiente.
+  Corrección aprobada por JoaquinDiazM el 2026-11-30.
   [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows

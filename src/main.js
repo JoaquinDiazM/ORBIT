@@ -103,7 +103,7 @@ async function startOrbitRuntime() {
       ? await prepareOnlineRuntime(onlineContext, { isActive: () => !startupCancelled })
       : null;
     const course = onlineRuntime?.course
-      ?? await (demo ? loadDemoCourse() : loadCourseEdition({ courseId: APP_CONFIG.activeCourseId }));
+      ?? await (demo ? loadDemoCourse({ useLocalInventory: true }) : loadCourseEdition({ courseId: APP_CONFIG.activeCourseId }));
     const validation = validateProjectData({
       areas: course.areas,
       locations: course.locations,
@@ -131,6 +131,7 @@ async function startOrbitRuntime() {
       legacyStorageKeys,
       areas: course.areas,
       locations: course.locations,
+      retainedLocationIds: course.retainedLocationIds,
       courseId: course.courseId,
       courseRevision: course.courseRevision,
       acceptsUnversionedProgress: course.acceptsUnversionedProgress,

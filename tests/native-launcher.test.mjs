@@ -4,9 +4,11 @@ import test from "node:test";
 import { APP_CONFIG } from "../src/config.js";
 import { installedReleaseNotes } from "../scripts/stage-native-launcher.mjs";
 import { createCourseEdition } from "../src/core/course-edition.js";
-import { DEMO_COURSE_ID, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
+import { DEMO_COURSE_ID, DEMO_EDITOR_DRAFT_KEY, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
 import { ProgressionModel } from "../src/core/progression.js";
 import { ProgressStorage } from "../src/core/storage.js";
+import { validateProjectData } from "../src/core/validator.js";
+import { EditorModel } from "../src/editor/editor-model.js";
 
 function memoryStorage() {
   const entries = new Map();
@@ -82,4 +84,50 @@ test("el reinicio quita el avance de ambos perfiles de la demo y se puede reinte
   assert.equal(storage.getItem(teacher.key), null);
   assert.equal(reset.inspect().pending, false);
   for (const entry of [formerBundledProgress, onlineProgress, demoEditor]) assert.deepEqual(entry.load(), retained);
+});
+
+test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance local", async () => {
+  const source = JSON.parse(await readFile(new URL("../desktop/content/primer-recorrido.orbit.json", import.meta.url)));
+  const edition = await createCourseEdition({ ...source, courseId: DEMO_COURSE_ID }, {
+    courseId: DEMO_COURSE_ID, appliedAt: source.updatedAt,
+  });
+  const storage = memoryStorage();
+  const options = { fetchImpl: async () => Response.json(edition), storage };
+  const packaged = await loadDemoCourse(options);
+  const editor = new EditorModel({
+    baseDocument: packaged.editorDocument,
+    storage: new ProgressStorage(DEMO_EDITOR_DRAFT_KEY, storage),
+    courseId: DEMO_COURSE_ID,
+  });
+  const gadgets = packaged.locations.find(({ kind }) => kind === "gadget");
+  const ids = ["base-camp", gadgets.id, ...["transport", "debug"].map(
+    (kind) => packaged.locations.find((node) => node.kind === kind).id,
+  )];
+  const profile = "teacher";
+  const advance = new ProgressStorage(demoProgressKey(profile), storage);
+  const progressionOptions = { profile, storage: advance, courseId: packaged.courseId,
+    courseRevision: packaged.courseRevision, areas: packaged.areas };
+  const before = new ProgressionModel({ ...progressionOptions, locations: packaged.locations }).getSnapshot().state;
+  advance.save({ ...before, completedLocations: [gadgets.id] });
+
+  for (const id of ids) assert.ok(editor.inventoryLocation(id).ok, id);
+  assert.ok(editor.inventoryLocation("vector-workshop").ok);
+  const playing = await loadDemoCourse({ ...options, useLocalInventory: true });
+  assert.deepEqual([...playing.retainedLocationIds].sort(), ids.sort());
+  assert.equal(playing.courseRevision, packaged.courseRevision);
+  assert.ok(playing.locations.some(({ id }) => id === "vector-workshop"));
+  assert.deepEqual(validateProjectData({ ...playing, allowContentSubset: true }).errors, []);
+  const player = new ProgressionModel({
+    ...progressionOptions, locations: playing.locations, retainedLocationIds: playing.retainedLocationIds,
+  });
+  assert.equal(player.getSnapshot().visibleLocationIds.has(gadgets.id), false);
+  player.setAmbienceVolume(0.25);
+  assert.deepEqual(advance.load().completedLocations, [gadgets.id]);
+  assert.equal((await loadDemoCourse(options)).locations.length, packaged.locations.length);
+
+  const target = packaged.areas.find(({ initial }) => !initial);
+  assert.ok(editor.restoreLocation(gadgets.id, { areaId: target.id, offset: { x: 0, y: 0 } }).ok);
+  const reopened = await loadDemoCourse({ ...options, useLocalInventory: true });
+  assert.equal(reopened.locations.find(({ id }) => id === gadgets.id).areaId, target.id);
+  assert.ok(!reopened.retainedLocationIds.includes(gadgets.id));
 });

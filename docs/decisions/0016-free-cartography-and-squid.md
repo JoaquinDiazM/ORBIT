@@ -34,6 +34,15 @@ conservan su contenido y quedan protegidos contra el borrado definitivo. El nodo
 El Editor prepara la definición editable del personaje a partir de su cuerpo
 existente. La lectura de documentos publicados preserva su digest original.
 
+En **ORBIT Offline**, el mapa incluido lee el Inventario de Squid al volver
+del Editor. La retirada local conserva la finalización y las recompensas del
+nodo. Si el destino de reinserción existe solo en el borrador de Bee, el
+nodo reaparece en su ubicación del mapa incluido.
+
+En un curso del servidor, Guardar modifica el borrador del docente. El curso
+publicado cambia al validar, publicar durante mantenimiento y reabrir el
+acceso. Las copias de ese curso se actualizan al reconectar al servidor.
+
 ## Alternativas consideradas
 
 - Reescribir las ediciones publicadas para borrar los campos heredados cambiaría

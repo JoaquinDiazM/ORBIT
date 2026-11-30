@@ -220,6 +220,12 @@ reconectarse en Spider. Transporte, gadget y Debugger se pueden guardar y
 reinsertar. Sus datos y acciones permanecen protegidos. El personaje **ORBIT**
 conserva el ID del nodo Base de versiones anteriores.
 
+En **ORBIT Offline**, pulsa **Volver a ORBIT** para ver el Inventario guardado
+en el mapa incluido, sin perder tu avance. Si reinsertas en una zona que solo
+existe en el borrador de Bee, el nodo reaparece en su posición del mapa incluido.
+Para un curso del servidor, activa **Mantenimiento**, valida el borrador,
+publica el cambio y desactiva **Mantenimiento** para reabrir el acceso.
+
 ## Bee: organización libre de zonas
 
 1. Abre **Bee** y selecciona una zona en el mapa, o escribe su nombre, ID o

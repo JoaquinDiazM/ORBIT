@@ -1,8 +1,11 @@
 import { APP_CONFIG } from "../config.js";
 import { loadCourseEdition } from "./course-edition.js";
+import { ProgressStorage } from "./storage.js";
+import { EDITOR_DOCUMENT_SCHEMA_VERSION, materializeEditorDraft } from "../editor/editor-document.js";
 
 export const DEMO_COURSE_ID = "primer-recorrido";
 export const DEMO_COURSE_TITLE = "Primer recorrido";
+export const DEMO_EDITOR_DRAFT_KEY = `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${DEMO_COURSE_ID}`;
 export const DEMO_PROFILES = Object.freeze([APP_CONFIG.defaultProfile, APP_CONFIG.teacherProfile]);
 
 export function isDemoCourse(documentRef = globalThis.document) {
@@ -18,11 +21,40 @@ export function demoProgressKey(profile) {
   return `orbit-demo-progress:${DEMO_COURSE_ID}:v${APP_CONFIG.progressSchemaVersion}:${profile}`;
 }
 
-export function loadDemoCourse(options = {}) {
-  return loadCourseEdition({
+export async function loadDemoCourse({ useLocalInventory = false, storage, ...options } = {}) {
+  const course = await loadCourseEdition({
     ...options,
     storage: null,
     courseId: DEMO_COURSE_ID,
     sourceUrl: new URL(`../../public/data/courses/${DEMO_COURSE_ID}.edition.json`, import.meta.url),
   });
+  if (!useLocalInventory) return course;
+  const draft = new ProgressStorage(DEMO_EDITOR_DRAFT_KEY, storage).load();
+  if (!draft) return course;
+
+  let local;
+  try {
+    local = materializeEditorDraft(draft, {
+      courseId: course.courseId,
+      baseDocument: course.editorDocument,
+    });
+  } catch {
+    return course;
+  }
+  const areaIds = new Set(course.areas.map(({ id }) => id));
+  const records = new Map(local.document.locations.map((location) => [location.id, location]));
+  const retainedLocationIds = [];
+  const locations = [];
+  for (const location of course.locations) {
+    const record = records.get(location.id);
+    const managed = location.id === "base-camp" || ["transport", "gadget", "debug"].includes(location.kind);
+    if (managed && record?.lifecycle === "inventory") {
+      retainedLocationIds.push(location.id);
+    } else if (managed && record?.lifecycle === "active" && areaIds.has(record.areaId)) {
+      locations.push({ ...location, areaId: record.areaId, offset: record.offset });
+    } else {
+      locations.push(location);
+    }
+  }
+  return { ...course, locations, retainedLocationIds };
 }

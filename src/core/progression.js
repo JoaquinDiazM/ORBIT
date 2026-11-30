@@ -129,6 +129,7 @@ export class ProgressionModel {
     courseId = APP_CONFIG.activeCourseId,
     courseRevision = APP_CONFIG.legacyCourseRevision,
     acceptsUnversionedProgress = true,
+    retainedLocationIds = [],
     initialState = undefined,
     syncedCompletedLocations = undefined,
   }) {
@@ -138,6 +139,7 @@ export class ProgressionModel {
     this.acceptsUnversionedProgress = Boolean(acceptsUnversionedProgress);
     this.areas = areas;
     this.locations = locations;
+    this.knownLocationIds = new Set([...locations.map(({ id }) => id), ...retainedLocationIds]);
     this.lessonStepIds = new Map(locations.filter(({ kind }) => kind === "lesson").map((location) => [
       location.id, getLocationSteps(location).slice(0, -1).map(({ id }) => id),
     ]));
@@ -260,7 +262,6 @@ export class ProgressionModel {
     });
 
     const knownConcepts = new Set(this.concepts.map((concept) => concept.id));
-    const knownLocations = new Set(this.locations.map((location) => location.id));
     const knownAreas = new Set(this.areas.map((area) => area.id));
     const knownRewards = allKnownRewardKeys();
 
@@ -271,7 +272,7 @@ export class ProgressionModel {
       profile: this.profile,
       courseId: this.courseId,
       courseRevision: this.courseRevision,
-      completedLocations: uniqueKnown(migrated.completedLocations, knownLocations),
+      completedLocations: uniqueKnown(migrated.completedLocations, this.knownLocationIds),
       passedLessonSteps: {},
       concepts: uniqueKnown(migrated.concepts, knownConcepts),
       rewards: uniqueKnown(migrated.rewards, knownRewards),

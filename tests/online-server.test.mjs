@@ -13,6 +13,7 @@ import { materializeCourseEdition } from "../src/core/course-edition.js";
 import { parseServerArguments, runServerCli } from "../scripts/orbit-server.mjs";
 import { reconcileCompletedLocations } from "../src/core/course-progress-compatibility.js";
 import { APP_CONFIG } from "../src/config.js";
+import { EditorModel } from "../src/editor/editor-model.js";
 
 const PASSWORD = "temporary-test-password-027";
 const TEMPLATE = JSON.parse(await readFile(new URL("../public/data/courses/electromagnetism-applied.edition.json", import.meta.url), "utf8"));
@@ -432,6 +433,55 @@ test("la cuenta estudiante recibe la frase publicada por su docente al reabrir e
   assert.notEqual(after.revision, before.revision);
   const { locations } = await materializeCourseEdition(after);
   assert.equal(locations.find(({ id }) => id === "vector-workshop").mapInvitation, phrase);
+});
+
+test("Inventario de Squid se refleja en el curso online tras publicar y reabrir", async (t) => {
+  const runtime = await (await fixture(t)).start();
+  const { teacher, student, course } = await provision(runtime);
+  const route = `/courses/${course.id}`;
+  const maintenance = (enabled) => teacher.request(`${route}/maintenance`, { method: "PUT", body: { enabled } });
+  const getPublished = () => student.request(`${route}/edition`);
+  assert.equal((await maintenance(false)).status, 200);
+  const previous = await materializeCourseEdition((await getPublished()).result.edition);
+  const editor = new EditorModel({
+    baseDocument: previous.editorDocument, storage: { load: () => null, save() {} },
+  });
+  const ids = ["base-camp", ...["transport", "gadget", "debug"].map(
+    (kind) => previous.locations.find((node) => node.kind === kind).id,
+  )];
+  for (const id of ids) assert.ok(editor.inventoryLocation(id).ok, id);
+  async function prepare(baseRevision) {
+    const candidate = { baseRevision, document: editor.getSnapshot().document };
+    const validated = await teacher.request(`${route}/validate`, { method: "POST", body: candidate });
+    assert.equal(validated.status, 200, JSON.stringify(validated.result));
+    return () => teacher.request(`${route}/publish`, { method: "POST", body: {
+      ...candidate, planDigest: validated.result.planDigest,
+      decision: validated.result.requiresDecision ? "reset-affected" : "preserve",
+    } });
+  }
+  const publishInventory = await prepare(previous.edition.revision);
+  assert.equal((await getPublished()).result.edition.revision, previous.edition.revision);
+  assert.equal((await publishInventory()).result.error.code, "maintenance-required");
+  assert.equal((await maintenance(true)).status, 200);
+  assert.equal((await getPublished()).status, 423);
+  const stored = await publishInventory();
+  assert.equal(stored.status, 200, JSON.stringify(stored.result));
+  assert.equal((await getPublished()).status, 423);
+  assert.equal((await maintenance(false)).status, 200);
+  const hidden = await materializeCourseEdition((await getPublished()).result.edition);
+  assert.ok(ids.every((id) => !hidden.locations.some((node) => node.id === id)));
+  assert.notEqual(hidden.edition.revision, previous.edition.revision);
+
+  for (const id of ids) assert.ok(editor.restoreLocation(id, { areaId: "origin", offset: { x: 0, y: 0 } }).ok, id);
+  const publishRestored = await prepare(hidden.edition.revision);
+  assert.equal((await getPublished()).result.edition.revision, hidden.edition.revision);
+  assert.equal((await maintenance(true)).status, 200);
+  const restored = await publishRestored();
+  assert.equal(restored.status, 200, JSON.stringify(restored.result));
+  assert.equal((await maintenance(false)).status, 200);
+  const active = await materializeCourseEdition((await getPublished()).result.edition);
+  assert.ok(ids.every((id) => active.locations.some((node) => node.id === id)));
+  assert.equal(active.locations.find(({ kind }) => kind === "debug").exercise.action, "open-debug");
 });
 
 test("la cuenta administradora publica solo la frase de mapa durante mantenimiento", async (t) => {
