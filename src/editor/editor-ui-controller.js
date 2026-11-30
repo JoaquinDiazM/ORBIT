@@ -538,6 +538,7 @@ export class EditorUIController {
       recoverApplication: query("#editor-recover-application"),
       applicationPlan: query("#editor-application-plan"),
       diffAreas: query("#editor-diff-areas"),
+      diffRemovedAreas: query("#editor-diff-removed-areas"),
       diffLocations: query("#editor-diff-locations"),
       diffAppearances: query("#editor-diff-appearances"),
       diffRenamedAreas: query("#editor-diff-renamed-areas"),
@@ -631,6 +632,8 @@ export class EditorUIController {
       areaTitle: query("#editor-area-title"),
       areaShortTitle: query("#editor-area-short-title"),
       applyAreaName: query("#editor-apply-area-name"),
+      removeArea: query("#editor-remove-area"),
+      removeAreaDialog: query("#editor-remove-area-dialog"),
       tierLabelSelect: query("#editor-tier-label-select"),
       tierLabelText: query("#editor-tier-label-text"),
       tierLabelX: query("#editor-tier-label-x"),
@@ -983,6 +986,32 @@ export class EditorUIController {
         }),
         "Nombres de la zona actualizados sin cambiar su ID.",
       );
+    });
+    this.elements.removeArea.addEventListener("click", () => {
+      const { selectedAreaId } = this.app.getState();
+      const snapshot = this.model.getSnapshot();
+      const area = snapshot.areas.find(({ id }) => id === selectedAreaId);
+      if (!area || this.readOnly) return;
+      const occupied = snapshot.document.locations.some(
+        (entry) => entry.areaId === area.id && entry.lifecycle !== "deleted",
+      );
+      if (occupied) {
+        this.#report(this.model.removeArea(area.id), "");
+        return;
+      }
+      const dialog = this.elements.removeAreaDialog;
+      dialog.dataset.areaId = area.id;
+      query("#editor-remove-area-detail").textContent = `¿Eliminar «${area.title}» del mapa?`;
+      dialog.showModal();
+    });
+    query("#editor-cancel-area-removal").addEventListener("click", () => this.elements.removeAreaDialog.close());
+    query("#editor-confirm-area-removal").addEventListener("click", () => {
+      const dialog = this.elements.removeAreaDialog;
+      const areaId = dialog.dataset.areaId;
+      dialog.close();
+      if (this.#report(this.model.removeArea(areaId), "Zona eliminada. Puedes deshacer el cambio.")) {
+        this.elements.baseList.querySelector("button")?.focus({ preventScroll: true });
+      }
     });
     this.elements.tierLabelSelect.addEventListener("change", () => {
       this.app.selectTierLabel(Number(this.elements.tierLabelSelect.value));
@@ -1669,6 +1698,7 @@ export class EditorUIController {
     if (this.applicationPlan) {
       const { diff, impact, validation } = this.applicationPlan;
       this.elements.diffAreas.textContent = listSummary(diff.movedAreas);
+      this.elements.diffRemovedAreas.textContent = listSummary(diff.removedAreas);
       this.elements.diffLocations.textContent = listSummary(diff.movedLocations);
       this.elements.diffAppearances.textContent = listSummary(diff.changedAreaAppearances);
       this.elements.diffRenamedAreas.textContent = listSummary(diff.renamedAreas);
@@ -1758,7 +1788,7 @@ export class EditorUIController {
   }
 
   #handleKeyDown(event) {
-    if (this.applicationBusy) return;
+    if (this.applicationBusy || this.elements.removeAreaDialog.open) return;
     if (event.code === "Escape" && this.pendingInventoryAction) {
       event.preventDefault();
       this.#cancelInventoryAction();
@@ -2580,6 +2610,7 @@ export class EditorUIController {
     this.elements.areaTitle.disabled = this.readOnly || !selected;
     this.elements.areaShortTitle.disabled = this.readOnly || !selected;
     this.elements.applyAreaName.disabled = this.readOnly || !selected;
+    this.elements.removeArea.disabled = this.readOnly || !selected || selected.initial;
 
     if (free) {
       const direction = this.elements.freeAreaDirection;

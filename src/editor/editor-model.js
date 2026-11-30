@@ -483,8 +483,29 @@ export class EditorModel {
     const id = freeAreaId(q, r);
     const title = `Zona (${q}, ${r})`;
     const candidate = structuredClone(this.document);
+    if (candidate.removedAreaIds) {
+      candidate.removedAreaIds = candidate.removedAreaIds.filter((removedId) => removedId !== id);
+    }
     candidate.areas.push({ id, q, r, title, shortTitle: title, appearance: DEFAULT_AREA_APPEARANCE });
     return this.#commit(candidate, "area-added", { areaId: id, q, r });
+  }
+
+  removeArea(areaId) {
+    const area = this.document.areas.find(({ id }) => id === areaId);
+    if (!area || areaId === this.documentOptions.worldConfig.spawnAreaId) {
+      return mutationFailure(this, "area-removal-unavailable", [
+        localIssue("area-removal-unavailable", "Selecciona una zona distinta de Campamento Base."),
+      ]);
+    }
+    if (this.document.locations.some((entry) => entry.areaId === areaId && entry.lifecycle !== "deleted")) {
+      return mutationFailure(this, "area-has-locations", [
+        localIssue("area-has-locations", "Traslada los lugares de esta zona desde Spider antes de eliminarla. Restaura primero los que estén en Inventario."),
+      ]);
+    }
+    const candidate = structuredClone(this.document);
+    candidate.areas = candidate.areas.filter(({ id }) => id !== areaId);
+    candidate.removedAreaIds = [...(candidate.removedAreaIds ?? []), areaId];
+    return this.#commit(candidate, "area-removed", { areaId });
   }
 
   moveArea(areaId, positionOrQ, optionalR) {

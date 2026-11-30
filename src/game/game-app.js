@@ -450,7 +450,6 @@ export class GameApp {
       navigationMode: this.navigationMode,
       canReturnToPreviousArea: this.canReturnToPreviousArea(),
     });
-    this.ui.setInteraction(this.ui.isBlockingModalOpen() ? null : this.nearestLocation);
 
     this.renderer.render({
       camera: this.camera,

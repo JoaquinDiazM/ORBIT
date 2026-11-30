@@ -107,7 +107,6 @@ function makeHarness() {
     ["open-symbols", "reference-panel", "symbols"],
     ["open-constants", "reference-panel", "constants"],
     ["open-formulas", "reference-panel", "formulas"],
-    ["open-glossary", "reference-panel", "glossary"],
     ["open-sound", "sound-panel"],
     ["open-help", "help-panel"],
   ].map(([id, panelId, referenceView]) => {
@@ -125,7 +124,7 @@ function makeHarness() {
   settingsTools.append(getNode("open-visual"), getNode("open-sound"), getNode("open-help"));
   for (const [buttonId, groupId, childIds] of [
     ["open-content", "content-tools", ["open-knowledge", "open-zones"]],
-    ["open-tools", "resource-tools", ["open-gadgets", "open-formulas", "open-constants", "open-symbols", "open-glossary"]],
+    ["open-tools", "resource-tools", ["open-formulas", "open-constants", "open-symbols"]],
   ]) {
     const button = getNode(buttonId);
     button.setAttribute("aria-controls", groupId);
@@ -313,6 +312,23 @@ test("el HUD deriva la versión de APP_CONFIG y deja el perfil únicamente en el
   });
 });
 
+test("el control superior pliega y despliega el HUD manteniendo el estado accesible", () => {
+  withController((_controller, { document, getNode }) => {
+    const hud = getNode("hud");
+    const toggle = getNode("hud-toggle");
+    assert.equal(hud.hidden, false);
+    toggle.dispatch("click");
+    assert.equal(hud.hidden, true);
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(toggle.getAttribute("aria-label"), "Desplegar panel superior");
+    assert.equal(document.body.dataset.hudCollapsed, "true");
+    toggle.dispatch("click");
+    assert.equal(hud.hidden, false);
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(document.body.dataset.hudCollapsed, "false");
+  });
+});
+
 test("el HUD presenta progreso conceptual entero, accesible y reactivo", () => {
   withController((_controller, { acquiredConceptIds, emit, getNode }) => {
     const progress = getNode("hud-progress");
@@ -416,10 +432,10 @@ test("Contenido separa los paneles de Red y Zonas y conserva el foco en modo de 
   });
 });
 
-test("Biblioteca abre Glosario, restaura el foco y cierra su panel al plegarse", () => {
+test("Formulario abre Fórmulas, restaura el foco y cierra su panel al plegarse", () => {
   withController((controller, { document, getNode }) => {
     const library = getNode("open-tools");
-    const glossary = getNode("open-glossary");
+    const formulas = getNode("open-formulas");
     const submenu = getNode("resource-tools");
     const reference = getNode("reference-panel");
 
@@ -427,21 +443,21 @@ test("Biblioteca abre Glosario, restaura el foco y cierra su panel al plegarse",
     library.dispatch("click");
     assert.equal(library.getAttribute("aria-expanded"), "true");
     assert.equal(submenu.hidden, false);
-    glossary.focus();
-    glossary.dispatch("click");
-    assert.equal(getNode("reference-title").textContent, "Glosario");
+    formulas.focus();
+    formulas.dispatch("click");
+    assert.equal(getNode("reference-title").textContent, "Fórmulas");
     assert.equal(reference.hidden, false);
-    assert.equal(glossary.getAttribute("aria-expanded"), "true");
+    assert.equal(formulas.getAttribute("aria-expanded"), "true");
     controller.closeTopPanel();
-    assert.equal(document.activeElement, glossary);
+    assert.equal(document.activeElement, formulas);
     assert.equal(reference.hidden, true);
 
-    glossary.dispatch("click");
+    formulas.dispatch("click");
     library.dispatch("click");
     assert.equal(library.getAttribute("aria-expanded"), "false");
     assert.equal(submenu.hidden, true);
     assert.equal(reference.hidden, true);
-    assert.equal(glossary.getAttribute("aria-expanded"), "false");
+    assert.equal(formulas.getAttribute("aria-expanded"), "false");
     assert.equal(document.activeElement, library);
   });
 });
@@ -465,23 +481,28 @@ test("el Formulario dibuja las ecuaciones al completar Taller Vectorial", () => 
     const controller = new UIController({ progression });
 
     getNode("open-formulas").dispatch("click");
-    assert.equal(body.querySelector(".reference-count").textContent, "0 de 13 entradas disponibles");
-    assert.equal(body.querySelectorAll(".reference-card.locked").length, 13);
+    assert.equal(body.querySelector(".reference-count").textContent, "0 de 16 entradas disponibles");
+    assert.equal(body.querySelectorAll(".reference-card.locked").length, 16);
 
     progression.completeLocation("vector-workshop");
     assert.ok(progression.isLocationCompleted("vector-workshop"));
-    assert.equal(body.querySelector(".reference-count").textContent, "10 de 13 entradas disponibles");
+    assert.equal(body.querySelector(".reference-count").textContent, "13 de 16 entradas disponibles");
     const available = body.querySelectorAll(".reference-card.unlocked");
-    assert.equal(available.length, 10);
-    for (const card of available) {
+    assert.equal(available.length, 13);
+    for (const card of available.slice(0, 10)) {
       assert.ok(card.querySelector("figure.equation-card math"));
       assert.match(card.textContent, /Condiciones:/);
     }
     assert.equal(body.querySelectorAll(".reference-card.locked").length, 3);
+    assert.match(body.textContent, /Criterio de campo conservativo/);
+    assert.doesNotMatch(body.textContent, /Campo escalar/);
 
     controller.closePanel("reference-panel");
     getNode("open-formulas").dispatch("click");
-    assert.equal(body.querySelectorAll(".reference-card.unlocked math").length, 10);
+    assert.equal(body.querySelectorAll(".reference-card.unlocked math").length, 13);
+    getNode("open-symbols").dispatch("click");
+    assert.match(body.textContent, /Campo escalar/);
+    assert.doesNotMatch(body.textContent, /Criterio de campo conservativo/);
   } finally {
     dom.restore();
   }

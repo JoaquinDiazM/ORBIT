@@ -15,7 +15,7 @@ export const REFERENCE_COLLECTIONS = Object.freeze({
 export const REFERENCE_VIEWS = Object.freeze({
   symbols: Object.freeze({
     id: "symbols",
-    title: "Simbología",
+    title: "Símbolos",
     eyebrow: "Convención del curso",
   }),
   constants: Object.freeze({
@@ -25,12 +25,7 @@ export const REFERENCE_VIEWS = Object.freeze({
   }),
   formulas: Object.freeze({
     id: "formulas",
-    title: "Formulario",
+    title: "Fórmulas",
     eyebrow: "Herramientas desbloqueadas",
-  }),
-  glossary: Object.freeze({
-    id: "glossary",
-    title: "Glosario",
-    eyebrow: "Definiciones, propiedades y teoremas",
   }),
 });

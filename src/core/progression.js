@@ -47,9 +47,9 @@ function createInitialState(profile, worldIndex, { courseId, courseRevision }) {
     debugUnlockedAreas: [],
     activeTransport: initialTransport,
     settings: {
-      ambienceVolume: 1,
-      effectsVolume: 1,
-      treeTwoVisualizationMode: "hidden",
+      ambienceVolume: 0.5,
+      effectsVolume: 0.5,
+      treeTwoVisualizationMode: "direct",
       navigationMode: "global",
     },
     player: {
@@ -312,21 +312,21 @@ export class ProgressionModel {
         0,
         Number.isFinite(migratedSettings.ambienceVolume)
           ? migratedSettings.ambienceVolume
-          : 1,
+          : initial.settings.ambienceVolume,
       ),
     );
     state.settings.effectsVolume = Math.min(
       1,
       Math.max(
         0,
-        Number.isFinite(migratedSettings.effectsVolume) ? migratedSettings.effectsVolume : 1,
+        Number.isFinite(migratedSettings.effectsVolume) ? migratedSettings.effectsVolume : initial.settings.effectsVolume,
       ),
     );
     state.settings.treeTwoVisualizationMode = TREE_TWO_VISUALIZATION_MODES.includes(
       migratedSettings.treeTwoVisualizationMode,
     )
       ? migratedSettings.treeTwoVisualizationMode
-      : "hidden";
+      : initial.settings.treeTwoVisualizationMode;
     state.settings.navigationMode = migratedSettings.navigationMode === "direct"
       && this.navigationRelationViolations.length === 0
       ? "direct"

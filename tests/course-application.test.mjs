@@ -138,6 +138,7 @@ test("el orden de nodeIds queda canónico y no produce una aplicación vacía", 
   assert.equal(plan.changed, false);
   assert.deepEqual(plan.diff, {
     movedAreas: [],
+    removedAreas: [],
     renamedAreas: [],
     changedAreaAppearances: [],
     changedTierLabels: [],

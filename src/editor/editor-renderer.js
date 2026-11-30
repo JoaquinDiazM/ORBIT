@@ -346,6 +346,7 @@ export class EditorRenderer {
     locations = [],
     edges = [],
     activeTool = "spider",
+    showRings = true,
     selectedLocationId = null,
     selectedAreaId = null,
     hoveredLocationId = null,
@@ -401,8 +402,9 @@ export class EditorRenderer {
       activeTool,
       finite(timeSeconds),
       Boolean(reducedMotion),
+      showRings,
     );
-    this.#drawRingFrames({
+    if (showRings) this.#drawRingFrames({
       areas: safeAreas,
       centerByAreaId,
       zoom,
@@ -591,7 +593,7 @@ export class EditorRenderer {
     context.restore();
   }
 
-  #drawAreas(areas, centerByAreaId, zoom, activeTool, timeSeconds, reducedMotion) {
+  #drawAreas(areas, centerByAreaId, zoom, activeTool, timeSeconds, reducedMotion, showRings) {
     const context = this.context;
     const lineScale = 1 / zoom;
     const showCoordinates = String(activeTool).toLowerCase() === "bee";
@@ -624,7 +626,7 @@ export class EditorRenderer {
         context.font = `700 ${9.5 * lineScale}px ui-monospace, monospace`;
         context.fillStyle = "rgba(191, 232, 249, 0.68)";
         context.fillText(
-          `hex(${finite(area.q)}, ${finite(area.r)}) · anillo ${finite(area.tier)}`,
+          `hex(${finite(area.q)}, ${finite(area.r)})${showRings ? ` · anillo ${finite(area.tier)}` : ""}`,
           center.x,
           center.y + WORLD_CONFIG.hexSize * 0.69,
         );

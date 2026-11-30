@@ -545,11 +545,13 @@ function rebaseAreas(
   context,
   errors,
   warnings,
-  { rejectUnknown = false } = {},
+  { rejectUnknown = false, removedAreaIds = [] } = {},
 ) {
   const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
+  const removed = new Set(removedAreaIds);
+  const baseAreas = context.baseAreas.filter(({ id }) => !removed.has(id));
   const canonical = new Map(
-    context.baseAreas.map((area) => [
+    baseAreas.map((area) => [
       area.id,
         baselineAreaRecord(area, context),
     ]),
@@ -566,7 +568,8 @@ function rebaseAreas(
         "areas",
       ),
     );
-    return context.baseAreas.map((area) => canonical.get(area.id));
+    for (const id of removed) context.areaById.delete(id);
+    return [...canonical.values()];
   }
 
   const seen = new Set();
@@ -581,6 +584,10 @@ function rebaseAreas(
       continue;
     }
     seen.add(entry.id);
+    if (removed.has(entry.id)) {
+      errors.push(issue("removed-area-present", `La zona ${entry.id} figura como retirada y presente.`, path));
+      continue;
+    }
     if (!free && !context.areaById.has(entry.id)) {
       const target = rejectUnknown ? errors : warnings;
       target.push(
@@ -643,7 +650,7 @@ function rebaseAreas(
   if (free) {
     const required = new Set([context.worldConfig.spawnAreaId, ...context.editorBaselineAreaById.keys()]);
     for (const id of required) {
-      if (!seen.has(id)) {
+      if (!seen.has(id) && !removed.has(id)) {
         errors.push(issue("missing-free-area", `La zona ${id} debe conservarse en el mapa Libre.`, "areas"));
       }
     }
@@ -651,7 +658,8 @@ function rebaseAreas(
     return [...canonical.values()];
   }
 
-  const missing = context.baseAreas
+  for (const id of removed) context.areaById.delete(id);
+  const missing = baseAreas
     .map((area) => area.id)
     .filter((areaId) => !seen.has(areaId));
   if (missing.length > 0) {
@@ -664,7 +672,27 @@ function rebaseAreas(
     );
   }
 
-  return context.baseAreas.map((area) => canonical.get(area.id));
+  return [...canonical.values()];
+}
+
+function sanitizeRemovedAreaIds(value, context, errors) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    errors.push(issue("invalid-removed-areas", "Las zonas retiradas deben declararse como una lista.", "removedAreaIds"));
+    return [];
+  }
+  const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
+  const removed = new Set();
+  for (const id of value) {
+    const known = free ? typeof id === "string" && /^free-zone-[pn]\d+-[pn]\d+$/.test(id)
+      : context.areaById.has(id);
+    if (!known || id === context.worldConfig.spawnAreaId || removed.has(id)) {
+      errors.push(issue("invalid-removed-area", "Cada zona retirada debe corresponder a una zona distinta de Base.", "removedAreaIds"));
+      continue;
+    }
+    removed.add(id);
+  }
+  return [...removed].sort();
 }
 
 function sanitizeTierLabels(candidate, context, errors, warnings) {
@@ -919,7 +947,9 @@ function sanitizeLocationRecords(
         ),
       );
     }
-    if (typeof entry.areaId !== "string" || !context.areaById.has(entry.areaId)) {
+    const validArea = typeof entry.areaId === "string"
+      && (lifecycle === "deleted" || context.areaById.has(entry.areaId));
+    if (!validArea) {
       errors.push(
         issue(
           "unknown-location-area",
@@ -945,7 +975,7 @@ function sanitizeLocationRecords(
       || !lifecycle
       || !title
       || !shortTitle
-      || !context.areaById.has(entry.areaId)
+      || !validArea
       || !validOffset
     ) {
       continue;
@@ -1454,7 +1484,9 @@ function materializeEditorDocument(document, context) {
           order,
         };
       })
-    : structuredClone(context.baseAreas).map((area) => {
+    : structuredClone(context.baseAreas)
+      .filter(({ id }) => !document.removedAreaIds?.includes(id))
+      .map((area) => {
         const placement = areaPlacement.get(area.id);
         return placement
           ? { ...area, ...structuredClone(placement) }
@@ -1602,17 +1634,21 @@ function validateDraftStructure(document, context) {
     }
   }
 
-  if (free) {
+  if (free || document.removedAreaIds?.length) {
     const disconnected = disconnectedFreeAreas(document.areas, context.worldConfig.spawnAreaId);
     if (disconnected.length) {
-      errors.push(issue("disconnected-free-areas",
-        `Conecta cada zona de Libre con Campamento Base mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
+      errors.push(issue(free ? "disconnected-free-areas" : "disconnected-areas",
+        `Conecta cada zona con Campamento Base mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
         "areas"));
     }
   }
 
   const safeSize = context.worldConfig.hexSize - EDITOR_LOCATION_SAFE_MARGIN;
   for (const location of document.locations) {
+    if (location.lifecycle !== "deleted" && !context.areaById.has(location.areaId)) {
+      errors.push(issue("unknown-location-area",
+        `Reubica ${location.title} antes de retirar su zona.`, "locations"));
+    }
     if (
       !pointInHex(location.offset.x, location.offset.y, 0, 0, safeSize)
     ) {
@@ -1929,12 +1965,13 @@ export function sanitizeEditorDraft(candidate, options = {}) {
 
   const fallbackTimestamp = new Date().toISOString();
   const rejectUnknown = sourceSchemaVersion >= 5;
+  const removedAreaIds = sanitizeRemovedAreaIds(working.removedAreaIds, context, errors);
   const areas = rebaseAreas(
     working.areas,
     context,
     errors,
     warnings,
-    { rejectUnknown },
+    { rejectUnknown, removedAreaIds },
   );
   const tierLabels = sanitizeTierLabels(working.tierLabels, context, errors, warnings);
   const locations = sanitizeLocationRecords(
@@ -1976,6 +2013,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
     ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
+    ...(removedAreaIds.length ? { removedAreaIds } : {}),
     areas,
     tierLabels,
     locations,

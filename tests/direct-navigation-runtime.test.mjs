@@ -81,14 +81,12 @@ function harness({ profile = "student", locked = [], realRenderer = false, initi
   const audio = [];
   const errors = [];
   const hud = [];
-  const interactions = [];
   const game = new GameApp({
     canvas, progression, ...course,
     audio: { play(key) { audio.push(key); } },
     ui: {
       isBlockingModalOpen: () => false,
       updateHUD(value) { hud.push(value); },
-      setInteraction(value) { interactions.push(value); },
       updateDebugState() {}, toast() {},
       reportPersistenceError(error) { errors.push(error); },
     },
@@ -100,7 +98,7 @@ function harness({ profile = "student", locked = [], realRenderer = false, initi
   game.input.consumeDirectionalTeleport = () => null;
   let timestamp = 0;
   return {
-    ...course, game, progression, storage, audio, errors, hud, frames, calls, interactions,
+    ...course, game, progression, storage, audio, errors, hud, frames, calls,
     tick(elapsed = 50) {
       if (!game.running) game.start();
       timestamp += elapsed;
@@ -342,7 +340,7 @@ test("interacción cercana usa distancia proyectada sin conceder acceso a nodos 
     h.game.player.x = center(h, "hub").x + 185;
     h.tick();
     assert.equal(h.game.nearestLocation.id, "lesson-n0");
-    assert.equal(h.interactions.at(-1).id, "lesson-n0");
+    assert.equal(h.game.nearestLocation.id, "lesson-n0");
   } finally { h.close(); }
 });
 

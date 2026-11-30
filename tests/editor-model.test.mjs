@@ -3,7 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { ProgressStorage } from "../src/core/storage.js";
-import { createEditorDocument, EDITOR_DOCUMENT_SCHEMA_VERSION, sanitizeEditorDraft } from "../src/editor/editor-document.js";
+import {
+  createEditorDocument, DOUBLE_RING_TEMPLATE, EDITOR_DOCUMENT_SCHEMA_VERSION,
+  sanitizeEditorDraft, SINGLE_RING_TEMPLATE,
+} from "../src/editor/editor-document.js";
 import { EditorModel } from "../src/editor/editor-model.js";
 import { FREE_WORLD_TEMPLATE, freeAreaId } from "../src/editor/free-world.js";
 import { createCourseEdition, materializeCourseEdition } from "../src/core/course-edition.js";
@@ -125,6 +128,48 @@ test("una edición Libre supera 19 zonas y todas son alcanzables al importar", a
   assert.deepEqual(loaded.editorDocument.areas, JSON.parse(exported).areas);
   assert.equal(loaded.validation.simulation.unlockedAreas.size, 21);
   assert.ok(loaded.areas.some(({ id, q, r }) => id === freeAreaId(20, 0) && q === 20 && r === 0));
+});
+
+test("Bee elimina zonas vacías en las tres plantillas sin perder nodos, Base ni continuidad", async () => {
+  for (const worldTemplate of [DOUBLE_RING_TEMPLATE, SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE]) {
+    const storage = new MemoryStorage();
+    const editor = new EditorModel({ storage, worldTemplate });
+    assert.equal(editor.removeArea("origin").ok, false);
+    const free = worldTemplate === FREE_WORLD_TEMPLATE;
+    const id = free ? editor.addAdjacentArea("origin", 0).detail.areaId : "magnetism";
+    if (free) {
+      assert.ok(editor.addAdjacentArea(id, 0).ok);
+      assert.equal(editor.removeArea(id).reason, "disconnected-free-areas");
+      assert.ok(editor.removeArea(freeAreaId(2, 0)).ok);
+    } else {
+      assert.equal(editor.removeArea(id).reason, "area-has-locations");
+      const records = editor.getSnapshot().locations.filter(({ areaId }) => areaId === id);
+      assert.ok(records.length > 0);
+      for (const record of records) {
+        assert.ok(editor.moveLocation(record.id, { areaId: "origin", offset: record.offset }).ok);
+      }
+      const hiddenMissingNode = JSON.parse(editor.exportDocument());
+      hiddenMissingNode.areas = hiddenMissingNode.areas.filter(({ id: areaId }) => areaId !== id);
+      hiddenMissingNode.removedAreaIds = [id];
+      hiddenMissingNode.locations = hiddenMissingNode.locations.filter(({ id: locationId }) => locationId !== records[0].id);
+      assert.ok(sanitizeEditorDraft(hiddenMissingNode).errors.some(({ code }) => code === "unknown-location-area"));
+    }
+    const count = editor.getSnapshot().document.locations.length;
+    assert.equal(editor.removeArea(id).ok, true);
+    assert.equal(editor.getSnapshot().document.locations.length, count);
+    assert.ok(editor.undo().ok);
+    assert.ok(area(editor.getSnapshot(), id));
+    assert.ok(editor.redo().ok);
+    const reopened = new EditorModel({ storage, worldTemplate });
+    assert.equal(area(reopened.getSnapshot(), id), undefined);
+    assert.equal(reopened.getSnapshot().areas.some(({ id: areaId }) => areaId === id), false);
+    assert.ok(JSON.parse(reopened.exportDocument()).removedAreaIds.includes(id));
+    if (free) {
+      const edition = await createCourseEdition(reopened.exportDocument());
+      assert.equal((await materializeCourseEdition(edition)).areas.length, 1);
+      assert.equal(reopened.addAdjacentArea("origin", 0).detail.areaId, id);
+    }
+  }
 });
 
 test("inicializa, persiste y entrega snapshots independientes", () => {

@@ -120,7 +120,7 @@ En el menú lateral, **Ajustes → Visual** abre el panel que configura las guí
 aprendizaje que se superponen sobre el mapamundi:
 
 - **Oculta:** muestra únicamente la conexión que produjo el último desbloqueo de esta sesión. Si todavía no ocurrió uno, no dibuja conexiones.
-- **Directo:** muestra todas las conexiones elegibles dentro de un mismo hexágono o entre dos hexágonos que comparten frontera.
+- **Directo** (inicial): muestra todas las conexiones elegibles dentro de un mismo hexágono o entre dos hexágonos que comparten frontera.
 - **Total:** muestra todas las conexiones elegibles entre lugares visibles, aunque sus hexágonos no sean vecinos.
 
 Los pulsos recorren los arcos desde el prerrequisito hacia el destino. El arco amarillo continuo une dos nodos completados. El amarillo tenue a trazos, con pulsos más pequeños, va de un nodo completado a uno completable. El gris a trazos cortos va de un nodo completable a uno visible que aún está bloqueado. La leyenda de **Ajustes → Visual** muestra los tres arcos. Con movimiento reducido se dibujan estáticos. La etiqueta **NUEVO** identifica la relación causal del último desbloqueo durante la sesión. El nivel visual se guarda en el perfil y se puede cambiar sin alterar el progreso.
@@ -130,18 +130,24 @@ Los pulsos recorren los arcos desde el prerrequisito hacia el destino. El arco a
 Al interactuar con un lugar, su ventana principal aparece a la derecha. El menú izquierdo puede mantener abierta a la vez una única ventana secundaria:
 
 - **Contenido**, que despliega **Red** y **Zonas**;
-- **Biblioteca**, que despliega **Gadgets**, **Formulario**, **Constantes**, **Símbolos** y **Glosario**;
+- **Formulario**, que despliega **Fórmulas**, **Constantes** y **Símbolos**;
+- **Gadgets**, con acceso directo a las herramientas;
 - **Ajustes**, que despliega **Visual**, **Sonido** y **Ayuda**.
 
 En escritorio puedes consultar esos paneles con la misión o lección actual abierta. Usa **Contraer menú** para mostrar solo iconos y vuelve a pulsar el mismo control para expandirlo. Los grupos se abren con clic, `Enter` o espacio. Al cerrar una vista, el foco vuelve a su acceso. `Esc` cierra primero el panel visible y después el último grupo abierto.
 
-Los paneles **Símbolos**, **Constantes**, **Formulario** y **Glosario** permiten consultar las entradas disponibles y las condiciones de las todavía bloqueadas. Cuando se desbloquea una entrada cuya procedencia merece mostrarse, la interfaz comunica esa fuente una sola vez en ese momento. La consulta posterior conserva el contenido, pero no repite cuadros bibliográficos en cada tarjeta.
+El botón del borde superior pliega o vuelve a mostrar el estado de la expedición. Los atajos de
+Windows se consultan en **Ajustes → Ayuda**. En Android, **>>** vuelve al lanzador.
+
+**Símbolos**, **Constantes** y **Fórmulas** muestran las entradas disponibles y las condiciones
+de las todavía bloqueadas. **Símbolos** reúne también las definiciones de magnitudes y
+operadores. **Fórmulas** incluye el campo conservativo y sus teoremas.
 
 Las lecciones extensas se dividen en etapas. Una lectura habilita **Continuar**; una actividad habilita la etapa siguiente solo después de una respuesta correcta. Una vez completado el lugar, todas sus etapas quedan disponibles para revisión.
 
 ## Gadgets y transportes
 
-- Abre **Biblioteca → Gadgets** para usar la calculadora científica, disponible desde el
+- Abre **Gadgets** para usar la calculadora científica, disponible desde el
   inicio, y las herramientas que hayas adquirido.
 - El **Depósito del Explorador de Campos** queda disponible en Campamento Base; interactuar y
   completarlo habilita un explorador cartesiano 2D en ese

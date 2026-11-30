@@ -196,6 +196,10 @@ export class EditorApp {
     this.canvas.addEventListener("contextmenu", this.onContextMenu);
     this.unsubscribeModel = this.model.subscribe(() => {
       this.reconcileLocationSelection();
+      const { areas } = this.#snapshot();
+      if (this.selectedAreaId && !areas.some(({ id }) => id === this.selectedAreaId)) {
+        this.selectedAreaId = areas.find(({ initial }) => initial)?.id ?? null;
+      }
       this.#updateCameraBounds();
       this.requestRender();
     });
@@ -432,6 +436,7 @@ export class EditorApp {
       locations: snapshot.locations,
       edges: snapshot.learningNetworkTopology ?? snapshot.treeTwoTopology ?? [],
       activeTool: this.activeTool,
+      showRings: snapshot.document?.worldTemplate !== FREE_WORLD_TEMPLATE,
       selectedLocationId: this.selectedLocationId,
       selectedAreaId: this.selectedAreaId,
       hoveredLocationId: this.hoveredLocationId,

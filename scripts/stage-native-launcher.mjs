@@ -40,7 +40,7 @@ export async function stageNativeLauncher(output, platform) {
   await Promise.all(["index.html", "editor.html"].map(async (name) => {
     const path = join(orbit, name);
     const html = await readFile(path, "utf8");
-    await writeFile(path, html.replace("<head>", '<head><meta name="orbit-bundled" content="demo">')
+    await writeFile(path, html.replace("<head>", `<head><meta name="orbit-bundled" content="demo"><meta name="orbit-platform" content="${platform}">`)
       .replaceAll(" de Electromagnetismo", ` «${DEMO_COURSE_TITLE}»`)
       .replaceAll(" para Electromagnetismo", ` para ${DEMO_COURSE_TITLE}`)
       .replaceAll(" · Electromagnetismo", ` · ${DEMO_COURSE_TITLE}`)

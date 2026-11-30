@@ -155,11 +155,13 @@ export function diffEditorDocuments(currentDocument, candidateDocument) {
   const candidateNodes = new Set(candidateDocument.learningNetwork.nodeIds);
   const currentLocations = placementById(currentDocument.locations);
   const candidateLocations = placementById(candidateDocument.locations);
+  const candidateAreas = placementById(candidateDocument.areas);
   const currentTierLabels = placementById(
     (currentDocument.tierLabels ?? []).map((entry) => ({ ...entry, id: entry.tier })),
   );
   return {
     movedAreas: changedIds(currentDocument.areas, candidateDocument.areas, ({ q, r }) => ({ q, r })),
+    removedAreas: currentDocument.areas.filter(({ id }) => !candidateAreas.has(id)).map(({ id }) => id).sort(),
     renamedAreas: changedExistingIds(
       currentDocument.areas,
       candidateDocument.areas,

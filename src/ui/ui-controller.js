@@ -21,6 +21,9 @@ import { GadgetHub } from "./gadget-hub.js";
 import { ContentView } from "./content-view.js";
 import { createLearningEdgeLegend } from "./learning-edge-legend.js";
 
+const FORMULA_TERMS = GLOSSARY.filter(({ id, kind }) => id === "conservative-field" || kind === "Teorema");
+const SYMBOL_TERMS = GLOSSARY.filter((entry) => !FORMULA_TERMS.includes(entry));
+
 function element(tagName, options = {}) {
   const node = document.createElement(tagName);
   if (options.className) node.className = options.className;
@@ -89,7 +92,7 @@ export class UIController {
       tools: {
         button: document.querySelector("#open-tools"),
         submenu: document.querySelector("#resource-tools"),
-        panels: ["gadgets-panel", "reference-panel"],
+        panels: ["reference-panel"],
       },
       settings: {
         button: document.querySelector("#open-settings"),
@@ -109,7 +112,8 @@ export class UIController {
 
     this.elements = {
       area: document.querySelector("#hud-area"),
-      transport: document.querySelector("#hud-transport"),
+      hud: document.querySelector("#hud"),
+      hudToggle: document.querySelector("#hud-toggle"),
       progress: document.querySelector("#hud-progress"),
       progressValue: document.querySelector("#hud-progress-value"),
       mission: document.querySelector("#hud-mission"),
@@ -117,8 +121,6 @@ export class UIController {
       profileSelect: document.querySelector("#profile-select"),
       editorLink: document.querySelector("#open-orbit-editor"),
       dockToggle: document.querySelector("#toggle-dock"),
-      interactionPrompt: document.querySelector("#interaction-prompt"),
-      interactionText: document.querySelector("#interaction-text"),
       lessonPanel: document.querySelector("#lesson-panel"),
       lessonEyebrow: document.querySelector("#lesson-eyebrow"),
       lessonTitle: document.querySelector("#lesson-title"),
@@ -254,6 +256,22 @@ export class UIController {
         this.openPanel("zones-panel");
         this.updateZonesPanel();
       }
+    });
+    const nativePlatform = document.querySelector('meta[name="orbit-platform"]')?.content;
+    if (globalThis.window?.__orbitWindowsVersion || nativePlatform === "desktop") {
+      document.body.dataset.orbitPlatform = "windows";
+    } else if (globalThis.navigator?.userAgent?.includes("ORBIT-Android")) {
+      document.body.dataset.orbitPlatform = "android";
+    }
+    this.elements.hudToggle.addEventListener("click", () => {
+      const { hud, hudToggle } = this.elements;
+      hud.hidden = !hud.hidden;
+      document.body.dataset.hudCollapsed = String(hud.hidden);
+      const label = hud.hidden ? "Desplegar panel superior" : "Plegar panel superior";
+      hudToggle.textContent = hud.hidden ? "⌄" : "⌃";
+      hudToggle.setAttribute("aria-expanded", String(!hud.hidden));
+      hudToggle.setAttribute("aria-label", label);
+      hudToggle.title = label;
     });
     document.querySelector("#open-gadgets").addEventListener("click", () => {
       this.toggleGadgetsPanel();
@@ -489,7 +507,6 @@ export class UIController {
     canReturnToPreviousArea = this.gameApi?.canReturnToPreviousArea?.() ?? false,
   }) {
     this.elements.area.textContent = area?.title ?? "Fuera de la cartografía";
-    this.elements.transport.textContent = snapshot.activeTransport.title;
     this.elements.mission.textContent = snapshot.nextMission;
     this.#updateNavigationReturn(navigationMode, canReturnToPreviousArea);
   }
@@ -506,15 +523,6 @@ export class UIController {
     this.elements.progress.textContent = accessibleLabel;
     this.elements.progress.setAttribute("aria-valuetext", accessibleLabel);
     this.elements.progressValue.textContent = percentageLabel;
-  }
-
-  setInteraction(location) {
-    if (!location) {
-      this.elements.interactionPrompt.hidden = true;
-      return;
-    }
-    this.elements.interactionText.textContent = `${locationKindLabel(location.kind)}: ${location.shortTitle}`;
-    this.elements.interactionPrompt.hidden = false;
   }
 
   openLocation(location) {
@@ -795,7 +803,6 @@ export class UIController {
     if (view.id === "symbols") this.#renderSymbolReference(body, snapshot);
     else if (view.id === "constants") this.#renderConstantReference(body, snapshot);
     else if (view.id === "formulas") this.#renderFormulaReference(body, snapshot);
-    else if (view.id === "glossary") this.#renderGlossaryReference(body, snapshot);
     this.#syncPanelControls();
   }
 
@@ -843,7 +850,7 @@ export class UIController {
     this.#renderReferenceIntro(
       body,
       "Convención inicial de magnitudes y operadores. Las letras en negrita representan vectores; las unidades se expresan en SI.",
-      SYMBOLS,
+      [...SYMBOLS, ...SYMBOL_TERMS],
       snapshot,
     );
     const table = element("table", { className: "reference-table" });
@@ -868,6 +875,7 @@ export class UIController {
     }
     table.append(head, tbody);
     body.append(table);
+    this.#renderReferenceTerms(body, "Magnitudes y operadores", SYMBOL_TERMS, snapshot);
   }
 
   #renderConstantReference(body, snapshot) {
@@ -909,7 +917,7 @@ export class UIController {
     this.#renderReferenceIntro(
       body,
       "El formulario crece al completar lugares y recorridos de aprendizaje. Cada identidad declara las condiciones bajo las que puede aplicarse.",
-      FORMULAS,
+      [...FORMULAS, ...FORMULA_TERMS],
       snapshot,
     );
     const list = element("div", { className: "reference-card-list" });
@@ -932,17 +940,13 @@ export class UIController {
       list.append(card);
     }
     body.append(list);
+    this.#renderReferenceTerms(body, "Campos y teoremas", FORMULA_TERMS, snapshot);
   }
 
-  #renderGlossaryReference(body, snapshot) {
-    this.#renderReferenceIntro(
-      body,
-      "Definiciones, propiedades y teoremas se mantienen separados de las fórmulas para dejar visibles sus hipótesis.",
-      GLOSSARY,
-      snapshot,
-    );
+  #renderReferenceTerms(body, heading, entries, snapshot) {
+    body.append(element("h3", { text: heading }));
     const list = element("div", { className: "reference-card-list" });
-    for (const entry of GLOSSARY) {
+    for (const entry of entries) {
       const unlocked = this.#isReferenceUnlocked(entry, snapshot);
       const card = element("article", {
         className: `reference-card ${unlocked ? "unlocked" : "locked"}`,
@@ -957,6 +961,9 @@ export class UIController {
       if (unlocked) {
         appendTextParagraph(card, entry.statement);
         card.append(this.#renderInlineMath(entry.notation, `Notación de ${entry.term}`));
+        if (entry.source) {
+          card.append(element("small", { text: `${entry.source.label}, ${entry.source.locator}` }));
+        }
       } else appendTextParagraph(card, this.#referenceUnlockHint(entry, snapshot));
       list.append(card);
     }

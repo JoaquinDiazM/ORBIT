@@ -371,7 +371,17 @@
                 <label>Título completo<input id="editor-area-title" type="text" maxlength="96" /></label>
                 <label>Etiqueta breve<input id="editor-area-short-title" type="text" maxlength="48" /></label>
                 <button id="editor-apply-area-name" type="button">Guardar nombres</button>
+                <button id="editor-remove-area" type="button">Eliminar zona</button>
               </div>
+              <dialog id="editor-remove-area-dialog" class="editor-destructive-confirmation"
+                aria-labelledby="editor-remove-area-title" aria-describedby="editor-remove-area-detail">
+                <h3 id="editor-remove-area-title">Eliminar zona</h3>
+                <p id="editor-remove-area-detail"></p>
+                <div>
+                  <button id="editor-confirm-area-removal" type="button" class="editor-danger-button">Eliminar zona</button>
+                  <button id="editor-cancel-area-removal" type="button" autofocus>Cancelar</button>
+                </div>
+              </dialog>
             </section>
             <section id="editor-ring-label-controls" class="editor-bee-metadata" aria-labelledby="editor-tier-label-heading">
               <h3 id="editor-tier-label-heading">Rótulo del nivel</h3>
@@ -485,6 +495,7 @@
                 <h3 id="editor-application-plan-heading">Plan validado</h3>
                 <dl class="editor-application-diff">
                   <div><dt>Zonas movidas</dt><dd id="editor-diff-areas">0</dd></div>
+                  <div><dt>Zonas retiradas</dt><dd id="editor-diff-removed-areas">0</dd></div>
                   <div><dt>Nodos movidos</dt><dd id="editor-diff-locations">0</dd></div>
                   <div><dt>Apariencias</dt><dd id="editor-diff-appearances">0</dd></div>
                   <div><dt>Zonas renombradas</dt><dd id="editor-diff-renamed-areas">0</dd></div>

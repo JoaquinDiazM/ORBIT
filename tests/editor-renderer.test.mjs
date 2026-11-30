@@ -287,6 +287,21 @@ test("EditorRenderer acepta la escena y todos los overlays de la API pública", 
   assert.equal(canvas.height, 640);
 });
 
+test("Bee Libre muestra coordenadas sin rótulos ni demarcaciones de anillos", () => {
+  const canvas = createCanvasHarness();
+  const text = [];
+  canvas.getContext().fillText = (value) => text.push(value);
+  const renderer = new EditorRenderer(canvas);
+  renderer.render({
+    activeTool: "bee",
+    showRings: false,
+    areas: areas.map((area, tier) => ({ ...area, tier, title: area.id })),
+    tierLabels: [{ tier: 1, text: "NIVEL DE PRUEBA", offset: { x: 0, y: 0 } }],
+  });
+  assert.ok(text.includes("hex(1, 0)"));
+  assert.doesNotMatch(text.join(" "), /anillo|NIVEL DE PRUEBA/i);
+});
+
 test("Canvas dibuja de forma uniforme las conexiones persistentes de aprendizaje", () => {
   const trace = [];
   const canvas = createCanvasHarness(trace);

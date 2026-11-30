@@ -13,6 +13,7 @@ import {
   createLegacyProgressKeys,
 } from "../src/core/storage.js";
 import { WORLD_CONFIG } from "../src/data/world.js";
+import { LOCATIONS } from "../src/data/locations.js";
 
 class MemoryStorage {
   constructor(candidate) {
@@ -137,7 +138,7 @@ test("el saneamiento v3 conserva categorías independientes y descarta campos ob
   assert.deepEqual(settings, {
     ambienceVolume: 0.25,
     effectsVolume: 0.8,
-    treeTwoVisualizationMode: "hidden",
+    treeTwoVisualizationMode: "direct",
     navigationMode: "global",
   });
   progression.setAmbienceVolume(-4);
@@ -285,19 +286,38 @@ test("el modo visual del Árbol II se sanea, persiste y notifica", () => {
 
   assert.equal(
     progression.getSnapshot().state.settings.treeTwoVisualizationMode,
-    "hidden",
+    "direct",
   );
-  assert.equal(progression.setTreeTwoVisualizationMode("direct"), "direct");
-  assert.equal(storage.value.settings.treeTwoVisualizationMode, "direct");
+  assert.equal(progression.setTreeTwoVisualizationMode("hidden"), "hidden");
+  assert.equal(storage.value.settings.treeTwoVisualizationMode, "hidden");
   assert.equal(progression.setTreeTwoVisualizationMode("total"), "total");
   assert.equal(progression.setTreeTwoVisualizationMode("unsupported"), "total");
   assert.deepEqual(
     events.map((event) => [event.type, event.detail.mode]),
     [
-      ["tree-two-visualization-mode-changed", "direct"],
+      ["tree-two-visualization-mode-changed", "hidden"],
       ["tree-two-visualization-mode-changed", "total"],
     ],
   );
+});
+
+test("cada perfil nuevo usa dos volúmenes al 50 %, Red Directo y navegación Global", () => {
+  const rootLocations = LOCATIONS.filter(({ areaId }) => areaId === WORLD_CONFIG.spawnAreaId);
+  for (const profile of ["student", "teacher", "debug"]) {
+    const storage = new MemoryStorage();
+    const options = { profile, storage, locations: rootLocations };
+    const initial = new ProgressionModel(options);
+    assert.deepEqual(initial.getSnapshot().state.settings, {
+      ambienceVolume: 0.5, effectsVolume: 0.5, treeTwoVisualizationMode: "direct", navigationMode: "global",
+    });
+    initial.setAmbienceVolume(0);
+    initial.setEffectsVolume(0.8);
+    initial.setTreeTwoVisualizationMode("hidden");
+    initial.setNavigationMode("direct");
+    assert.deepEqual(new ProgressionModel(options).getSnapshot().state.settings, {
+      ambienceVolume: 0, effectsVolume: 0.8, treeTwoVisualizationMode: "hidden", navigationMode: "direct",
+    });
+  }
 });
 
 test("completar un lugar informa transiciones derivadas una sola vez", () => {

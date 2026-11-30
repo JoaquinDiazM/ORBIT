@@ -224,12 +224,18 @@ Bee organiza hexágonos con acceso Docente. En Estudiante se pueden seleccionar 
 zonas y rótulos. En **Plantillas de zonas**, la entrada local Docente ofrece **Doble anillo**,
 **Anillo simple** y **Libre**.
 
+En las tres plantillas, selecciona una zona y confirma **Eliminar zona**. Campamento Base
+permanece fijo. Traslada primero los nodos existentes con Spider. Para trasladar uno en
+Inventario, restáuralo primero. Bee comprueba que las zonas restantes sigan conectadas a Base.
+La eliminación queda en el historial y se puede deshacer.
+
 ### Libre
 
 1. Selecciona **Bee → Plantillas de zonas → Libre** para abrir el borrador con Campamento Base.
 2. Selecciona Base u otra zona desde el mapa o la lista. En **Agregar zona contigua**, elige un
    **Lado libre** y pulsa **Agregar zona**. Puedes continuar desde la zona nueva o elegir otra
-   rama. Los seis lados se ofrecen según su ocupación.
+   rama. Los seis lados se ofrecen según su ocupación. El mapa Libre muestra coordenadas
+   y nombres de zonas.
 3. Usa **Guardar nombres** para titular la zona. El ID identifica su celda y se conserva al
    guardar, exportar e importar. El borrador de Libre se guarda por separado.
 4. En Spider, añade y conecta los nodos de las nuevas zonas. Antes de publicar, cada zona añadida

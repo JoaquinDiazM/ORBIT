@@ -18,8 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
@@ -33,18 +32,15 @@ public final class MainActivity extends Activity {
     private static final String DEMO_PAGE = "https://" + LOCAL_HOST + "/assets/orbit/index.html";
     private static final String APK_URL = "https://github.com/JoaquinDiazM/ORBIT/releases/latest/download/orbit-android.apk";
     private static final int BACKGROUND = Color.rgb(14, 30, 46);
-    private static final int INK = Color.rgb(218, 239, 248);
     private static final int ACCENT = Color.rgb(135, 232, 255);
-    private LinearLayout root;
+    private FrameLayout root;
     private WebView web;
     private boolean launcherVisible;
     private URI course;
-    private TextView courseStatus;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root = new FrameLayout(this);
         root.setBackgroundColor(BACKGROUND);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -65,30 +61,11 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private TextView label(String text, int size, int color) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextSize(size);
-        view.setTextColor(color);
-        return view;
-    }
-
-    private Button button(String text) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setAllCaps(false);
-        button.setMinHeight(dp(48));
-        button.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
-        button.setTextColor(BACKGROUND);
-        return button;
-    }
-
     private void showLauncher() {
         disposeWeb();
         root.removeAllViews();
         launcherVisible = true;
         course = null;
-        courseStatus = null;
         String saved = getPreferences(MODE_PRIVATE).getString("server", "");
         showWeb(launcherUrl(saved, false));
     }
@@ -158,17 +135,16 @@ public final class MainActivity extends Activity {
         launcherVisible = false;
         course = target;
         root.removeAllViews();
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        Button back = button("Inicio");
-        back.setOnClickListener(view -> showLauncher());
-        bar.addView(back);
-        courseStatus = label("", 14, INK);
-        courseStatus.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        bar.addView(courseStatus);
-        root.addView(bar);
         showWeb(target == null ? DEMO_PAGE : target.toASCIIString());
+        Button back = new Button(this);
+        back.setText(">>");
+        back.setContentDescription("Volver a Inicio de ORBIT");
+        back.setTextColor(BACKGROUND);
+        back.setPadding(0, 0, 0, 0);
+        back.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        back.setOnClickListener(view -> showLauncher());
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END);
+        root.addView(back, corner);
     }
 
     private void showWeb(String address) {
@@ -178,6 +154,7 @@ public final class MainActivity extends Activity {
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web = new WebView(this);
         WebSettings settings = web.getSettings();
+        settings.setUserAgentString(settings.getUserAgentString() + " ORBIT-Android");
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowContentAccess(false);
@@ -202,12 +179,12 @@ public final class MainActivity extends Activity {
                 return local ? loader.shouldInterceptRequest(request.getUrl()) : null;
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame() && web == view && courseStatus != null) {
-                    courseStatus.setText("No se pudo abrir la página. Revisa el enlace o vuelve a Inicio.");
+                if (request.isForMainFrame() && web == view && !launcher) {
+                    Toast.makeText(MainActivity.this, "No se pudo abrir la página. Revisa el enlace o vuelve a Inicio.", Toast.LENGTH_LONG).show();
                 }
             }
         });
-        root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(address);
     }
 

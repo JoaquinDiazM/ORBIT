@@ -36,6 +36,8 @@
         </div>
       </div>
 
+      <button id="hud-toggle" class="icon-button" type="button" aria-controls="hud"
+        aria-expanded="true" aria-label="Plegar panel superior" title="Plegar panel superior">⌃</button>
       <section id="hud" class="glass-card hud-bar" aria-label="Estado de la expedición">
         <div class="hud-brand">
           <h1><span class="orbit-wordmark">ORBIT</span><span class="orbit-route"> · Electromagnetismo</span></h1>
@@ -58,7 +60,6 @@
         </div>
         <dl class="hud-stats">
           <div><dt>Zona</dt><dd id="hud-area">Campamento Base</dd></div>
-          <div><dt>Transporte</dt><dd id="hud-transport">A pie</dd></div>
           <div>
             <dt id="hud-progress-heading">Progreso</dt>
             <dd class="hud-progress">
@@ -102,18 +103,20 @@
             <span class="dock-label">Zonas</span>
           </button>
         </div>
-        <button id="open-tools" class="dock-button" data-mark="⚒"
-          type="button" aria-label="Biblioteca" title="Biblioteca" aria-controls="resource-tools" aria-expanded="false">
-          <span class="dock-label">Biblioteca</span>
+        <button id="open-tools" class="dock-button"
+          type="button" aria-label="Formulario" title="Formulario" aria-controls="resource-tools" aria-expanded="false">
+          <span class="dock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="6" y="3" width="14" height="18" rx="2"/><path d="M4 7h4M4 12h4m-4 5h4m3-9h6m-6 4h6m-6 4h4"/>
+            </svg>
+          </span>
+          <span class="dock-label">Formulario</span>
         </button>
         <div id="resource-tools" class="dock-submenu" role="group" aria-labelledby="open-tools" hidden>
-          <button id="open-gadgets" class="dock-button" data-mark="⌁"
-            type="button" aria-label="Gadgets" title="Gadgets" aria-controls="gadgets-panel" aria-expanded="false">
-            <span class="dock-label">Gadgets</span>
-          </button>
           <button id="open-formulas" class="dock-button" data-mark="ƒ" data-reference-view="formulas"
-            type="button" aria-label="Formulario" title="Formulario" aria-controls="reference-panel" aria-expanded="false">
-            <span class="dock-label">Formulario</span>
+            type="button" aria-label="Fórmulas" title="Fórmulas" aria-controls="reference-panel" aria-expanded="false">
+            <span class="dock-label">Fórmulas</span>
           </button>
           <button id="open-constants" class="dock-button" data-mark="π" data-reference-view="constants"
             type="button" aria-label="Constantes" title="Constantes" aria-controls="reference-panel" aria-expanded="false">
@@ -123,11 +126,17 @@
             type="button" aria-label="Símbolos" title="Símbolos" aria-controls="reference-panel" aria-expanded="false">
             <span class="dock-label">Símbolos</span>
           </button>
-          <button id="open-glossary" class="dock-button" data-mark="Aa" data-reference-view="glossary"
-            type="button" aria-label="Glosario" title="Glosario" aria-controls="reference-panel" aria-expanded="false">
-            <span class="dock-label">Glosario</span>
-          </button>
         </div>
+        <button id="open-gadgets" class="dock-button" type="button" aria-label="Gadgets"
+          title="Gadgets" aria-controls="gadgets-panel" aria-expanded="false">
+          <span class="dock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>
+            </svg>
+          </span>
+          <span class="dock-label">Gadgets</span>
+        </button>
         <button id="open-settings" class="dock-button" data-mark="⚙"
           type="button" aria-label="Ajustes" title="Ajustes" aria-controls="settings-tools" aria-expanded="false">
           <span class="dock-label">Ajustes</span>
@@ -157,11 +166,6 @@
         <span data-debug-only hidden><kbd>F2</kbd>: debugger</span>
         <span class="touch-hint">Joystick para moverte · toca un nodo cercano · doble toque en el fondo para saltar</span>
       </section>
-
-      <div id="interaction-prompt" class="interaction-prompt" hidden>
-        <kbd>E</kbd>
-        <span id="interaction-text">Interactuar</span>
-      </div>
 
       <aside id="lesson-panel" class="side-panel primary-panel" role="dialog" aria-labelledby="lesson-title" hidden>
         <header class="panel-header">
@@ -248,11 +252,11 @@
           <fieldset class="visual-layer-control">
             <legend>Red de aprendizaje</legend>
             <label>
-              <input type="radio" name="tree-two-visualization" value="hidden" checked />
+              <input type="radio" name="tree-two-visualization" value="hidden" />
               <span><strong>Oculta</strong><small>Solo conserva a la vista las conexiones del último desbloqueo de esta sesión.</small></span>
             </label>
             <label>
-              <input type="radio" name="tree-two-visualization" value="direct" />
+              <input type="radio" name="tree-two-visualization" value="direct" checked />
               <span><strong>Directo</strong><small>Muestra conexiones dentro de una zona o entre zonas que comparten frontera.</small></span>
             </label>
             <label>
@@ -293,12 +297,12 @@
             <span>Ambiente</span>
             <span><output id="sound-ambience-output" for="sound-ambience">100%</output></span>
           </label>
-          <input id="sound-ambience" type="range" min="0" max="100" step="1" value="100" />
+          <input id="sound-ambience" type="range" min="0" max="100" step="1" value="50" />
           <label class="sound-control" for="sound-effects">
             <span>Interfaz y efectos</span>
             <span><output id="sound-effects-output" for="sound-effects">100%</output></span>
           </label>
-          <input id="sound-effects" type="range" min="0" max="100" step="1" value="100" />
+          <input id="sound-effects" type="range" min="0" max="100" step="1" value="50" />
         </div>
       </aside>
 
@@ -326,7 +330,6 @@
             <div data-debug-only hidden><dt><kbd>F2</kbd></dt><dd>Abrir el debugger para pruebas.</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>Cerrar paneles.</dd></div>
           </dl>
-          <p class="callout">El contenido científico incluido es demostrativo. La arquitectura está preparada para sustituirlo por unidades completas y problemas revisados.</p>
         </div>
       </aside>
 

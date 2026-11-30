@@ -118,7 +118,7 @@ test("Visual usa controles nativos separados para Navegación y Red en los tres 
       assert.equal(radio("direct").disabled, false);
       choose("direct");
       assert.equal(progression.getSnapshot().state.settings.navigationMode, "direct");
-      assert.equal(progression.getSnapshot().state.settings.treeTwoVisualizationMode, "hidden");
+      assert.equal(progression.getSnapshot().state.settings.treeTwoVisualizationMode, "direct");
       assert.equal(radio("global").checked, false);
       const network = query('input[name="tree-two-visualization"][value="total"]');
       network.checked = true;

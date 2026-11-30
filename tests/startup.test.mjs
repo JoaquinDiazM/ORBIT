@@ -88,13 +88,13 @@ test("el shell expone todos los menús secundarios de ORBIT", async () => {
     "open-symbols",
     "open-constants",
     "open-formulas",
-    "open-glossary",
     "open-sound",
     "open-help",
     "sound-ambience",
     "sound-effects",
     "orbit-version-badge",
     "hud-progress",
+    "hud-toggle",
     "hud-progress-value",
     "profile-select",
     "open-orbit-editor",
@@ -104,15 +104,19 @@ test("el shell expone todos los menús secundarios de ORBIT", async () => {
   ];
 
   for (const id of requiredIds) assert.match(index, new RegExp(`id=["']${id}["']`));
-  for (const obsoleteId of ["atlas-menu", "toggle-audio"]) {
+  for (const obsoleteId of ["atlas-menu", "toggle-audio", "open-glossary", "interaction-prompt", "hud-transport"]) {
     assert.doesNotMatch(index, new RegExp(`id=["']${obsoleteId}["']`));
   }
   assert.doesNotMatch(index, /Prototipo 0\.2/);
   assert.match(index, /Open Roadmap for Building Intuition and Theory/);
   assert.match(index, /id="open-knowledge"[^>]*aria-keyshortcuts="K"/);
   assert.match(index, /id="open-content"[^>]*aria-controls="content-tools"/);
-  assert.match(index, /id="open-tools"[^>]*aria-label="Biblioteca"[^>]*title="Biblioteca"[^>]*>\s*<span class="dock-label">Biblioteca<\/span>/);
-  assert.match(index, /id="resource-tools"[^>]*aria-labelledby="open-tools"[^>]*>(?:(?!<\/div>)[\s\S])*id="open-glossary"/);
+  assert.match(index, /id="open-tools"[^>]*aria-label="Formulario"[^>]*title="Formulario"/);
+  assert.match(index, /id="open-formulas"[^>]*aria-label="Fórmulas"/);
+  const resourceTools = /id="resource-tools"[^>]*>([\s\S]+?)<\/div>/.exec(index);
+  assert.match(resourceTools[1], /id="open-formulas"/);
+  assert.doesNotMatch(resourceTools[1], /id="open-gadgets"/);
+  assert.doesNotMatch(index, /La arquitectura está preparada para sustituirlo/);
   assert.match(index, /id="open-constants"[^>]*data-mark="π"/);
   assert.match(index, /id="knowledge-title">Red de aprendizaje<\/h2>/);
   assert.match(index, /id="zones-title">Zonas<\/h2>/);
