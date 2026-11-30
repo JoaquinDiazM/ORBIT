@@ -2,6 +2,30 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.4] - 2026-11-30
+
+### Añadido
+
+- Bee permite crear, mover, buscar, renombrar y eliminar zonas en un mapa
+  conectado. Se puede elegir otro punto de inicio y eliminar la antigua Base
+  después de reubicar sus nodos.
+- Squid reúne Crear, Modificar e Inventario. Spider conserva Mover y Conectar.
+  El nodo Base pasa a ser el personaje ORBIT y conserva su ID.
+- Inventario permite guardar y reinsertar transportes, gadgets y Debugger.
+  ORBIT Offline refleja esos cambios y el del personaje ORBIT al volver del
+  Editor. En un curso del servidor, se reflejan al publicar en mantenimiento
+  y reabrir el acceso.
+
+### Cambiado
+
+- El botón del panel superior se centra bajo la barra. Al plegarla, el menú
+  lateral y las ventanas suben a su margen superior.
+- Bowerbird prescinde del aviso de decoración.
+
+### Verificación
+
+- Cohorte cerrada `UPD-063` a `UPD-067`, aprobada por JoaquinDiazM.
+
 ## [1.3.3] - 2026-11-29
 
 ### Añadido

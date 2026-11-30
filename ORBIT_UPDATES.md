@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-063 — Bee con edición libre de zonas
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -329,7 +329,7 @@ el mapa siga conectado. Quitar las plantillas, los anillos y sus rótulos.
 
 ### UPD-064 — Incorporar Squid al menú de ORBIT Editor
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -372,7 +372,7 @@ Spider en el menú Editor. Mover a Squid Crear, Modificar e Inventario.
 
 ### UPD-065 — Reducir la altura del botón del panel superior
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -415,7 +415,7 @@ alto. Con el panel plegado, recuperar más altura que en 1.3.3.
 
 ### UPD-066 — Retirar el aviso de decoración de Bowerbird
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -450,7 +450,7 @@ concede progreso.» de Bowerbird.
 
 ### UPD-067 — Ampliar el Inventario de Squid y convertir el nodo Base en ORBIT
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
