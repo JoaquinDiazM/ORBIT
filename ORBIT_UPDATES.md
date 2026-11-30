@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-068 — Eliminar zonas de Bee aunque el borrador quede incompleto
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `bug`
 - Versión objetivo: `1.3.5`
 
@@ -323,7 +323,7 @@ inválida debe poder formar parte del trabajo intermedio de edición.
 
 ### UPD-069 — Simplificar los controles de Spider y Squid
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.5`
 

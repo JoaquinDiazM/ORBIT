@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.5] - 2026-11-30
+
+### Corregido
+
+- Bee permite eliminar zonas ocupadas o dejar sectores desconectados en el borrador.
+  Inicio queda protegido. Spider permite reubicar los nodos conservando sus
+  conexiones y la edición se valida antes de aplicar o publicar.
+
+### Cambiado
+
+- Spider y Squid reúnen sus modos en desplegables. Spider elimina las flechas
+  visibles de Mover y el aviso de pertenencia a la Red en Conectar.
+
+### Verificación
+
+- Cohorte cerrada `UPD-068` y `UPD-069`, aprobada por JoaquinDiazM.
+
 ## [1.3.4] - 2026-11-30
 
 ### Añadido
