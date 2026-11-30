@@ -3753,3 +3753,433 @@ el dispositivo y ofrecer un botón para restablecerlo.
 - Observaciones del usuario: JoaquinDiazM autorizó UPD-051, aceptó confirmar y
   restablecer ambos perfiles y usar la descarga oficial del APK en Android.
   Cerró la cohorte 1.3.2 con este único ID.
+
+## ORBIT 1.3.3 — 2026-11-29
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-052`, `UPD-053`, `UPD-054`, `UPD-055`, `UPD-056`, `UPD-057`, `UPD-058`, `UPD-059`, `UPD-060`, `UPD-061`, `UPD-062`
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Verificación del release: [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46339351233), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46339351244) e [instalador firmado y transición en Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46339351215).
+- Pruebas automáticas del release: 728 aprobadas, 5 omitidas y 0 fallos en copia aislada. Los seis adjuntos de GitHub se cotejaron por SHA-256. El paquete del servidor pasó el verificador interno, el APK conservó el certificado de 1.3.2 y el instalador de Windows verificó con la clave pública del actualizador.
+
+### UPD-052 — Plantilla Libre en Bee
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Libre abre con Base y permite agregar zonas desde los lados
+  libres de la zona seleccionada. La contigüidad se valida al importar y los
+  IDs se ligan a la celda. Bee separa el borrador de Libre de los anillos.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Agregar a Bee la plantilla **Libre** para diseñar mapas con zonas en
+cualquier dirección y cantidad.
+
+#### Especificación elaborada por el agente
+
+- Objetivo observable: al crear un curso, Bee permite partir de la plantilla
+  Libre y agregar zonas en posiciones hexagonales libres, sin anillos
+  obligatorios ni cupos de zonas impuestos por la plantilla.
+- Decisión confirmada: un Campamento Base fijo. Docente puede agregar una zona
+  junto a cualquiera de las existentes, en cualquiera de sus seis lados libres.
+  Esto permite ramificar el mapa y mantiene la continuidad desde Base.
+- Criterios: crear un mapa irregular en varias direcciones, superar las 19
+  zonas del doble anillo y volver a abrir el curso importado conservando
+  las coordenadas e IDs. Los duplicados se rechazan y Estudiante puede
+  consultar el mapa con los permisos actuales.
+- Invariantes: geometría hexagonal, fronteras entre zonas abiertas, apertura
+  derivada de la Red y alcance del contenido desde Base. El límite de relaciones
+  académicas por zona de Directa (ADR 0012) es independiente del total de zonas.
+- Alcance: cursos nuevos en Bee. Se conservan las plantillas existentes y
+  sus guardados.
+- Ajuste autorizado al aprobar: retirar la demarcación de niveles en Libre
+  y permitir eliminar zonas no iniciales en las tres plantillas. Los lugares
+  deben reubicarse antes y el mapa debe seguir conectado a Base.
+
+#### Preguntas bloqueantes
+
+- Ninguna. JoaquinDiazM autorizó el 2026-11-29 el inicio con Base y el
+  crecimiento por zonas contiguas.
+
+#### Implementación y revisión
+
+- Base revisada: `69e0f2d`, con UPD-053 ya incorporado localmente.
+- Rutas propias: Bee, documento y modelo editoriales, carga de plantillas,
+  guía del Editor y pruebas del modelo.
+- Resultado: Libre abre con Base y permite agregar zonas desde los lados
+  libres de la zona seleccionada. La contigüidad se valida al importar y los
+  IDs se ligan a la celda. Bee separa el borrador de Libre de los anillos.
+- Pruebas automáticas: `npm run check` pasó en copia aislada con 724 pruebas
+  aprobadas, 5 omitidas y 0 fallos. Los casos nuevos cubren persistencia,
+  deshacer/rehacer, fallo de guardado, modo consulta, islas rechazadas e
+  importación de una edición con 21 zonas alcanzables por progresión normal.
+- Preflight del entorno: 4173 libre al terminar el sondeo HTTP. Editor,
+  ORBIT y el módulo de Libre respondieron `200` con `Cache-Control: no-store`.
+  Fuente, `dist` y `build-info.json` concordantes. Sin lock, journal,
+  tombstone ni proceso de autoría o sondeo del agente.
+- Revisión manual humana: JoaquinDiazM aceptó Libre el 2026-11-29 y autorizó
+  los ajustes indicados con verificación automática.
+- Resultado de los ajustes: Bee elimina zonas vacías y conectadas desde las
+  tres plantillas y conserva historial, Base, nodos e IDs. Libre omite la
+  demarcación y los rótulos de anillo.
+- Verificación de los ajustes: `npm run check` aprobó 728 pruebas, omitió 5
+  y terminó sin fallos. Las regresiones cubren las tres plantillas, zonas
+  ocupadas, Base, fragmentación, historial, persistencia y dibujo Libre.
+
+### UPD-053 — Recuperar la actualización de ORBIT en Windows
+
+- Estado: `publicado`
+- Tipo: `bug`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: NSIS espera solo si falla el acceso necesario sobre el
+  ejecutable. Ofrece **Reintentar** y **Cancelar** con el código de Windows
+  si la espera se agota.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+**Instalar y reiniciar** en 1.3.1 abre el instalador de 1.3.2 y queda
+esperando que se libere el ejecutable. JoaquinDiazM autoriza corregirlo y
+distribuir candidatas de prueba. Menciona McAfee como posible causa y
+prefiere resolverlo manteniendo la protección.
+
+#### Especificación elaborada por el agente
+
+- El instalador de destino permite actualizar desde 1.3.1 y volver a abrir ORBIT
+  conservando la dirección del servidor y los datos locales.
+- El instalador distingue un acceso compatible de una escritura bloqueada.
+  Ante un bloqueo persistente permite reintentar o cancelar con el código
+  de Windows y conserva el ejecutable anterior.
+- La instalación por usuario, firma y versión del actualizador y el formato
+  de progreso se rigen por [ADR 0014](decisions/0014-tauri-windows-client.md).
+  La candidata debe permitir probar el salto con McAfee activo.
+
+#### Preguntas bloqueantes
+
+- Ninguna para preparar la corrección y su candidata.
+
+#### Implementación y revisión
+
+- Base revisada: `4eef470`, ORBIT 1.3.2, Tauri CLI 2.12.6 y Updater 2.14.1.
+- La captura corresponde al mensaje de espera del instalador. No identifica
+  el proceso que usaba el archivo ni acredita un bloqueo de McAfee.
+- Rutas propias: comprobación NSIS, pruebas Windows, flujo de release de
+  Windows y ADR 0014.
+- Resultado: NSIS espera solo si falla el acceso necesario sobre el
+  ejecutable. Ofrece **Reintentar** y **Cancelar** con el código de Windows
+  si la espera se agota.
+- Pruebas automáticas: `npm run check` pasó en una copia aislada de Windows
+  con 722 pruebas aprobadas y 5 omitidas. NSIS cubrió instalación limpia, cierre
+  demorado, lectura compatible, bloqueos transitorio y persistente, reintento
+  y desinstalación. En una cuenta desechable el instalador firmado, invocado
+  con los argumentos de Tauri, reemplazó el 1.3.1 oficial y reabrió ORBIT con
+  el servidor guardado y el mismo arranque de Windows.
+  [GitHub Actions](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46315608223).
+- Preflight del entorno: copia temporal, PID y puerto 4173 comprobados antes y después
+  del sondeo. ORBIT y Editor respondieron `200` con `Cache-Control: no-store`.
+  Versiones, build ID y revisión de curso concordaron con el checkout
+  canónico. Sin lock, journal ni tombstone de autoría activo.
+- Candidata: [1.3.3-rc.1](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.3.3-rc.1),
+  preliminar de Windows firmada y con los tres hashes de sus archivos
+  verificados. GitHub sigue resolviendo el canal estable a 1.3.2.
+- Revisión manual humana: en «Corrige el actualizador y McAfee», JoaquinDiazM instaló
+  la preliminar y abrió ORBIT desde su acceso directo. El hilo verificó que
+  el binario instalado era 1.3.3-rc.1 y que el enlace del servidor se conservó.
+  El lanzador de la preliminar aún mostraba 1.3.2, la versión de sus notas.
+  JoaquinDiazM aprobó UPD-053 el 2026-11-29. El clic **Instalar y reiniciar**
+  se comprueba en el canal estable cuando esté disponible.
+
+### UPD-054 — Preferencias iniciales de sonido y de Red
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Perfiles nuevos empiezan al 50 % en ambas categorías, con Red Directo y navegación Global. Se conservan valores guardados.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Empezar con ambos sonidos al 50 % y Directo en la Red de aprendizaje de Visual. Guardar los cambios del usuario entre sesiones.
+
+#### Especificación elaborada por el agente
+
+- Un perfil o curso sin preferencias arranca con Ambiente y Efectos al 50 % y filtro **Directo**. Ajustar cualquier valor y reabrir conserva lo elegido. Verificar cuentas del servidor y perfiles locales sin sobrescribir preferencias previas. Visual ofrece por separado **Directa** como modo de navegación; confirmar que el pedido se refiere al filtro **Directo**.
+
+#### Preguntas bloqueantes
+
+- Ninguna. JoaquinDiazM confirmó **Directo** para el filtro de Red y **Global**
+  como modo de navegación inicial.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Modelo de progreso, controles iniciales y pruebas de persistencia.
+- Resultado: Perfiles nuevos empiezan al 50 % en ambas categorías, con Red Directo y navegación Global. Se conservan valores guardados.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Perfiles nuevos, volúmenes independientes y persistencia al reabrir.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-055 — Quitar el aviso sobre el mapa al acercarse a un nodo
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Retirado el aviso flotante. La detección de nodos y sus acciones siguen disponibles por tecla y toque.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Retirar el aviso flotante con la tecla E y el nombre del lugar que aparece al recorrer el mapa, según la captura adjunta.
+
+#### Especificación elaborada por el agente
+
+- Acercarse a un nodo no abre ese aviso. La interacción conserva el alcance, la tecla E en Windows y el toque en Android. Comprobar que los marcadores y la información accesible siguen identificando los nodos.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Mapa, interacción, estilos y pruebas del runtime.
+- Resultado: Retirado el aviso flotante. La detección de nodos y sus acciones siguen disponibles por tecla y toque.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Selección del nodo cercano, proyección y ausencia del aviso en el HTML.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-056 — Quitar la leyenda fija de teclas de Windows
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Ocultada la leyenda en el cliente de Windows desde el servidor o la demo empaquetada. Ayuda conserva los atajos.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Retirar la leyenda de teclas de la esquina inferior derecha de Windows.
+
+#### Especificación elaborada por el agente
+
+- La esquina queda libre en el cliente Windows y **Ajustes → Ayuda** conserva la lista de teclas. Comprobar que todos los atajos siguen funcionando.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Lanzador nativo, estilos y Ayuda.
+- Resultado: Ocultada la leyenda en el cliente de Windows desde el servidor o la demo empaquetada. Ayuda conserva los atajos.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Candidata Windows x64 compilada con identidad review133. El paquete incluye la marca de plataforma, que oculta la leyenda en la demo.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-057 — Panel superior retráctil con marco y fondo
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Control superior accesible, fondo y marco recuperados. El espacio se recalcula al plegar y se retiró Transporte del HUD.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Plegar el panel superior en Windows y Android, recuperar su marco y fondo y retirar la sección de Transporte.
+
+#### Especificación elaborada por el agente
+
+- Un control en el borde superior pliega y despliega el panel. El menú izquierdo y las ventanas de nodos recuperan el espacio vertical al plegar, también en Android horizontal. El panel abierto recupera el recuadro de las capturas del README y deja de mostrar el transporte activo.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: HUD, estilos, controles y pruebas de interfaz.
+- Resultado: Control superior accesible, fondo y marco recuperados. El espacio se recalcula al plegar y se retiró Transporte del HUD.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Cambio de visibilidad y estado accesible del botón, prueba de progreso y coexistencia de paneles.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-058 — Renombrar Biblioteca a Formulario
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Formulario usa un cuaderno. Fórmulas, Constantes y Símbolos conservan sus paneles y accesos.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Usar un icono de cuaderno para Biblioteca, llamarla Formulario y renombrar su submenú Formulario a Fórmulas.
+
+#### Especificación elaborada por el agente
+
+- El cuaderno identifica **Formulario** y la opción **Fórmulas** abre el panel de fórmulas con sus desbloqueos actuales. Verificar menú expandido, iconos solos y teclado.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Menú, vistas de referencia y pruebas de foco.
+- Resultado: Formulario usa un cuaderno. Fórmulas, Constantes y Símbolos conservan sus paneles y accesos.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Etiquetas, jerarquía, apertura y retorno de foco con el menú contraído.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-059 — Gadgets como entrada principal con brújula
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Gadgets usa una brújula y abre directamente el panel principal de herramientas.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Sacar Gadgets de Formulario y situarlo al nivel de Contenido y Ajustes con un icono de brújula.
+
+#### Especificación elaborada por el agente
+
+- Gadgets se abre directamente desde el menú principal en ambos tamaños del menú y conserva las herramientas y sus requisitos de acceso.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Menú, controlador y pruebas de herramientas.
+- Resultado: Gadgets usa una brújula y abre directamente el panel principal de herramientas.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Apertura, foco y desbloqueo reactivo de Gadgets.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-060 — Integrar el Glosario en las referencias del Formulario
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Seis definiciones van a Símbolos. Campo conservativo y sus dos teoremas van a Fórmulas. Se conservan texto, notación, fuente y requisitos.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Eliminar el submenú Glosario y distribuir sus entradas en los otros submenús, especialmente Fórmulas y Símbolos.
+
+#### Especificación elaborada por el agente
+
+- Inventariar cada entrada del Glosario, asignar un destino por significado y conservar definiciones, referencias y requisitos aplicables. Verificar que el contenido quede localizable desde el menú. Los cambios de fuente académica seguirán el recorrido de Spider y su preview cuando corresponda.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Presentación de referencias y pruebas de desbloqueo.
+- Resultado: Seis definiciones van a Símbolos. Campo conservativo y sus dos teoremas van a Fórmulas. Se conservan texto, notación, fuente y requisitos.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Los dos destinos muestran las entradas cuando se completa Taller Vectorial.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-061 — Retirar la nota demostrativa de Ayuda
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: Retirado el párrafo solicitado de Ayuda.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Quitar de Ajustes → Ayuda el texto sobre contenido demostrativo y preparación de la arquitectura para unidades completas.
+
+#### Especificación elaborada por el agente
+
+- El párrafo indicado deja de aparecer en Ayuda. Revisar las instrucciones de teclas y los demás controles de ese panel.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Panel Ayuda y pruebas del HTML.
+- Resultado: Retirado el párrafo solicitado de Ayuda.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Ausencia del párrafo y conservación del panel y sus controles.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+### UPD-062 — Volver a Inicio en Android con un botón compacto
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.3`
+- Fecha: 2026-11-29.
+- Commit de release: `edd34b55b2f8e1d50af9834a23f54771d41df4c1`
+- Resultado: El botón >> abre el lanzador desde el curso y la demo, superpuesto en la esquina superior derecha. El WebView ocupa toda la altura.
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Reemplazar la cinta superior nativa de Android con un botón **>>** en la esquina superior derecha.
+
+#### Especificación elaborada por el agente
+
+- El botón vuelve al lanzador desde el curso y la demo. Conserva etiqueta accesible, respeta el área segura y no reserva una franja superior. Probar junto al control de plegado de UPD-057 en Android horizontal.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Base revisada: `cc212a2`.
+- Rutas propias: Actividad Android, HUD web y empaquetado de la demo.
+- Resultado: El botón >> abre el lanzador desde el curso y la demo, superpuesto en la esquina superior derecha. El WebView ocupa toda la altura.
+- Pruebas automáticas: `npm run check` pasó con 728 pruebas aprobadas y 5 omitidas. Recursos web Android empaquetados y comprobados. La compilación nativa del APK queda en el guion de revisión.
+- Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
+- Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
+  el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
