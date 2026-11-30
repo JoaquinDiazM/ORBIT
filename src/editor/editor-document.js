@@ -822,9 +822,10 @@ function sanitizeLocationRecords(
   context,
   errors,
   warnings,
-  { rejectUnknown = false } = {},
+  { rejectUnknown = false, removedAreaIds = [] } = {},
 ) {
   const records = new Map();
+  const removedAreas = new Set(removedAreaIds);
   const baselineNextLocationSequence = Number.isSafeInteger(
     context.editorBaseline?.nextLocationSequence,
   )
@@ -1001,7 +1002,7 @@ function sanitizeLocationRecords(
       );
     }
     const validArea = typeof entry.areaId === "string"
-      && (lifecycle === "deleted" || context.areaById.has(entry.areaId));
+      && (lifecycle === "deleted" || context.areaById.has(entry.areaId) || removedAreas.has(entry.areaId));
     if (!validArea) {
       errors.push(
         issue(
@@ -1694,21 +1695,8 @@ function validateDraftStructure(document, context) {
   if (flexible && !document.areas.some(({ id }) => id === initialAreaId)) {
     errors.push(issue("missing-initial-area", "Selecciona una zona inicial del mapa.", "initialAreaId"));
   }
-  if (flexible || free || document.removedAreaIds?.length) {
-    const disconnected = disconnectedFreeAreas(document.areas, initialAreaId);
-    if (disconnected.length) {
-      errors.push(issue(free ? "disconnected-free-areas" : "disconnected-areas",
-        `Conecta cada zona con la zona inicial mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
-        "areas"));
-    }
-  }
-
   const safeSize = context.worldConfig.hexSize - EDITOR_LOCATION_SAFE_MARGIN;
   for (const location of document.locations) {
-    if (location.lifecycle !== "deleted" && !context.areaById.has(location.areaId)) {
-      errors.push(issue("unknown-location-area",
-        `Reubica ${location.title} antes de retirar su zona.`, "locations"));
-    }
     if (
       !pointInHex(location.offset.x, location.offset.y, 0, 0, safeSize)
     ) {
@@ -1743,6 +1731,25 @@ function validateDraftStructure(document, context) {
 function validatePublishableDocument(document, context, { allowExcessAreaRelations = false } = {}) {
   const errors = [];
   const warnings = [];
+  const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
+  if (document.initialAreaId !== undefined || free || document.removedAreaIds?.length) {
+    const initialAreaId = document.initialAreaId ?? context.worldConfig.spawnAreaId;
+    const disconnected = disconnectedFreeAreas(document.areas, initialAreaId);
+    if (disconnected.length) {
+      errors.push(issue(free ? "disconnected-free-areas" : "disconnected-areas",
+        `Conecta cada zona con la zona inicial mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
+        "areas"));
+    }
+  }
+  const areaIds = new Set(document.areas.map(({ id }) => id));
+  for (const location of document.locations) {
+    if (location.lifecycle === "active" && !areaIds.has(location.areaId)) {
+      errors.push(issue("unknown-location-area",
+        `Asigna una zona a ${location.title} desde Spider → Mover.`, "locations"));
+    }
+  }
+  if (errors.length > 0) return { errors, warnings };
+
   const academicIds = activeAcademicRecordIds(document.locations);
   const academicIdSet = new Set(academicIds);
   const nodeIds = new Set(document.learningNetwork.nodeIds);
@@ -2045,7 +2052,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     context,
     errors,
     warnings,
-    { rejectUnknown },
+    { rejectUnknown, removedAreaIds },
   );
   const nextLocationSequence = sanitizeNextLocationSequence(
     working.nextLocationSequence,

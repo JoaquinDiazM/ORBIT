@@ -169,12 +169,14 @@
           <section id="editor-spider-panel" aria-labelledby="editor-spider-heading">
             <h3 id="editor-spider-heading">Ubicación y conexiones</h3>
 
-            <nav class="editor-subnav" aria-label="Operaciones de Spider">
-              <button id="editor-spider-tab-move" type="button" data-spider-view="move" aria-controls="editor-spider-move-view" aria-pressed="true">Mover</button>
-              <button id="editor-spider-tab-connect" type="button" data-spider-view="connect" aria-controls="editor-spider-connect-view" aria-pressed="false">Conectar</button>
-            </nav>
+            <label class="editor-mode-select">Modo
+              <select id="editor-spider-mode" data-editor-mode-select aria-controls="editor-spider-move-view editor-spider-connect-view">
+                <option value="move">Mover</option>
+                <option value="connect">Conectar</option>
+              </select>
+            </label>
 
-            <section id="editor-spider-move-view" class="editor-spider-view" data-editor-spider-view="move" aria-labelledby="editor-spider-tab-move">
+            <section id="editor-spider-move-view" class="editor-spider-view" data-editor-spider-view="move" aria-label="Mover">
               <p class="editor-intro">Arrastra un nodo para ubicarlo o utiliza los controles numéricos.</p>
               <label class="field-label" for="editor-location-select">Nodo seleccionado</label>
               <select id="editor-location-select"></select>
@@ -184,15 +186,9 @@
                 <label>Offset y<input id="editor-location-y" type="number" step="1" /></label>
                 <button id="editor-apply-location" type="button">Aplicar posición</button>
               </div>
-              <div class="editor-nudge-grid" aria-label="Ajuste fino del nodo">
-                <span></span><button type="button" data-nudge-x="0" data-nudge-y="-1" aria-label="Mover nodo arriba">↑</button><span></span>
-                <button type="button" data-nudge-x="-1" data-nudge-y="0" aria-label="Mover nodo a la izquierda">←</button>
-                <button type="button" data-nudge-x="0" data-nudge-y="1" aria-label="Mover nodo abajo">↓</button>
-                <button type="button" data-nudge-x="1" data-nudge-y="0" aria-label="Mover nodo a la derecha">→</button>
-              </div>
             </section>
 
-            <section id="editor-spider-connect-view" class="editor-spider-view" data-editor-spider-view="connect" aria-labelledby="editor-spider-tab-connect" hidden>
+            <section id="editor-spider-connect-view" class="editor-spider-view" data-editor-spider-view="connect" aria-label="Conectar" hidden>
               <p class="editor-intro">Arrastra desde la fuente hasta el destino o construye la conexión con los selectores.</p>
               <label class="field-label" for="editor-connect-location">Nodo seleccionado</label>
               <select id="editor-connect-location"></select>
@@ -219,13 +215,15 @@
 
           <section id="editor-squid-panel" aria-labelledby="editor-squid-heading" hidden>
             <h3 id="editor-squid-heading">Autoría de nodos</h3>
-            <nav class="editor-subnav" aria-label="Operaciones de Squid">
-              <button id="editor-spider-tab-create" type="button" data-spider-view="create" aria-controls="editor-spider-create-view" aria-pressed="false">Crear</button>
-              <button id="editor-spider-tab-modify" type="button" data-spider-view="modify" aria-controls="editor-spider-modify-view" aria-pressed="false">Modificar</button>
-              <button id="editor-spider-tab-inventory" type="button" data-spider-view="inventory" aria-controls="editor-spider-inventory-view" aria-pressed="false">Inventario</button>
-            </nav>
+            <label class="editor-mode-select">Modo
+              <select id="editor-squid-mode" data-editor-mode-select aria-controls="editor-spider-create-view editor-spider-modify-view editor-spider-inventory-view">
+                <option value="create">Crear</option>
+                <option value="modify">Modificar</option>
+                <option value="inventory">Inventario</option>
+              </select>
+            </label>
 
-            <section id="editor-spider-modify-view" class="editor-spider-view" data-editor-spider-view="modify" aria-labelledby="editor-spider-tab-modify" hidden>
+            <section id="editor-spider-modify-view" class="editor-spider-view" data-editor-spider-view="modify" aria-label="Modificar" hidden>
               <p class="editor-intro">Los nombres cambian sin alterar el identificador estable ni el contenido del nodo.</p>
               <label class="field-label" for="editor-modify-location">Nodo seleccionado</label>
               <select id="editor-modify-location"></select>
@@ -278,7 +276,7 @@
               </section>
             </section>
 
-            <section id="editor-spider-create-view" class="editor-spider-view" data-editor-spider-view="create" aria-labelledby="editor-spider-tab-create" hidden>
+            <section id="editor-spider-create-view" class="editor-spider-view" data-editor-spider-view="create" aria-label="Crear" hidden>
               <p class="editor-intro">Crea una plantilla y colócala con un clic en el mapa o mediante coordenadas accesibles.</p>
               <div class="editor-form-stack">
                 <label>Tipo<select id="editor-create-kind"><option value="lesson">Lección</option><option value="mission">Misión</option><option value="npc">Personaje secundario</option></select></label>
@@ -299,7 +297,7 @@
               <p id="editor-import-coming-soon" class="editor-coming-soon">Importar un nodo individual: Próximamente.</p>
             </section>
 
-            <section id="editor-spider-inventory-view" class="editor-spider-view" data-editor-spider-view="inventory" aria-labelledby="editor-spider-tab-inventory" hidden>
+            <section id="editor-spider-inventory-view" class="editor-spider-view" data-editor-spider-view="inventory" aria-label="Inventario" hidden>
               <p class="editor-intro">Guardar retira el nodo del mapamundi y elimina sus conexiones incidentes. Borrar definitivamente solo se ofrece desde aquí.</p>
               <div class="editor-inventory-filters">
                 <label>Buscar<input id="editor-inventory-search" type="search" placeholder="ID o título" /></label>

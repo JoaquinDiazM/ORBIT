@@ -117,11 +117,8 @@ test("el shell del editor separa Spider, Squid, Bee y Bowerbird en menús retrá
     "editor-toggle-network-location",
     "editor-area-search",
     "editor-area-select",
-    "editor-spider-tab-move",
-    "editor-spider-tab-connect",
-    "editor-spider-tab-modify",
-    "editor-spider-tab-create",
-    "editor-spider-tab-inventory",
+    "editor-spider-mode",
+    "editor-squid-mode",
     "editor-spider-move-view",
     "editor-spider-connect-view",
     "editor-spider-modify-view",
@@ -184,25 +181,24 @@ test("el shell del editor separa Spider, Squid, Bee y Bowerbird en menús retrá
   assert.match(editor, />Spider<\/button>\s*<button\s+id="editor-open-squid"/);
   const spider = editor.slice(editor.indexOf('id="editor-spider-panel"'), editor.indexOf('id="editor-squid-panel"'));
   const squid = editor.slice(editor.indexOf('id="editor-squid-panel"'), editor.indexOf('id="editor-bee-panel"'));
-  assert.deepEqual([...spider.matchAll(/data-spider-view="([^"]+)"/g)].map((match) => match[1]), ["move", "connect"]);
-  assert.deepEqual([...squid.matchAll(/data-spider-view="([^"]+)"/g)].map((match) => match[1]), ["create", "modify", "inventory"]);
+  for (const [panel, tool, modes] of [
+    [spider, "spider", ["move", "connect"]],
+    [squid, "squid", ["create", "modify", "inventory"]],
+  ]) {
+    const select = panel.match(new RegExp(`<select id="editor-${tool}-mode"[^>]*>([\\s\\S]*?)</select>`));
+    assert.ok(select, `selector nativo de ${tool}`);
+    assert.deepEqual([...select[1].matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]), modes);
+    for (const mode of modes) {
+      assert.match(select[0], new RegExp(`editor-spider-${mode}-view`));
+      assert.match(panel, new RegExp(`id="editor-spider-${mode}-view"[^>]+data-editor-spider-view="${mode}"[^>]+aria-label="[^"]+"`));
+    }
+  }
+  assert.doesNotMatch(editor, /data-spider-view=|data-nudge-[xy]=/);
   assert.doesNotMatch(editor, /fundamentos teóricos/);
   assert.match(editor, /Amarillo brillante continuo:/);
   assert.match(editor, /solo lecciones y misiones pueden pertenecer a la red/);
   assert.match(editor, />Conexión de aprendizaje</);
   assert.match(editor, /Próximamente/);
-  for (const view of ["move", "connect", "modify", "create", "inventory"]) {
-    assert.match(
-      editor,
-      new RegExp(`id="editor-spider-tab-${view}"[^>]+aria-controls="editor-spider-${view}-view"[^>]+aria-pressed="(?:true|false)"`),
-      `Spider ${view} debe declarar control y estado accesible`,
-    );
-    assert.match(
-      editor,
-      new RegExp(`id="editor-spider-${view}-view"[^>]+aria-labelledby="editor-spider-tab-${view}"`),
-      `panel Spider ${view}`,
-    );
-  }
   assert.match(editor, /protegido contra borrado|protegidos vector\/coulomb|editor-delete-location/);
   assert.match(editor, /aria-describedby="editor-inventory-confirmation-detail editor-inventory-impact-list"/);
   assert.match(

@@ -7,7 +7,7 @@ import { ProgressionModel } from "../src/core/progression.js";
 import { axialToPixel } from "../src/core/hex.js";
 import {
   createEditorDocument, DOUBLE_RING_TEMPLATE, EDITOR_DOCUMENT_SCHEMA_VERSION,
-  sanitizeEditorDraft, SINGLE_RING_TEMPLATE,
+  sanitizeEditorDocument, sanitizeEditorDraft, SINGLE_RING_TEMPLATE,
 } from "../src/editor/editor-document.js";
 import { EditorModel } from "../src/editor/editor-model.js";
 import { FREE_WORLD_TEMPLATE, freeAreaId } from "../src/editor/free-world.js";
@@ -100,8 +100,8 @@ test("Libre crece desde Base por lados libres y conserva sus zonas al reabrir", 
   for (const q of [6, 7]) {
     island.areas.push({ id: freeAreaId(q, 0), q, r: 0, title: "Isla", shortTitle: "Isla", appearance: style });
   }
-  const rejected = sanitizeEditorDraft(island);
-  assert.equal(rejected.ok, false);
+  assert.equal(sanitizeEditorDraft(island).ok, true);
+  const rejected = sanitizeEditorDocument(island);
   assert.ok(rejected.errors.some(({ code }) => code === "disconnected-free-areas"));
   assert.deepEqual(JSON.parse(editor.exportDocument()).areas, beforeUndo.areas);
 });
@@ -114,16 +114,18 @@ test("Bee sustituye la zona inicial sin perder IDs ni el punto de aparición pub
   const newStart = editor.addAdjacentArea("origin", 0).detail.areaId;
   assert.ok(editor.renameArea(newStart, { title: "Puerto", shortTitle: "Puerto" }).ok);
   assert.equal(editor.moveLayoutArea("origin", { q: 1, r: 0 }).reason, "duplicate-axial-coordinate");
-  assert.equal(editor.moveLayoutArea("origin", { q: 8, r: 8 }).reason, "disconnected-free-areas");
+  assert.ok(editor.moveLayoutArea("origin", { q: 8, r: 8 }).ok);
+  assert.ok(editor.getSnapshot().validation.errors.some(({ code }) => code === "disconnected-free-areas"));
   assert.ok(editor.moveLayoutArea("origin", { q: 0, r: 1 }).ok);
   assert.ok(editor.setInitialArea(newStart).ok);
-  assert.equal(editor.removeArea("origin").reason, "area-has-locations");
+  assert.ok(editor.removeArea("origin").ok);
+  assert.ok(editor.getSnapshot().validation.errors.some(({ code }) => code === "unknown-location-area"));
+  assert.ok(editor.undo().ok);
+  assert.ok(area(editor.getSnapshot(), "origin"));
+  assert.ok(editor.redo().ok);
   for (const node of editor.getSnapshot().locations) {
     assert.ok(editor.moveLocation(node.id, { areaId: newStart, offset: node.offset }).ok, node.id);
   }
-  assert.ok(editor.removeArea("origin").ok);
-  assert.ok(editor.undo().ok);
-  assert.ok(editor.redo().ok);
 
   const reopened = new EditorModel({ storage, baseDocument: legacy, worldTemplate: FREE_WORLD_TEMPLATE });
   const edition = await createCourseEdition(JSON.parse(reopened.exportDocument()), {
@@ -205,7 +207,7 @@ test("una edición Libre supera 19 zonas y todas son alcanzables al importar", a
   assert.ok(loaded.areas.some(({ id, q, r }) => id === freeAreaId(20, 0) && q === 20 && r === 0));
 });
 
-test("Bee elimina zonas vacías en las tres plantillas sin perder nodos, Base ni continuidad", async () => {
+test("Bee retira una zona ocupada, conserva su contenido y permite reparar el borrador tras recargar", async () => {
   for (const worldTemplate of [DOUBLE_RING_TEMPLATE, SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE]) {
     const storage = new MemoryStorage();
     const editor = new EditorModel({ storage, worldTemplate });
@@ -213,37 +215,61 @@ test("Bee elimina zonas vacías en las tres plantillas sin perder nodos, Base ni
     const free = worldTemplate === FREE_WORLD_TEMPLATE;
     const id = free ? editor.addAdjacentArea("origin", 0).detail.areaId : "magnetism";
     if (free) {
+      const lesson = editor.createLocation({ kind: "lesson", areaId: id });
+      assert.ok(lesson.ok);
+      assert.ok(editor.connectLocations("vector-workshop", lesson.detail.locationId).ok);
       assert.ok(editor.addAdjacentArea(id, 0).ok);
-      assert.equal(editor.removeArea(id).reason, "disconnected-free-areas");
-      assert.ok(editor.removeArea(freeAreaId(2, 0)).ok);
-    } else {
-      assert.equal(editor.removeArea(id).reason, "area-has-locations");
-      const records = editor.getSnapshot().locations.filter(({ areaId }) => areaId === id);
-      assert.ok(records.length > 0);
-      for (const record of records) {
-        assert.ok(editor.moveLocation(record.id, { areaId: "origin", offset: record.offset }).ok);
-      }
-      const hiddenMissingNode = JSON.parse(editor.exportDocument());
-      hiddenMissingNode.areas = hiddenMissingNode.areas.filter(({ id: areaId }) => areaId !== id);
-      hiddenMissingNode.removedAreaIds = [id];
-      hiddenMissingNode.locations = hiddenMissingNode.locations.filter(({ id: locationId }) => locationId !== records[0].id);
-      assert.ok(sanitizeEditorDraft(hiddenMissingNode).errors.some(({ code }) => code === "unknown-location-area"));
     }
-    const count = editor.getSnapshot().document.locations.length;
+    const stored = editor.createLocation({ kind: "npc", areaId: id });
+    assert.ok(stored.ok);
+    const storedId = stored.detail.locationId;
+    assert.ok(editor.inventoryLocation(storedId).ok);
+    const before = editor.getSnapshot().document;
+    const pending = before.locations.filter(({ areaId, lifecycle }) => areaId === id && lifecycle === "active");
+    assert.ok(pending.length > 0);
+
     assert.equal(editor.removeArea(id).ok, true);
-    assert.equal(editor.getSnapshot().document.locations.length, count);
     assert.ok(editor.undo().ok);
     assert.ok(area(editor.getSnapshot(), id));
+    assert.deepEqual(editor.getSnapshot().document.locations, before.locations);
     assert.ok(editor.redo().ok);
+
     const reopened = new EditorModel({ storage, worldTemplate });
-    assert.equal(area(reopened.getSnapshot(), id), undefined);
-    assert.equal(reopened.getSnapshot().areas.some(({ id: areaId }) => areaId === id), false);
-    assert.ok(JSON.parse(reopened.exportDocument()).removedAreaIds.includes(id));
+    const draft = reopened.getSnapshot();
+    assert.equal(draft.persistenceBlocked, false);
+    assert.equal(area(draft, id), undefined);
+    assert.ok(draft.document.removedAreaIds.includes(id));
+    assert.deepEqual(draft.document.locations, before.locations);
+    assert.deepEqual(draft.document.learningNetwork, before.learningNetwork);
+    assert.ok(pending.every(({ id }) => draft.locations.some((node) => node.id === id)));
+    assert.ok(draft.validation.errors.some(({ code }) => code === "unknown-location-area"));
+    assert.equal(reopened.restoreLocation(storedId).reason, "unknown-location-area");
+    assert.deepEqual(reopened.getInventoryLocations().find(({ id }) => id === storedId), location(before, storedId));
+    const broken = JSON.parse(reopened.exportDocument());
+    broken.locations.find(({ id }) => id === pending[0].id).areaId = "zona-inexistente";
+    assert.ok(sanitizeEditorDraft(broken).errors.some(({ code }) => code === "unknown-location-area"));
+
+    let destination = "origin";
+    if (free) {
+      assert.ok(area(draft, freeAreaId(2, 0)));
+      assert.ok(draft.validation.errors.some(({ code }) => code === "disconnected-free-areas"));
+      await assert.rejects(createCourseEdition(reopened.exportDocument()));
+      destination = reopened.addAdjacentArea("origin", 0).detail.areaId;
+      assert.notEqual(destination, id);
+      assert.ok(reopened.removeArea(freeAreaId(2, 0)).ok);
+    }
+    for (const record of pending) {
+      assert.ok(reopened.moveLocation(record.id, { areaId: destination, offset: record.offset }).ok);
+    }
+    assert.ok(!reopened.getSnapshot().validation.errors.some(({ code }) => code === "unknown-location-area"));
     if (free) {
       const edition = await createCourseEdition(reopened.exportDocument());
-      assert.equal((await materializeCourseEdition(edition)).areas.length, 1);
-      assert.notEqual(reopened.addAdjacentArea("origin", 0).detail.areaId, id);
+      const published = await materializeCourseEdition(edition);
+      assert.equal(published.areas.length, 2);
+      assert.equal(published.locations.find(({ id }) => id === pending[0].id).areaId, destination);
+      assert.ok(!published.locations.some(({ id }) => id === storedId));
     }
+    assert.ok(reopened.restoreLocation(storedId, { areaId: destination }).ok);
   }
 });
 

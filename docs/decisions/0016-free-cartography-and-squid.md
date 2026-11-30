@@ -1,6 +1,6 @@
 # ADR 0016 — Cartografía libre y ciclo de vida de los nodos laterales
 
-- Estado: aceptado para UPD-063, UPD-064 y UPD-067.
+- Estado: aceptado para UPD-063, UPD-064 y UPD-067. Enmendado por UPD-068.
 - Fecha: 2026-11-30.
 
 ## Contexto
@@ -12,11 +12,15 @@ identidad de sistema con una función de orientación que puede cumplir un perso
 ## Decisión
 
 Bee edita por contigüidad en cualquier curso con permiso de edición. Se mantienen
-la geometría axial y la regla de apertura de aristas. Cada cambio conserva
-coordenadas únicas, una sola zona inicial y un solo componente conectado. Los
-nodos de una zona que se mueve conservan su posición relativa y sus IDs. Para
-retirar una zona con nodos, el autor los reubica primero. Para retirar la zona
-inicial, el autor elige otro punto de inicio primero.
+la geometría axial y la regla de apertura de aristas. Cada borrador conserva
+coordenadas únicas y una zona inicial. Los nodos de una zona que se mueve conservan
+su posición relativa y sus IDs. Retirar una zona conserva sus nodos, su fuente y
+sus conexiones, con referencia a la zona retirada hasta que se reubiquen. Los
+sectores desconectados pueden persistir en el borrador. La validación para aplicar o
+publicar exige un solo componente conectado y una zona existente para cada nodo
+activo. Los nodos en Inventario pueden conservar su última referencia y requieren
+una zona existente para reinsertarse. Para retirar la zona inicial, el autor elige
+otro punto de inicio primero.
 
 En el documento v6, `initialAreaId` activa la cartografía libre y declara el punto
 de inicio. Su ausencia conserva el contrato de las ediciones anteriores. Abrir un

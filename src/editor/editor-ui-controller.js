@@ -570,6 +570,8 @@ export class EditorUIController {
       squidButton: query("#editor-open-squid"),
       beeButton: query("#editor-open-bee"),
       bowerbirdButton: query("#editor-open-bowerbird"),
+      spiderMode: query("#editor-spider-mode"),
+      squidMode: query("#editor-squid-mode"),
       locationSelect: query("#editor-location-select"),
       connectLocation: query("#editor-connect-location"),
       modifyLocation: query("#editor-modify-location"),
@@ -740,7 +742,7 @@ export class EditorUIController {
       panel.inert = false;
       panel.removeAttribute("aria-disabled");
       for (const control of panel.querySelectorAll("button, input, select")) {
-        const isConsultationControl = control.hasAttribute("data-spider-view")
+        const isConsultationControl = control.hasAttribute("data-editor-mode-select")
           || consultationControlIds.has(control.id);
         control.disabled = !isConsultationControl;
         if (isConsultationControl) control.removeAttribute("aria-disabled");
@@ -832,12 +834,12 @@ export class EditorUIController {
       }
     });
 
-    for (const button of document.querySelectorAll("[data-spider-view]")) {
-      button.addEventListener("click", () => {
+    for (const select of [this.elements.spiderMode, this.elements.squidMode]) {
+      select.addEventListener("change", () => {
+        const mode = select.value;
         this.app.clearPendingPlacement?.();
-        this.app.setSpiderMode(button.dataset.spiderView);
         this.pendingInventoryAction = null;
-        this.render();
+        this.app.setSpiderMode(mode);
       });
     }
     this.elements.locationSelect.addEventListener("change", () =>
@@ -870,15 +872,6 @@ export class EditorUIController {
           : "Nodo añadido a la Red de aprendizaje.",
       );
     });
-    for (const button of document.querySelectorAll("[data-nudge-x][data-nudge-y]")) {
-      button.addEventListener("click", (event) => {
-        const multiplier = event.shiftKey ? 10 : 4;
-        this.#nudgeSelected(
-          Number(button.dataset.nudgeX) * multiplier,
-          Number(button.dataset.nudgeY) * multiplier,
-        );
-      });
-    }
     this.elements.addConnection.addEventListener("click", () => {
       const result = this.model.connectLocations(
         this.elements.sourceSelect.value,
@@ -997,17 +990,12 @@ export class EditorUIController {
       const { selectedAreaId } = this.app.getState();
       const snapshot = this.model.getSnapshot();
       const area = snapshot.areas.find(({ id }) => id === selectedAreaId);
-      if (!area || this.readOnly) return;
-      const occupied = snapshot.document.locations.some(
-        (entry) => entry.areaId === area.id && entry.lifecycle !== "deleted",
-      );
-      if (occupied) {
-        this.#report(this.model.removeArea(area.id), "");
-        return;
-      }
+      if (!area || area.initial || this.readOnly) return;
+      const occupied = snapshot.locations.some(({ areaId }) => areaId === area.id);
       const dialog = this.elements.removeAreaDialog;
       dialog.dataset.areaId = area.id;
-      query("#editor-remove-area-detail").textContent = `¿Eliminar «${area.title}» del mapa?`;
+      query("#editor-remove-area-detail").textContent = `¿Eliminar «${area.title}» del mapa?`
+        + (occupied ? " Los nodos de esta zona quedarán pendientes de reubicación en Spider." : "");
       dialog.showModal();
     });
     query("#editor-cancel-area-removal").addEventListener("click", () => this.elements.removeAreaDialog.close());
@@ -1827,8 +1815,13 @@ export class EditorUIController {
   #applyLocationForm() {
     const locationId = this.app.getState().selectedLocationId;
     if (!locationId) return;
+    const areaId = this.elements.locationArea.value;
+    if (!areaId) {
+      this.toast("Elige una zona del mapa.", "warning");
+      return;
+    }
     const result = this.model.moveLocation(locationId, {
-      areaId: this.elements.locationArea.value,
+      areaId,
       offset: {
         x: Number(this.elements.locationX.value),
         y: Number(this.elements.locationY.value),
@@ -2124,9 +2117,9 @@ export class EditorUIController {
           ? `${nodeToolLabel} · consulta · ${spiderModeLabel}`
           : `${nodeToolLabel} · ${spiderModeLabel}`;
     this.elements.activeTool.textContent = activeMode;
-    for (const button of document.querySelectorAll("[data-spider-view]")) {
-      const selected = button.dataset.spiderView === appState.spiderMode;
-      button.setAttribute("aria-pressed", String(selected));
+    if (appState.activeTool === "spider") {
+      const modeSelect = squidActive ? this.elements.squidMode : this.elements.spiderMode;
+      modeSelect.value = appState.spiderMode;
     }
     for (const view of document.querySelectorAll("[data-editor-spider-view]")) {
       view.hidden = view.dataset.editorSpiderView !== appState.spiderMode;
@@ -2205,8 +2198,16 @@ export class EditorUIController {
     this.elements.warningList.replaceChildren(...items);
   }
 
-  #replaceSelectOptions(select, entries, selectedId, { groups = null } = {}) {
+  #replaceSelectOptions(select, entries, selectedId, { groups = null, placeholder = null } = {}) {
     const fragment = document.createDocumentFragment();
+    if (placeholder) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = placeholder;
+      option.disabled = true;
+      option.selected = selectedId === "";
+      fragment.append(option);
+    }
     if (groups) {
       for (const [groupLabel, groupEntries] of groups) {
         const group = document.createElement("optgroup");
@@ -2257,7 +2258,12 @@ export class EditorUIController {
     const locationChanged = selected.id !== this.lastRenderedLocationId;
     this.lastRenderedLocationId = selected.id;
 
-    this.#replaceSelectOptions(this.elements.locationSelect, snapshot.locations, selected.id);
+    const areaIds = new Set(snapshot.areas.map(({ id }) => id));
+    const moveOptions = snapshot.locations.map((location) => areaIds.has(location.areaId) ? location : {
+      ...location,
+      shortTitle: `${location.shortTitle ?? location.title} · Sin zona`,
+    });
+    this.#replaceSelectOptions(this.elements.locationSelect, moveOptions, selected.id);
     this.#replaceSelectOptions(this.elements.connectLocation, snapshot.locations, selected.id);
     this.#replaceSelectOptions(this.elements.modifyLocation, snapshot.locations, selected.id);
     const previousRenderedAreaId = this.elements.locationArea.dataset.editorRenderedValue;
@@ -2267,13 +2273,13 @@ export class EditorUIController {
       modelValue: selected.areaId,
       selectionChanged: locationChanged,
     });
-    const displayedAreaId = snapshot.areas.some(({ id }) => id === areaCandidate)
-      ? areaCandidate
-      : selected.areaId;
+    const hasArea = areaIds.has(selected.areaId);
+    const displayedAreaId = areaIds.has(areaCandidate) ? areaCandidate : hasArea ? selected.areaId : "";
     this.#replaceSelectOptions(this.elements.locationArea, snapshot.areas, displayedAreaId, {
       groups: this.#areaGroups(snapshot),
+      placeholder: hasArea ? null : "Elige una zona",
     });
-    this.elements.locationArea.dataset.editorRenderedValue = selected.areaId;
+    this.elements.locationArea.dataset.editorRenderedValue = hasArea ? selected.areaId : "";
     this.#replaceSelectOptions(this.elements.createArea, snapshot.areas, this.elements.createArea.value || selected.areaId, {
       groups: this.#areaGroups(snapshot),
     });
@@ -2310,10 +2316,9 @@ export class EditorUIController {
     const memberIds = new Set(snapshot.learningNetworkLocationIds ?? []);
     const academic = isAcademicLocation(selected);
     const isMember = memberIds.has(selected.id);
-    this.elements.networkMembership.textContent = academic
-      ? isMember
-        ? "Este nodo pertenece a la Red de aprendizaje. Al retirarlo también se eliminan sus conexiones incidentes."
-        : "Esta lección o misión está fuera de la Red de aprendizaje y no puede conectarse hasta reincorporarla."
+    this.elements.networkMembership.hidden = isMember;
+    this.elements.networkMembership.textContent = isMember ? "" : academic
+      ? "Esta lección o misión está fuera de la Red de aprendizaje y no puede conectarse hasta reincorporarla."
       : "Este lugar está fuera de la Red: se habilita al abrir su zona y no puede pertenecer a la Red de aprendizaje.";
     this.elements.toggleNetworkLocation.hidden = !academic;
     this.elements.toggleNetworkLocation.disabled = this.readOnly;
@@ -2417,6 +2422,8 @@ export class EditorUIController {
     const inventoryLocationChanged = selected?.id !== this.lastRenderedInventoryLocationId;
     this.elements.inventoryRestoreControls.hidden = !selected;
     if (selected) {
+      const areaIds = new Set(snapshot.areas.map(({ id }) => id));
+      const hasArea = areaIds.has(selected.areaId);
       const areaCandidate = resolveEditorFormValue({
         currentValue: this.elements.inventoryArea.value,
         lastRenderedValue: this.elements.inventoryArea.dataset.editorRenderedValue,
@@ -2426,10 +2433,10 @@ export class EditorUIController {
       this.#replaceSelectOptions(
         this.elements.inventoryArea,
         snapshot.areas,
-        snapshot.areas.some(({ id }) => id === areaCandidate) ? areaCandidate : selected.areaId,
-        { groups: this.#areaGroups(snapshot) },
+        areaIds.has(areaCandidate) ? areaCandidate : hasArea ? selected.areaId : "",
+        { groups: this.#areaGroups(snapshot), placeholder: hasArea ? null : "Elige una zona" },
       );
-      this.elements.inventoryArea.dataset.editorRenderedValue = selected.areaId;
+      this.elements.inventoryArea.dataset.editorRenderedValue = hasArea ? selected.areaId : "";
       this.#syncFormValue(
         this.elements.inventoryX,
         Number.isFinite(selected.offset?.x) ? selected.offset.x : 0,

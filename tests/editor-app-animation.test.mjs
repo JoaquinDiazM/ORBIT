@@ -273,6 +273,27 @@ test("un clic real sobre una zona Bee selecciona sin moverla", () => {
   }
 });
 
+test("Spider conserva la selección editorial de un nodo sin zona y puede seleccionar otro en el mapa", () => {
+  const harness = createHarness({
+    sceneLocations: [
+      { id: "vector-workshop", areaId: "removed", kind: "lesson", offset: { x: 0, y: 0 } },
+      { id: "remaining", areaId: "waves", kind: "lesson", offset: { x: 0, y: 0 } },
+    ],
+  });
+  try {
+    assert.equal(harness.app.getState().selectedLocationId, "vector-workshop");
+    const screen = harness.app.camera.worldToScreen(0, 0);
+    const event = { button: 0, pointerId: 25, clientX: screen.x, clientY: screen.y };
+    harness.canvasListeners.get("pointerdown")(event);
+    harness.canvasListeners.get("pointerup")(event);
+    assert.equal(harness.app.getState().selectedLocationId, "remaining");
+    assert.ok(harness.app.selectLocation("vector-workshop"));
+    assert.equal(harness.app.getState().selectedLocationId, "vector-workshop");
+  } finally {
+    harness.restore();
+  }
+});
+
 test("Bee arrastra una zona a una celda libre y rechaza las celdas ocupadas", () => {
   const sceneAreas = [
     { id: "waves", q: 0, r: 0, initial: true },

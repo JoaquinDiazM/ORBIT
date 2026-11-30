@@ -506,12 +506,6 @@ export class EditorModel {
         localIssue("area-removal-unavailable", "Elige otra zona como punto de inicio antes de eliminar la actual."),
       ]);
     }
-    const occupants = this.document.locations.filter((entry) => entry.areaId === areaId && entry.lifecycle !== "deleted");
-    if (occupants.length > 0) {
-      return mutationFailure(this, "area-has-locations", [
-        localIssue("area-has-locations", `Reubica estos nodos antes de eliminar la zona: ${occupants.map(({ title }) => title).join(", ")}. Para reubicar un nodo guardado, reinsértalo desde Squid.`),
-      ]);
-    }
     candidate.areas = candidate.areas.filter(({ id }) => id !== areaId);
     candidate.removedAreaIds = [...(candidate.removedAreaIds ?? []), areaId];
     return this.#commit(candidate, "area-removed", { areaId });
@@ -1019,6 +1013,11 @@ export class EditorModel {
       );
     }
     const areaId = request.areaId ?? current.areaId;
+    if (!this.areas.some(({ id }) => id === areaId)) {
+      return mutationFailure(this, "unknown-location-area", [
+        localIssue("unknown-location-area", "Elige una zona del mapa para reinsertar el nodo."),
+      ]);
+    }
     const offset = request.offset ?? (
       request.x === undefined && request.y === undefined
         ? current.offset

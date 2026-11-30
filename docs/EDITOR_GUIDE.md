@@ -114,7 +114,7 @@ Minimizar un menú no descarta la selección, el borrador ni el historial. En un
 
 ## Spider: ubicación y Red de aprendizaje
 
-**Mover** y **Conectar** presentan los nodos del curso y la Red de aprendizaje.
+El desplegable **Modo** permite elegir **Mover** o **Conectar** en Spider.
 Estudiante puede consultar los mapas y los nodos desde Spider, Squid y Bee.
 Docente puede editar el borrador dentro de sus permisos.
 
@@ -129,7 +129,9 @@ Con ratón o puntero:
 
 El Editor guarda la posición como `areaId + offset {x,y}` respecto del centro de la zona. Si se suelta el nodo sobre otro hexágono definido, actualiza también su `areaId`; dentro de la zona de destino, el offset queda limitado al margen seguro. La zona y las coordenadas también pueden ajustarse desde el inspector y confirmarse con **Aplicar posición**.
 
-Con teclado, selecciona el nodo desde la lista, enfoca el mapa y usa las flechas para desplazarlo. También puedes conservar el foco en el inspector y activar sus cuatro botones de ajuste mediante `Tab`, `Enter` o `Espacio`. `Shift` + flecha sobre el mapa aplica un paso mayor. El inspector anuncia el ID, la zona y las coordenadas resultantes para que la operación no dependa solo de la posición visual.
+Con teclado, selecciona el nodo desde la lista, enfoca el mapa y usa las flechas para desplazarlo.
+`Shift` + flecha aplica un paso mayor. Los nodos pendientes de reubicación aparecen como
+**Sin zona** en el selector. Para colocarlos, elige una zona y pulsa **Aplicar posición**.
 
 ### Añadir o retirar un nodo académico
 
@@ -175,6 +177,8 @@ Esta política conserva una única fuente de verdad: el documento `v6` declara e
 pertenencia y conexiones académicas; conceptos y recompensas continúan como resultados.
 
 ## Squid: autoría e Inventario
+
+El desplegable **Modo** reúne **Crear**, **Modificar** e **Inventario**.
 
 ### Crear y modificar
 
@@ -237,14 +241,16 @@ publica el cambio y desactiva **Mantenimiento** para reabrir el acceso.
    cambia el título y la etiqueta breve.
 3. **Usar como punto de inicio** asigna la aparición y apertura inicial a la
    zona seleccionada. Tras cambiar el inicio, Campamento Base se puede eliminar
-   como cualquier otra zona. Antes, reubica sus nodos en Spider y reinsértalos
-   desde Squid si están en Inventario.
-4. **Eliminar zona** pide confirmación. Bee rechaza destinos ocupados o cambios
-   que separen el mapa. Todos los cambios se pueden deshacer y rehacer.
+   como cualquier otra zona.
+4. **Eliminar zona** pide confirmación y permite dejar sectores desconectados y
+   nodos pendientes de reubicación. Usa **Spider → Mover** para asignar una zona a
+   cada nodo activo. Los nodos guardados siguen en **Squid → Inventario**, donde
+   puedes elegir una zona al reinsertarlos. Todos los cambios se pueden deshacer y rehacer.
 
 Los cursos existentes conservan su cartografía al abrirse. Los mapas viejos
-pueden editarse con las mismas herramientas. Antes de publicar, valida la Red
-de aprendizaje y la alcanzabilidad de las zonas.
+pueden editarse con las mismas herramientas. Para aplicar o publicar el borrador,
+**Validar** exige conectar sus sectores con Inicio, ubicar los nodos activos y
+preservar la alcanzabilidad de la Red de aprendizaje y del mapa.
 
 ## Bowerbird: apariencia por zona
 

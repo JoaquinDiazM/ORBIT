@@ -506,6 +506,7 @@ export class EditorApp {
       if (editableOnly && !EDITABLE_LOCATION_KINDS.has(location.kind)) continue;
       if (inventoryOnly && !isEditorInventoryLocation(location)) continue;
       const position = scene.positions.get(location.id);
+      if (!position) continue;
       const distance = Math.hypot(world.x - position.x, world.y - position.y);
       if (distance <= radius && distance < nearestDistance) {
         nearest = location;
