@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-052 — Plantilla Libre en Bee
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -335,7 +335,7 @@ cualquier dirección y cantidad.
 
 ### UPD-053 — Recuperar la actualización de ORBIT en Windows
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `bug`
 - Versión objetivo: `1.3.3`
 
@@ -394,7 +394,7 @@ prefiere resolverlo manteniendo la protección.
 
 ### UPD-054 — Preferencias iniciales de sonido y de Red
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -423,7 +423,7 @@ Empezar con ambos sonidos al 50 % y Directo en la Red de aprendizaje de Visual. 
 
 ### UPD-055 — Quitar el aviso sobre el mapa al acercarse a un nodo
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -451,7 +451,7 @@ Retirar el aviso flotante con la tecla E y el nombre del lugar que aparece al re
 
 ### UPD-056 — Quitar la leyenda fija de teclas de Windows
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -479,7 +479,7 @@ Retirar la leyenda de teclas de la esquina inferior derecha de Windows.
 
 ### UPD-057 — Panel superior retráctil con marco y fondo
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -507,7 +507,7 @@ Plegar el panel superior en Windows y Android, recuperar su marco y fondo y reti
 
 ### UPD-058 — Renombrar Biblioteca a Formulario
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -535,7 +535,7 @@ Usar un icono de cuaderno para Biblioteca, llamarla Formulario y renombrar su su
 
 ### UPD-059 — Gadgets como entrada principal con brújula
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -563,7 +563,7 @@ Sacar Gadgets de Formulario y situarlo al nivel de Contenido y Ajustes con un ic
 
 ### UPD-060 — Integrar el Glosario en las referencias del Formulario
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -591,7 +591,7 @@ Eliminar el submenú Glosario y distribuir sus entradas en los otros submenús, 
 
 ### UPD-061 — Retirar la nota demostrativa de Ayuda
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -619,7 +619,7 @@ Quitar de Ajustes → Ayuda el texto sobre contenido demostrativo y preparación
 
 ### UPD-062 — Volver a Inicio en Android con un botón compacto
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 

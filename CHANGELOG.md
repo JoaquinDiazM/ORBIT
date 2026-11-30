@@ -2,6 +2,34 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.3] - 2026-11-29
+
+### Añadido
+
+- Bee incluye la plantilla Libre. Empieza en Campamento Base y permite añadir
+  zonas en hexágonos libres adyacentes. En todas las plantillas se pueden eliminar
+  zonas vacías cuando la Base y la conexión del mapa quedan resguardadas.
+
+### Cambiado
+
+- Las cuentas nuevas usan 50 % para Ambiente y Efectos, el filtro Directo para
+  la Red de aprendizaje y la navegación Global. Se respetan las preferencias guardadas.
+- El panel superior recupera su marco y fondo y se puede retraer para ganar espacio.
+  El mapa prescinde del aviso de proximidad y Windows de la leyenda fija de teclas.
+- Formulario reúne Fórmulas, Símbolos y Constantes. Las entradas del antiguo Glosario
+  pasan a Fórmulas y Símbolos, y Gadgets tiene su propia entrada con una brújula.
+- Ayuda deja de mostrar la nota sobre contenido demostrativo. En Android, un botón
+  compacto `>>` en la esquina superior derecha devuelve al lanzador.
+
+### Corregido
+
+- El instalador de Windows espera si el ejecutable instalado sigue bloqueado y
+  permite reintentar. La actualización puede continuar cuando se libera el archivo.
+
+### Verificación
+
+- Cohorte cerrada `UPD-052` a `UPD-062`, aprobada por JoaquinDiazM.
+
 ## [1.3.2] - 2026-11-29
 
 ### Añadido
