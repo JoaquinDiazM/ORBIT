@@ -171,7 +171,7 @@ Referencia de herramientas: [DEBUGGING.md](DEBUGGING.md).
       hasta una recuperación explícita, sin autoguardado destructivo.
 - [ ] Migraciones editoriales `v1`–`v5` llegan a `v6` preservando mapa, red, inventario y cuerpos.
       Los artefactos históricos se autentican antes de migrarse y conservan su revisión original.
-- [ ] Spider → Modificar → Editar contenido permite escribir, compilar y recorrer el preview.
+- [ ] Squid → Modificar → Editar contenido permite escribir, compilar y recorrer el preview.
       Renombrar conserva cuerpo; deshacer/rehacer, recarga y round-trip JSON conservan fuente válida.
 - [ ] Una fuente incompleta informa línea/columna, conserva el borrador y distingue la última
       fuente válida. Exportar/importar recupera el texto; validar/aplicar no incorpora el inválido.

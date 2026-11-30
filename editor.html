@@ -127,6 +127,14 @@
           aria-pressed="true"
         >Spider</button>
         <button
+          id="editor-open-squid"
+          class="dock-button editor-tool-button"
+          data-editor-icon="squid" title="Squid"
+          type="button"
+          aria-controls="editor-inspector"
+          aria-pressed="false"
+        >Squid</button>
+        <button
           id="editor-open-bee"
           class="dock-button editor-tool-button"
           data-editor-icon="bee" title="Bee"
@@ -159,15 +167,11 @@
         </header>
         <div class="panel-body editor-panel-body">
           <section id="editor-spider-panel" aria-labelledby="editor-spider-heading">
-            <h3 id="editor-spider-heading">Autoría de nodos</h3>
-            <p class="editor-intro">Spider separa cada operación para que mover, conectar, modificar, crear e inventariar sean acciones deliberadas.</p>
+            <h3 id="editor-spider-heading">Ubicación y conexiones</h3>
 
             <nav class="editor-subnav" aria-label="Operaciones de Spider">
               <button id="editor-spider-tab-move" type="button" data-spider-view="move" aria-controls="editor-spider-move-view" aria-pressed="true">Mover</button>
               <button id="editor-spider-tab-connect" type="button" data-spider-view="connect" aria-controls="editor-spider-connect-view" aria-pressed="false">Conectar</button>
-              <button id="editor-spider-tab-modify" type="button" data-spider-view="modify" aria-controls="editor-spider-modify-view" aria-pressed="false">Modificar</button>
-              <button id="editor-spider-tab-create" type="button" data-spider-view="create" aria-controls="editor-spider-create-view" aria-pressed="false">Crear</button>
-              <button id="editor-spider-tab-inventory" type="button" data-spider-view="inventory" aria-controls="editor-spider-inventory-view" aria-pressed="false">Inventario</button>
             </nav>
 
             <section id="editor-spider-move-view" class="editor-spider-view" data-editor-spider-view="move" aria-labelledby="editor-spider-tab-move">
@@ -210,6 +214,16 @@
               <h3>Red seleccionada</h3>
               <ul id="editor-connection-list" class="editor-connection-list" tabindex="-1"></ul>
             </section>
+
+          </section>
+
+          <section id="editor-squid-panel" aria-labelledby="editor-squid-heading" hidden>
+            <h3 id="editor-squid-heading">Autoría de nodos</h3>
+            <nav class="editor-subnav" aria-label="Operaciones de Squid">
+              <button id="editor-spider-tab-create" type="button" data-spider-view="create" aria-controls="editor-spider-create-view" aria-pressed="false">Crear</button>
+              <button id="editor-spider-tab-modify" type="button" data-spider-view="modify" aria-controls="editor-spider-modify-view" aria-pressed="false">Modificar</button>
+              <button id="editor-spider-tab-inventory" type="button" data-spider-view="inventory" aria-controls="editor-spider-inventory-view" aria-pressed="false">Inventario</button>
+            </nav>
 
             <section id="editor-spider-modify-view" class="editor-spider-view" data-editor-spider-view="modify" aria-labelledby="editor-spider-tab-modify" hidden>
               <p class="editor-intro">Los nombres cambian sin alterar el identificador estable ni el contenido del nodo.</p>
@@ -289,9 +303,9 @@
               <p class="editor-intro">Guardar retira el nodo del mapamundi y elimina sus conexiones incidentes. Borrar definitivamente solo se ofrece desde aquí.</p>
               <div class="editor-inventory-filters">
                 <label>Buscar<input id="editor-inventory-search" type="search" placeholder="ID o título" /></label>
-                <label>Tipo<select id="editor-inventory-kind"><option value="all">Todos</option><option value="lesson">Lecciones</option><option value="mission">Misiones</option><option value="npc">Personajes</option></select></label>
+                <label>Tipo<select id="editor-inventory-kind"><option value="all">Todos</option><option value="lesson">Lecciones</option><option value="mission">Misiones</option><option value="npc">Personajes</option><option value="transport">Transportes</option><option value="gadget">Gadgets</option><option value="debug">Debugger</option></select></label>
               </div>
-              <h3>Nodos activos editables</h3>
+              <h3>Nodos activos</h3>
               <div id="editor-active-location-list" class="editor-inventory-list"></div>
               <h3>Nodos guardados</h3>
               <div id="editor-inventory-location-list" class="editor-inventory-list"></div>
@@ -328,34 +342,10 @@
 
           <section id="editor-bee-panel" aria-labelledby="editor-bee-heading" hidden>
             <h3 id="editor-bee-heading">Organizar el panal</h3>
-            <section id="editor-world-templates" class="editor-bee-metadata" aria-labelledby="editor-world-templates-heading" hidden>
-              <h3 id="editor-world-templates-heading">Plantillas de zonas</h3>
-              <div class="editor-bee-actions">
-                <a class="dock-button" href="./editor.html">Doble anillo</a>
-                <a class="dock-button" href="./editor.html?template=single-ring">Anillo simple</a>
-                <a class="dock-button" href="./editor.html?template=free">Libre</a>
-              </div>
-              <p class="editor-intro">Anillo simple y Libre abren borradores de cursos nuevos. Usa Exportar para crearlos desde Administración.</p>
-            </section>
-            <p id="editor-ring-area-help" class="editor-intro">Haz clic para seleccionar una zona. Arrástrala más allá del umbral visible para intercambiarla con otra del mismo nivel. La Base está fija y los niveles nunca se mezclan.</p>
-
-            <section class="editor-ring-group" aria-labelledby="editor-base-heading">
-              <h3 id="editor-base-heading">Base</h3>
-              <div id="editor-base-list" class="editor-area-list"></div>
-            </section>
-            <section class="editor-ring-group" aria-labelledby="editor-ring-one-heading">
-              <h3 id="editor-ring-one-heading">Nivel 1</h3>
-              <div id="editor-ring-one-list" class="editor-area-list"></div>
-            </section>
-            <section class="editor-ring-group" aria-labelledby="editor-ring-two-heading">
-              <h3 id="editor-ring-two-heading">Nivel 2</h3>
-              <div id="editor-ring-two-list" class="editor-area-list"></div>
-            </section>
-            <div id="editor-ring-swap-actions" class="editor-bee-actions">
-              <button id="editor-area-previous" type="button">Intercambiar anterior</button>
-              <button id="editor-area-next" type="button">Intercambiar siguiente</button>
-            </div>
-            <p id="editor-selected-area-summary" class="callout">Selecciona una zona de los niveles 1 o 2.</p>
+            <a id="editor-new-course" class="dock-button" href="./editor.html?new=1" hidden>Nuevo curso</a>
+            <p class="editor-intro">Arrastra una zona a un hexágono libre o escribe sus coordenadas. El mapa debe seguir conectado.</p>
+            <div id="editor-area-list" class="editor-area-list" aria-label="Zonas del curso"></div>
+            <p id="editor-selected-area-summary" class="callout">Selecciona una zona.</p>
             <section id="editor-free-area-controls" class="editor-bee-metadata" aria-labelledby="editor-free-area-heading" hidden>
               <h3 id="editor-free-area-heading">Agregar zona contigua</h3>
               <p class="editor-intro">Selecciona una zona y elige uno de sus lados libres.</p>
@@ -373,6 +363,15 @@
                 <button id="editor-apply-area-name" type="button">Guardar nombres</button>
                 <button id="editor-remove-area" type="button">Eliminar zona</button>
               </div>
+              <h3>Posición y punto de inicio</h3>
+              <div class="editor-form-stack">
+                <div class="editor-inline-coordinates">
+                  <label>Coordenada q<input id="editor-area-q" type="number" step="1" /></label>
+                  <label>Coordenada r<input id="editor-area-r" type="number" step="1" /></label>
+                </div>
+                <button id="editor-move-area" type="button">Mover a estas coordenadas</button>
+                <button id="editor-set-initial-area" type="button">Usar como punto de inicio</button>
+              </div>
               <dialog id="editor-remove-area-dialog" class="editor-destructive-confirmation"
                 aria-labelledby="editor-remove-area-title" aria-describedby="editor-remove-area-detail">
                 <h3 id="editor-remove-area-title">Eliminar zona</h3>
@@ -383,32 +382,11 @@
                 </div>
               </dialog>
             </section>
-            <section id="editor-ring-label-controls" class="editor-bee-metadata" aria-labelledby="editor-tier-label-heading">
-              <h3 id="editor-tier-label-heading">Rótulo del nivel</h3>
-              <p class="editor-intro">También puedes seleccionar y arrastrar el rótulo directamente en el mapa.</p>
-              <div class="editor-form-stack">
-                <label>Nivel<select id="editor-tier-label-select"><option value="1">Nivel 1</option><option value="2">Nivel 2</option></select></label>
-                <label>Texto<input id="editor-tier-label-text" type="text" maxlength="72" /></label>
-                <div class="editor-inline-coordinates">
-                  <label>Desplazamiento x<input id="editor-tier-label-x" type="number" min="-640" max="640" step="1" /></label>
-                  <label>Desplazamiento y<input id="editor-tier-label-y" type="number" min="-640" max="640" step="1" /></label>
-                </div>
-                <button id="editor-apply-tier-label" type="button">Aplicar rótulo</button>
-                <button id="editor-reset-tier-label" type="button">Restaurar rótulo</button>
-              </div>
-              <div class="editor-nudge-grid" aria-label="Ajuste fino del rótulo seleccionado">
-                <span></span><button type="button" data-tier-label-nudge-x="0" data-tier-label-nudge-y="-1" aria-label="Mover rótulo arriba">↑</button><span></span>
-                <button type="button" data-tier-label-nudge-x="-1" data-tier-label-nudge-y="0" aria-label="Mover rótulo a la izquierda">←</button>
-                <button type="button" data-tier-label-nudge-x="0" data-tier-label-nudge-y="1" aria-label="Mover rótulo abajo">↓</button>
-                <button type="button" data-tier-label-nudge-x="1" data-tier-label-nudge-y="0" aria-label="Mover rótulo a la derecha">→</button>
-              </div>
-            </section>
           </section>
 
           <section id="editor-bowerbird-panel" aria-labelledby="editor-bowerbird-heading" hidden>
             <h3 id="editor-bowerbird-heading">Personalizar zonas</h3>
             <p class="editor-intro">Elige presets compatibles para cambiar la paleta, el motivo y el contorno sin alterar el contenido ni la geometría.</p>
-            <p id="editor-bowerbird-disclaimer" class="callout">Puedes decorar cualquier zona. En ORBIT, la apariencia de una zona bloqueada se mostrará cuando la desbloquees; decorar no abre zonas ni concede progreso.</p>
 
             <label class="field-label" for="editor-bowerbird-area">Zona seleccionada</label>
             <select id="editor-bowerbird-area"></select>
@@ -435,8 +413,9 @@
             <h3>Base editorial de ORBIT</h3>
             <p>El borrador se guarda únicamente en este navegador y permanece separado del progreso de aprendizaje guardado por ORBIT.</p>
             <dl class="editor-summary-list">
-              <div><dt>Spider</dt><dd>Mueve, conecta, renombra, crea e inventaría nodos de la Red de aprendizaje.</dd></div>
-              <div><dt>Bee</dt><dd>Selecciona y renombra Zonas, intercambia posiciones dentro de cada nivel y edita sus rótulos.</dd></div>
+              <div><dt>Spider</dt><dd>Mueve nodos y conecta la Red de aprendizaje.</dd></div>
+              <div><dt>Squid</dt><dd>Crea, modifica e inventaría nodos.</dd></div>
+              <div><dt>Bee</dt><dd>Crea, mueve, renombra y elimina zonas conectadas.</dd></div>
               <div><dt>Bowerbird</dt><dd>Configura presets visuales por zona sin modificar geometría ni progreso.</dd></div>
               <div><dt>Publicación</dt><dd>Valida y aplica el borrador con el helper durante mantenimiento, o exporta su JSON para revisión.</dd></div>
             </dl>
@@ -499,7 +478,7 @@
                   <div><dt>Nodos movidos</dt><dd id="editor-diff-locations">0</dd></div>
                   <div><dt>Apariencias</dt><dd id="editor-diff-appearances">0</dd></div>
                   <div><dt>Zonas renombradas</dt><dd id="editor-diff-renamed-areas">0</dd></div>
-                  <div><dt>Rótulos de nivel</dt><dd id="editor-diff-tier-labels">0</dd></div>
+                  <div><dt>Punto de inicio</dt><dd id="editor-diff-initial-area">Sin cambios</dd></div>
                   <div><dt>Nodos creados</dt><dd id="editor-diff-created-locations">0</dd></div>
                   <div><dt>Nodos renombrados</dt><dd id="editor-diff-renamed-locations">0</dd></div>
                   <div><dt>Contenido académico modificado</dt><dd id="editor-diff-content-locations">0</dd></div>
@@ -571,9 +550,8 @@
             <h3>Controles</h3>
             <dl class="controls-list">
               <div><dt>Arrastrar nodo</dt><dd>Moverlo dentro de una zona o trasladarlo a otra.</dd></div>
-              <div><dt>Clic en zona</dt><dd>Seleccionarla sin intercambiarla.</dd></div>
+              <div><dt>Clic en zona</dt><dd>Seleccionarla. Arrastra a una celda libre para moverla.</dd></div>
               <div><dt>Arrastrar zona</dt><dd>Intercambiarla con otra del mismo nivel después del umbral de movimiento.</dd></div>
-              <div><dt>Arrastrar rótulo</dt><dd>Reposicionar el nombre visual del nivel.</dd></div>
               <div><dt>Seleccionar zona</dt><dd>En Bowerbird, elegirla en el mapa o en la lista para previsualizar su apariencia.</dd></div>
               <div><dt>Arrastrar fondo</dt><dd>Desplazar la cámara.</dd></div>
               <div><dt>Rueda</dt><dd>Ajustar el zoom.</dd></div>
@@ -587,7 +565,7 @@
       </aside>
 
       <section id="editor-controls-hint" class="glass-card compact-card editor-controls-hint" aria-label="Controles principales del editor">
-        <span>Spider: mover, conectar y crear</span>
+        <span>Spider: mover y conectar · Squid: autoría</span>
         <span>Bee: clic selecciona; arrastrar intercambia</span>
         <span>Bowerbird: decorar zona</span>
         <span>Fondo: desplazar mapa</span>
@@ -600,7 +578,7 @@
         <div class="loading-card">
           <div class="loading-orbit" aria-hidden="true"></div>
           <p id="loading-eyebrow" class="eyebrow">Inicializando editor</p>
-          <h2 id="loading-title">Preparando Spider, Bee y Bowerbird…</h2>
+          <h2 id="loading-title">Preparando ORBIT Editor…</h2>
           <p id="loading-detail" class="startup-detail" role="alert" hidden></p>
         </div>
       </div>

@@ -66,7 +66,7 @@ La fuente restringida `@orbit 1` es la autoridad del cuerpo académico; AST y co
 se compilan. Identidad, posición, ciclo de vida y conexiones siguen fuera de esa fuente. El
 compilador limita campos, tipos, tamaño y profundidad, rechaza código/HTML ejecutable y solo
 admite figuras registradas. NPC conserva ejercicios no evaluativos. La autoría curricular se
-realiza en Spider, con el procedimiento de [CONTENT_AUTHORING.md](CONTENT_AUTHORING.md) y la
+realiza en Squid, con el procedimiento de [CONTENT_AUTHORING.md](CONTENT_AUTHORING.md) y la
 gramática de [CONTENT_SOURCE_GUIDE.md](CONTENT_SOURCE_GUIDE.md).
 
 El saneamiento admite un borrador académicamente incompleto para repararlo; publicar exige
@@ -118,7 +118,7 @@ Docente autocompleta al interactuar actividades evaluables; Debug dispone de sus
 overrides, nodo, atajos y `window.OrbitDebug`. Estudiante y Docente no exponen esas herramientas.
 
 Editor resuelve el acceso antes de crear el modelo: Docente tiene autoría; Estudiante consulta
-Spider/Bee y modifica únicamente su Bowerbird; Debug queda bloqueado. Editor no ejecuta una
+Spider, Squid y Bee y modifica únicamente su Bowerbird; Debug queda bloqueado. Editor no ejecuta una
 sesión de aprendizaje. Solo su aplicación explícita inspecciona y reinicia el progreso tras
 mostrar el impacto. Estos perfiles son modos locales elegibles, no cuentas ni autorización real.
 

@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { ProgressStorage } from "../src/core/storage.js";
+import { ProgressionModel } from "../src/core/progression.js";
+import { axialToPixel } from "../src/core/hex.js";
 import {
   createEditorDocument, DOUBLE_RING_TEMPLATE, EDITOR_DOCUMENT_SCHEMA_VERSION,
   sanitizeEditorDraft, SINGLE_RING_TEMPLATE,
@@ -11,6 +13,7 @@ import { EditorModel } from "../src/editor/editor-model.js";
 import { FREE_WORLD_TEMPLATE, freeAreaId } from "../src/editor/free-world.js";
 import { createCourseEdition, materializeCourseEdition } from "../src/core/course-edition.js";
 import { LOCATIONS } from "../src/data/locations.js";
+import { WORLD_CONFIG } from "../src/data/world.js";
 
 const EDITOR_KEY = "orbit-editor:v6:electromagnetism-applied";
 
@@ -103,6 +106,78 @@ test("Libre crece desde Base por lados libres y conserva sus zonas al reabrir", 
   assert.deepEqual(JSON.parse(editor.exportDocument()).areas, beforeUndo.areas);
 });
 
+test("Bee sustituye la zona inicial sin perder IDs ni el punto de aparición publicado", async () => {
+  const legacy = createEditorDocument({ worldTemplate: FREE_WORLD_TEMPLATE });
+  const previous = await createCourseEdition(legacy);
+  const storage = new MemoryStorage(legacy);
+  const editor = new EditorModel({ storage, baseDocument: legacy, worldTemplate: FREE_WORLD_TEMPLATE });
+  const newStart = editor.addAdjacentArea("origin", 0).detail.areaId;
+  assert.ok(editor.renameArea(newStart, { title: "Puerto", shortTitle: "Puerto" }).ok);
+  assert.equal(editor.moveLayoutArea("origin", { q: 1, r: 0 }).reason, "duplicate-axial-coordinate");
+  assert.equal(editor.moveLayoutArea("origin", { q: 8, r: 8 }).reason, "disconnected-free-areas");
+  assert.ok(editor.moveLayoutArea("origin", { q: 0, r: 1 }).ok);
+  assert.ok(editor.setInitialArea(newStart).ok);
+  assert.equal(editor.removeArea("origin").reason, "area-has-locations");
+  for (const node of editor.getSnapshot().locations) {
+    assert.ok(editor.moveLocation(node.id, { areaId: newStart, offset: node.offset }).ok, node.id);
+  }
+  assert.ok(editor.removeArea("origin").ok);
+  assert.ok(editor.undo().ok);
+  assert.ok(editor.redo().ok);
+
+  const reopened = new EditorModel({ storage, baseDocument: legacy, worldTemplate: FREE_WORLD_TEMPLATE });
+  const edition = await createCourseEdition(JSON.parse(reopened.exportDocument()), {
+    baseDocument: legacy,
+    previousRevision: previous.revision,
+  });
+  const course = await materializeCourseEdition(edition);
+  assert.deepEqual(course.areas.map(({ id, initial }) => [id, initial]), [[newStart, true]]);
+  assert.equal(course.locations.find(({ id }) => id === "vector-workshop").areaId, newStart);
+  const game = new ProgressionModel({
+    profile: "student", storage: new MemoryStorage(), areas: course.areas, locations: course.locations,
+  });
+  const center = axialToPixel(1, 0, WORLD_CONFIG.hexSize);
+  assert.deepEqual(game.getSnapshot().state.player, {
+    x: center.x + WORLD_CONFIG.spawnOffset.x,
+    y: center.y + WORLD_CONFIG.spawnOffset.y,
+  });
+  assert.equal((await materializeCourseEdition(previous)).edition.revision, previous.revision);
+});
+
+test("Squid conserva la identidad y acción de cada nodo lateral guardado o reinsertado", async () => {
+  const storage = new MemoryStorage();
+  const editor = model(storage);
+  const ids = ["base-camp", ...["gadget", "transport", "debug"].map(
+    (kind) => LOCATIONS.find((entry) => entry.kind === kind).id,
+  )];
+  const base = editor.getLocationRecord("base-camp");
+  assert.equal(base.kind, "npc");
+  assert.equal(base.title, "ORBIT");
+  for (const id of ids) {
+    assert.ok(editor.inventoryLocation(id).ok, id);
+    assert.ok(!editor.getSnapshot().locations.some((entry) => entry.id === id), id);
+  }
+  const without = await materializeCourseEdition(await createCourseEdition(editor.getSnapshot().document));
+  assert.ok(without.locations.every(({ id }) => !ids.includes(id)));
+
+  const reopened = model(storage);
+  for (const id of ids) {
+    assert.ok(reopened.getInventoryLocations().some((entry) => entry.id === id), id);
+    if (id !== "base-camp") assert.equal(reopened.deleteInventoryLocation(id).reason, "protected-location-delete");
+    assert.ok(reopened.restoreLocation(id, { areaId: "origin", offset: { x: 0, y: 0 } }).ok, id);
+    if (id !== "base-camp") {
+      assert.equal(reopened.renameLocation(id, "Otro").reason, "location-not-editable");
+      assert.equal(reopened.updateMapInvitation(id, "Otro").reason, "map-invitation-unavailable");
+    }
+  }
+  const debug = reopened.getSnapshot().locations.find(({ kind }) => kind === "debug");
+  assert.equal(debug.exercise.action, "open-debug");
+  assert.equal(reopened.getSnapshot().learningNetworkLocationIds.some((id) => ids.includes(id)), false);
+  const currentCourse = new EditorModel({ storage: new MemoryStorage(), baseDocument: reopened.getSnapshot().document });
+  assert.ok(currentCourse.importDocument(createEditorDocument()).ok);
+  assert.equal(currentCourse.getLocationRecord("base-camp").kind, "npc");
+});
+
 test("una edición Libre supera 19 zonas y todas son alcanzables al importar", async () => {
   const editor = new EditorModel({ storage: new MemoryStorage(), worldTemplate: FREE_WORLD_TEMPLATE });
   let areaId = "origin";
@@ -167,7 +242,7 @@ test("Bee elimina zonas vacías en las tres plantillas sin perder nodos, Base ni
     if (free) {
       const edition = await createCourseEdition(reopened.exportDocument());
       assert.equal((await materializeCourseEdition(edition)).areas.length, 1);
-      assert.equal(reopened.addAdjacentArea("origin", 0).detail.areaId, id);
+      assert.notEqual(reopened.addAdjacentArea("origin", 0).detail.areaId, id);
     }
   }
 });
@@ -196,10 +271,10 @@ test("inicializa, persiste y entrega snapshots independientes", () => {
   assert.equal(second.locations[0].offset.x, 0);
 });
 
-test("Spider guarda y deshace una frase propia aun en un nodo con nombre protegido", () => {
+test("Squid guarda y deshace una frase propia del personaje ORBIT", () => {
   const storage = new MemoryStorage();
   const editor = model(storage);
-  const id = "field-lens-cache";
+  const id = "base-camp";
   const before = location(editor.getSnapshot(), id);
   assert.equal(editor.updateMapInvitation(id, "  Explora el campo  ").ok, true);
   const after = editor.getSnapshot();
@@ -620,8 +695,6 @@ test("Spider crea, conecta, inventaría y restaura sin recuperar aristas", () =>
 
 test("el inventario elimina de forma irreversible solo desde tombstone y protege IDs académicos", () => {
   const editor = model();
-  assert.equal(editor.inventoryLocation("field-lens-cache").reason, "location-not-editable");
-
   assert.equal(editor.inventoryLocation("vector-workshop").ok, true);
   assert.equal(
     editor.deleteInventoryLocation("vector-workshop").reason,
@@ -1392,5 +1465,5 @@ test("fuente inválida o fallo de persistencia no altera cuerpo, historial ni ev
   assert.equal(editor.getSnapshot().canUndo, false);
   assert.equal(events.length, 0);
   assert.equal(editor.updateLocationContent("missing", "Fuente").reason, "unknown-location");
-  assert.equal(editor.updateLocationContent("base-camp", "Fuente").reason, "location-not-editable");
+  assert.equal(editor.updateLocationContent("debug-terminal", "Fuente").reason, "location-not-editable");
 });

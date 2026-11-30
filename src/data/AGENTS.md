@@ -13,11 +13,11 @@ Lee:
 - `docs/PEDAGOGICAL_PRINCIPLES.md`.
 
 Los archivos de esta carpeta describen contratos y datos internos; no son una vía alternativa
-para escribir contenido académico. Usa la UI de ORBIT Editor → Spider → Modificar → Editar
+para escribir contenido académico. Usa la UI de ORBIT Editor → Squid → Modificar → Editar
 contenido (Crear primero si es un nodo nuevo), con preview real y entorno aislado. Las
 ampliaciones del motor, migraciones y fixtures siguen siendo trabajo de código dentro de su
 alcance autorizado. Si falta capacidad editorial, reproduce la limitación, corrige el motor
-cuando esté autorizado y vuelve a Spider; no la evites escribiendo el contenido directamente.
+cuando esté autorizado y vuelve a Squid; no la evites escribiendo el contenido directamente.
 
 ## IDs y compatibilidad
 

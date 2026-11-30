@@ -31,7 +31,7 @@ function allKnownRewardKeys() {
 }
 
 function createInitialState(profile, worldIndex, { courseId, courseRevision }) {
-  const spawnArea = worldIndex.byId.get(WORLD_CONFIG.spawnAreaId);
+  const spawnArea = worldIndex.initialArea;
   const center = getAreaCenter(spawnArea, WORLD_CONFIG.hexSize);
   const initialTransport = REWARDS.transports.find((transport) => transport.initial)?.id ?? "walk";
 

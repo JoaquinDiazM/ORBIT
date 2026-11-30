@@ -8,7 +8,7 @@ import {
 } from "../core/area-appearance.js";
 import { LOCATIONS } from "../data/locations.js";
 import { AREAS, WORLD_CONFIG } from "../data/world.js";
-import { FREE_WORLD_TEMPLATE, freeAreaId, freeAreaNeighbors } from "./free-world.js";
+import { freeAreaId, freeAreaNeighbors } from "./free-world.js";
 import {
   compileContentSource,
   extractLocationContent,
@@ -19,12 +19,14 @@ import {
   EDITOR_EDITABLE_LOCATION_KINDS,
   EDITOR_LOCATION_SAFE_MARGIN,
   EDITOR_DOCUMENT_SCHEMA_VERSION,
+  convertBaseCharacter,
   createEditorDocument,
   createGenericLocationContent,
   deriveEditorTreeTwoTopology,
   formatEditorCreatedLocationId,
   importEditorDocument,
   isEditorEditableLocation,
+  isEditorInventoryLocation,
   isEditorLearningLocation,
   isEditorProtectedLocationId,
   materializeEditorDraft,
@@ -172,6 +174,9 @@ export class EditorModel {
 
     const imported = importEditorDocument(loaded, this.#validationOptions());
     if (imported.ok) {
+      const previousDocument = imported.document;
+      imported.document = convertBaseCharacter(previousDocument, baseLocations);
+      const convertedCharacter = imported.document !== previousDocument;
       const monotonicWarnings = this.#preserveMonotonicState(imported.document);
       const guarded = sanitizeEditorDraft(imported.document, this.#validationOptions());
       if (!guarded.ok) {
@@ -204,7 +209,7 @@ export class EditorModel {
       const migratedSchema = loaded?.schemaVersion !== EDITOR_DOCUMENT_SCHEMA_VERSION;
       if (
         !this.readOnly
-        && (loadedFromLegacyKey || migratedSchema || monotonicWarnings.length > 0)
+        && (loadedFromLegacyKey || migratedSchema || convertedCharacter || monotonicWarnings.length > 0)
       ) {
         const persistenceIssue = this.#persist(this.document);
         if (persistenceIssue) this.warnings = mergeIssues(this.warnings, [persistenceIssue]);
@@ -232,11 +237,11 @@ export class EditorModel {
   }
 
   #createBaselineDocument() {
-    const document = createEditorDocument({
+    const document = convertBaseCharacter(createEditorDocument({
       ...this.documentOptions,
       ...(this.baseDocument ? { baseDocument: this.baseDocument } : {}),
       updatedAt: this.#timestamp(),
-    });
+    }), this.documentOptions.baseLocations);
     this.#preserveMonotonicState(document);
     return document;
   }
@@ -471,41 +476,74 @@ export class EditorModel {
 
   addAdjacentArea(areaId, direction) {
     const source = this.document.areas.find(({ id }) => id === areaId);
-    const position = this.document.worldTemplate === FREE_WORLD_TEMPLATE && source
+    const position = source
       ? freeAreaNeighbors(source, this.document.areas).find((choice) => choice.direction === direction)
       : null;
     if (!position) {
       return mutationFailure(this, "unavailable-free-area", [
-        localIssue("unavailable-free-area", "Selecciona un lado libre de una zona de la plantilla Libre."),
+        localIssue("unavailable-free-area", "Selecciona un lado libre de una zona."),
       ]);
     }
     const { q, r } = position;
-    const id = freeAreaId(q, r);
+    const prefix = freeAreaId(q, r);
+    const used = new Set([
+      ...this.document.areas.map(({ id }) => id),
+      ...(this.document.removedAreaIds ?? []),
+    ]);
+    let id = prefix;
+    for (let suffix = 1; used.has(id); suffix += 1) id = `${prefix}-${suffix}`;
     const title = `Zona (${q}, ${r})`;
-    const candidate = structuredClone(this.document);
-    if (candidate.removedAreaIds) {
-      candidate.removedAreaIds = candidate.removedAreaIds.filter((removedId) => removedId !== id);
-    }
+    const candidate = this.#freeLayoutCandidate();
     candidate.areas.push({ id, q, r, title, shortTitle: title, appearance: DEFAULT_AREA_APPEARANCE });
     return this.#commit(candidate, "area-added", { areaId: id, q, r });
   }
 
   removeArea(areaId) {
     const area = this.document.areas.find(({ id }) => id === areaId);
-    if (!area || areaId === this.documentOptions.worldConfig.spawnAreaId) {
+    const candidate = this.#freeLayoutCandidate();
+    if (!area || areaId === candidate.initialAreaId) {
       return mutationFailure(this, "area-removal-unavailable", [
-        localIssue("area-removal-unavailable", "Selecciona una zona distinta de Campamento Base."),
+        localIssue("area-removal-unavailable", "Elige otra zona como punto de inicio antes de eliminar la actual."),
       ]);
     }
-    if (this.document.locations.some((entry) => entry.areaId === areaId && entry.lifecycle !== "deleted")) {
+    const occupants = this.document.locations.filter((entry) => entry.areaId === areaId && entry.lifecycle !== "deleted");
+    if (occupants.length > 0) {
       return mutationFailure(this, "area-has-locations", [
-        localIssue("area-has-locations", "Traslada los lugares de esta zona desde Spider antes de eliminarla. Restaura primero los que estén en Inventario."),
+        localIssue("area-has-locations", `Reubica estos nodos antes de eliminar la zona: ${occupants.map(({ title }) => title).join(", ")}. Para reubicar un nodo guardado, reinsértalo desde Squid.`),
       ]);
     }
-    const candidate = structuredClone(this.document);
     candidate.areas = candidate.areas.filter(({ id }) => id !== areaId);
     candidate.removedAreaIds = [...(candidate.removedAreaIds ?? []), areaId];
     return this.#commit(candidate, "area-removed", { areaId });
+  }
+
+  #freeLayoutCandidate() {
+    const candidate = structuredClone(this.document);
+    candidate.initialAreaId ??= this.documentOptions.worldConfig.spawnAreaId;
+    candidate.tierLabels = [];
+    return candidate;
+  }
+
+  setInitialArea(areaId) {
+    if (!this.document.areas.some(({ id }) => id === areaId)) {
+      return mutationFailure(this, "unknown-area", [
+        localIssue("unknown-area", "Selecciona una zona del mapa como punto de inicio."),
+      ]);
+    }
+    const candidate = this.#freeLayoutCandidate();
+    if (candidate.initialAreaId === areaId) return this.#success(false, { areaId });
+    candidate.initialAreaId = areaId;
+    return this.#commit(candidate, "initial-area-changed", { areaId });
+  }
+
+  moveLayoutArea(areaId, { q, r }) {
+    const candidate = this.#freeLayoutCandidate();
+    const area = candidate.areas.find(({ id }) => id === areaId);
+    if (!area) return mutationFailure(this, "unknown-area", [localIssue("unknown-area", "Selecciona una zona del mapa.")]);
+    if (q === area.q && r === area.r) return this.#success(false, { areaId, q, r });
+    area.q = q;
+    area.r = r;
+    return this.#commit(candidate, "area-moved", { areaId, q, r });
   }
 
   moveArea(areaId, positionOrQ, optionalR) {
@@ -775,7 +813,7 @@ export class EditorModel {
       removedConnectionCount: incidentConnections.length,
       grantedConceptIds: [...(content?.grants?.concepts ?? [])],
       grantedRewardIds: [...(content?.grants?.rewards ?? [])],
-      protected: isEditorProtectedLocationId(locationId),
+      protected: isEditorProtectedLocationId(locationId) || !isEditorEditableLocation(record),
     };
   }
 
@@ -812,9 +850,9 @@ export class EditorModel {
 
   updateMapInvitation(locationId, value) {
     const current = this.document.locations.find(({ id }) => id === locationId);
-    if (!current || current.lifecycle !== "active") {
+    if (!isEditorEditableLocation(current) || current.lifecycle !== "active") {
       return mutationFailure(this, "map-invitation-unavailable", [
-        localIssue("map-invitation-unavailable", "Selecciona un nodo activo del mapa."),
+        localIssue("map-invitation-unavailable", "Selecciona una lección, misión o personaje activo."),
       ]);
     }
     const mapInvitation = normalizeMapInvitation(value);
@@ -921,11 +959,11 @@ export class EditorModel {
         [localIssue("unknown-location", `No existe el nodo ${String(locationId)}.`)],
       );
     }
-    if (!isEditorEditableLocation(current)) {
+    if (!isEditorInventoryLocation(current)) {
       return mutationFailure(
         this,
         "location-not-editable",
-        [localIssue("location-not-editable", "Este tipo de lugar no participa en el inventario Spider.")],
+        [localIssue("location-not-editable", "Este tipo de lugar no participa en el inventario de Squid.")],
       );
     }
     if (current.lifecycle === "deleted") {
@@ -1010,11 +1048,11 @@ export class EditorModel {
         [localIssue("unknown-location", `No existe el nodo ${String(locationId)}.`)],
       );
     }
-    if (isEditorProtectedLocationId(locationId)) {
+    if (isEditorProtectedLocationId(locationId) || !isEditorEditableLocation(current)) {
       return mutationFailure(
         this,
         "protected-location-delete",
-        [localIssue("protected-location-delete", `${locationId} es un nodo académico protegido.`)],
+        [localIssue("protected-location-delete", `${locationId} está protegido contra el borrado definitivo.`)],
       );
     }
     if (current.lifecycle !== "inventory") {
@@ -1411,6 +1449,7 @@ export class EditorModel {
         result.warnings,
       );
     }
+    result.document = convertBaseCharacter(result.document, this.documentOptions.baseLocations);
     const currentRecords = new Map([
       ...this.document.locations.map((record) => [record.id, record]),
       ...this.locationTombstones,

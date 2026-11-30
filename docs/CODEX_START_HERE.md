@@ -51,7 +51,7 @@ que se migra en memoria: no lo reescribas para igualar un número de versión.
 
 ## Límites de la intervención
 
-La autoría académica se realiza por **Spider → Modificar → Editar contenido**, con Crear antes
+La autoría académica se realiza por **Squid → Modificar → Editar contenido**, con Crear antes
 si el nodo es nuevo. La [política de autoría](../AGENTS.md#autoría-de-contenido-por-agentes)
 exige UI real, compilación, preview y aislamiento comprobado. Los datos y APIs no sustituyen
 ese recorrido. Una limitación se registra antes de ampliar el motor dentro del alcance autorizado.

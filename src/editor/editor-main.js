@@ -75,7 +75,7 @@ function configureProfileShell(profile, editorAccess) {
     }
     canvas?.setAttribute(
       "aria-label",
-      "Mapa de ORBIT Editor. Spider y Bee permiten consultar nodos, zonas y rótulos sin modificarlos; Bowerbird guarda una apariencia personal.",
+      "Mapa de ORBIT Editor. Consulta nodos y zonas. Bowerbird guarda una apariencia personal.",
     );
   } else if (editorAccess === "blocked") {
     if (draftBadge) {
@@ -98,21 +98,19 @@ const profile = onlineContext?.profile ?? (demo ? demoProfile(requestedProfile)
   : resolveEditorProfile({ requestedProfile }));
 const profileCapabilities = getProfileCapabilities(profile);
 const editorAccess = profileCapabilities.editorAccess;
+// Existing links still open their original draft, including saved single-ring drafts.
 const requestedTemplate = url.searchParams.get("template");
-const newCourseTemplate = !onlineContext && !demo && editorAccess === "full"
-  && [SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE].includes(requestedTemplate) ? requestedTemplate : null;
+const localAuthor = !onlineContext && !demo && editorAccess === "full";
+const newCourseTemplate = localAuthor && url.searchParams.get("new") === "1"
+  ? FREE_WORLD_TEMPLATE
+  : localAuthor && [SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE].includes(requestedTemplate)
+    ? requestedTemplate : null;
 configureProfileShell(profile, editorAccess);
-const templateLinks = document.querySelector("#editor-world-templates");
-if (templateLinks) {
-  templateLinks.hidden = Boolean(onlineContext) || demo || editorAccess !== "full";
-  templateLinks.querySelector(newCourseTemplate
-    ? `a[href$="template=${newCourseTemplate}"]`
-    : 'a:not([href*="template="])')?.setAttribute("aria-current", "page");
-}
+const newCourseLink = document.querySelector("#editor-new-course");
+if (newCourseLink) newCourseLink.hidden = !localAuthor || Boolean(newCourseTemplate);
 if (newCourseTemplate) {
-  const label = newCourseTemplate === FREE_WORLD_TEMPLATE ? "Libre" : "Anillo simple";
-  document.title = `ORBIT Editor · ${label}`;
-  document.querySelector(".orbit-route").textContent = ` · ${label}`;
+  document.title = "ORBIT Editor · Curso nuevo";
+  document.querySelector(".orbit-route").textContent = " · Curso nuevo";
   document.querySelector("#editor-draft-badge").textContent = "curso nuevo";
 }
 if (onlineContext) {

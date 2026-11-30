@@ -2,6 +2,10 @@ import { axialKey, axialNeighbors } from "../core/hex.js";
 
 export const FREE_WORLD_TEMPLATE = "free";
 
+export function isFreeAreaId(id) {
+  return typeof id === "string" && /^free-zone-[pn]\d+-[pn]\d+(?:-[1-9]\d*)?$/.test(id);
+}
+
 export function freeAreaId(q, r) {
   const component = (value) => value < 0 ? `n${-value}` : `p${value}`;
   return `free-zone-${component(q)}-${component(r)}`;

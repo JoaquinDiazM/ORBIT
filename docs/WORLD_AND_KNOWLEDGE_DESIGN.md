@@ -6,10 +6,11 @@ ruta no hereda automáticamente esta cartografía ni demuestra una red transvers
 
 ## Cartografía y movimiento
 
-El mundo Global utiliza hexágonos con punta arriba y coordenadas axiales enteras `(q,r)`, en un
-disco de radio dos: Base, seis zonas de nivel 1 y doce de nivel 2. `origin` permanece en `(0,0)`.
-Bee intercambia posiciones entre zonas del mismo `tier`; no mezcla niveles. Los nombres y los
-rótulos visibles son editables y no cambian esa pertenencia estructural.
+El mundo Global utiliza hexágonos con punta arriba y coordenadas axiales enteras
+(q,r). Bee organiza el mapa libremente y requiere que se conserve un solo conjunto
+de zonas contiguas. La zona inicial determina dónde aparece el jugador y qué zona
+empieza abierta. El mapa histórico de Electromagnetismo conserva su cartografía
+hasta que un autor la edite.
 
 Cada lugar ocupa `areaId + offset` respecto del centro de su zona. El personaje se mueve
 continuamente por cualquier punto válido de una zona abierta: no sigue una cuadrícula, los
@@ -23,7 +24,7 @@ en esta ruta es `vector-workshop`. Cada conexión `A → B` significa que A debe
 de que B resulte elegible. Todos los predecesores deben estar completados; esa comprobación
 no exige que la propia zona de B ya esté abierta.
 
-Base se abre por su política inicial. Una zona cerrada se abre cuando contiene un nodo académico
+La zona inicial empieza abierta. Una zona cerrada se abre cuando contiene un nodo académico
 elegible y comparte frontera canónica con una zona abierta. La derivación se repite hasta un
 punto fijo; no se guardan listas paralelas de disponibilidad. Los overrides de Debug son una
 excepción de diagnóstico, no otra vía académica.
@@ -40,7 +41,7 @@ validación simula el recorrido completo para detectar bloqueos o lugares inalca
 
 Los conceptos y recompensas son resultados o inventario; no crean aristas ni abren territorio
 por otra vía. `npc`, `gadget` y `transport` quedan disponibles al abrir su zona, fuera de la red,
-y exigen interacción propia. Base y Debug también están fuera del grafo. Si una actividad debe
+y exigen interacción propia. El personaje ORBIT y Debug también están fuera del grafo. Si una actividad debe
 ser prerrequisito académico, se modela como lección o misión.
 
 La edición publicada `69b47331…` contiene 19 zonas, 20 conceptos, 30 lugares activos, 22 nodos
@@ -52,7 +53,7 @@ para Estudiante/Docente. Las diferencias entre perfiles no cambian la red ni sus
 
 Global usa la cartografía editorial. Directa proyecta la zona actual en el centro y hasta seis
 vecinas: primero las relacionadas por conexiones académicas entrantes o salientes, después
-Base si cabe y finalmente otras con orden pseudoaleatorio estable por revisión y zona central.
+la zona inicial si cabe y finalmente otras con orden pseudoaleatorio estable por revisión y zona central.
 Las relaciones dentro de una zona y los lugares laterales no aumentan ese grado.
 
 La apertura se calcula siempre con la adyacencia canónica y la misma red. Directa cambia la
@@ -97,8 +98,8 @@ Los IDs publicados pertenecen al contrato de guardado y no siguen los cambios de
 
 Inventariar un lugar lo retira del runtime y elimina sus conexiones incidentes; reinsertarlo no
 las reconstruye. Borrar reserva el ID. Solo los tipos admitidos `lesson`, `mission` y `npc`
-pueden crearse en Spider; la UI actual no crea zonas, conceptos, referencias, gadgets o
-transportes. La estación `smith-chart-station` ilustra un lugar lateral: concede su herramienta
+pueden crearse en Squid. Bee crea zonas. Los conceptos, las referencias, los gadgets y los
+transportes se definen en sus catálogos. La estación `smith-chart-station` ilustra un lugar lateral: concede su herramienta
 al interactuar y nunca bloquea el tronco académico.
 
 Una ampliación autorizada debe conservar IDs, conectividad territorial, raíz única,

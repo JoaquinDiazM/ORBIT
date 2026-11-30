@@ -29,6 +29,7 @@ momento en que se tomó, no necesariamente la versión actual.
 - [0012 — Navegación Global y Directa](0012-direct-world-navigation.md)
 - [0013 — Servidor docente y cliente instalable con estudio sin conexión](0013-self-hosted-courses-and-offline-client.md)
 - [0014 — Cliente de Windows con Tauri 2](0014-tauri-windows-client.md)
+- [0016 — Cartografía libre y ciclo de vida de los nodos laterales](0016-free-cartography-and-squid.md)
 
 ## Crear un ADR
 

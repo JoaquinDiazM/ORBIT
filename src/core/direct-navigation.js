@@ -100,11 +100,12 @@ export function createDirectLayout({
   }
 
   const neighbors = [...index.relatedAreaIds.get(centerAreaId)].sort(compareIds);
+  const initialAreaId = index.worldIndex.initialArea?.id;
   if (neighbors.length < MAX_DIRECT_NEIGHBORS
-    && centerAreaId !== "origin"
-    && index.areasById.has("origin")
-    && !neighbors.includes("origin")) {
-    neighbors.push("origin");
+    && initialAreaId
+    && centerAreaId !== initialAreaId
+    && !neighbors.includes(initialAreaId)) {
+    neighbors.push(initialAreaId);
   }
   const selected = new Set([centerAreaId, ...neighbors]);
   const filler = index.areas

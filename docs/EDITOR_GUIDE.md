@@ -55,7 +55,7 @@ habilitar la confirmación y la aplicación.
 - **Docente:** `editor.html` o `editor.html?profile=teacher`; dispone de General, Spider, Bee,
   Bowerbird, historial, importación, restauración, exportación y aplicación local asistida.
 - **Estudiante:** `editor.html?profile=student`; puede abrir Spider y Bee para consultar nodos,
-  conexiones, zonas y rótulos, además de desplazar, ampliar y encuadrar el mapa. Bowerbird guarda
+  conexiones y zonas, además de desplazar, ampliar y encuadrar el mapa. Bowerbird guarda
   sus preferencias personales. Las mutaciones Spider/Bee, historial, importación, restauración y
   exportación del borrador Docente quedan bloqueados. No hay un banner permanente: cada intento
   restringido muestra una alerta temporal, breve y específica.
@@ -104,20 +104,19 @@ La interfaz conserva el menú general de ORBIT y añade un menú editorial. Ambo
 
 El menú editorial contiene tres herramientas:
 
-- **Spider**, para mover, conectar, modificar, crear e inventariar nodos.
-- **Bee**, para organizar y renombrar zonas y configurar los rótulos de sus niveles sin
+- **Spider**, para mover nodos y editar conexiones.
+- **Squid**, para crear, modificar e inventariar nodos.
+- **Bee**, para crear, organizar, renombrar y eliminar zonas sin
   mezclarlos.
 - **Bowerbird**, para elegir paleta, motivo y contorno dentro de un catálogo versionado.
 
 Minimizar un menú no descarta la selección, el borrador ni el historial. En una ventana estrecha, conviene cerrar el panel que no se esté usando para conservar espacio sobre el mapa.
 
-## Spider: nodos, conexiones y ciclo de vida
+## Spider: ubicación y Red de aprendizaje
 
-Spider presenta todos los lugares del curso con independencia de su estado de desbloqueo en
-ORBIT. Docente dispone de sus cinco submenús —**Mover**, **Conectar**, **Modificar**, **Crear** e
-**Inventario**— y conserva selección y estado al alternarlos. Estudiante puede abrir Spider y Bee
-para consultar la cartografía, la Red y los metadatos, pero todos los controles que mutarían el
-borrador compartido permanecen deshabilitados.
+**Mover** y **Conectar** presentan los nodos del curso y la Red de aprendizaje.
+Estudiante puede consultar los mapas y los nodos desde Spider, Squid y Bee.
+Docente puede editar el borrador dentro de sus permisos.
 
 ### Mover un nodo
 
@@ -175,7 +174,9 @@ alcanzabilidad integral.
 Esta política conserva una única fuente de verdad: el documento `v6` declara explícitamente la
 pertenencia y conexiones académicas; conceptos y recompensas continúan como resultados.
 
-### Modificar y crear
+## Squid: autoría e Inventario
+
+### Crear y modificar
 
 **Modificar** muestra el ID estable como solo lectura y permite cambiar `title` y `shortTitle`
 de `lesson`, `mission` y `npc`. **Editar contenido** abre la fuente académica con diagnósticos,
@@ -186,7 +187,7 @@ borrador recuperable y la matemática delimitada. Renombrar conserva el cuerpo.
 activo. Se muestra en ORBIT al acercar el mapa. Puedes dejarla vacía para retirarla.
 En un servidor docente, la cuenta administradora abre **ORBIT Editor → Cursos** y
 usa **Cargar frases del mapamundi**. La publicación se realiza durante el mantenimiento
-del curso. Los docentes asignados usan Spider y el flujo normal de publicación.
+del curso. Los docentes asignados usan Squid y el flujo normal de publicación.
 
 Los agentes realizan la autoría y el preview en esa UI real; datos/JSON externos, modelos/API
 y pruebas headless no sustituyen el recorrido. El
@@ -213,70 +214,36 @@ académico activo debe conectarse antes de que la validación lo acepte. **Impor
 - **Borrar definitivamente** solo aparece para un lugar ya inventariado, muestra su impacto y
   exige confirmación. Reserva su ID para impedir que otra entidad lo reutilice.
 
-Al reinsertar, el nodo conserva ID, tipo, nombres y contenido. Debes escoger una zona o hacer
-clic en un hexágono; una lección o misión vuelve a la Red sin aristas y debe reconectarse.
-`vector-workshop` y `coulomb-observatory` pueden inventariarse, pero nunca borrarse. Los tipos
-`base`, `debug`, `gadget` y `transport` no pueden modificarse, crearse, inventariarse ni borrarse.
+Al reinsertar, el nodo conserva ID, tipo, nombres y contenido. Escoge una zona o
+haz clic en un hexágono. Una lección o misión vuelve a la Red sin aristas y debe
+reconectarse en Spider. Transporte, gadget y Debugger se pueden guardar y
+reinsertar. Sus datos y acciones permanecen protegidos. El personaje **ORBIT**
+conserva el ID del nodo Base de versiones anteriores.
 
-## Bee: organización de zonas
+## Bee: organización libre de zonas
 
-Bee organiza hexágonos con acceso Docente. En Estudiante se pueden seleccionar y consultar
-zonas y rótulos. En **Plantillas de zonas**, la entrada local Docente ofrece **Doble anillo**,
-**Anillo simple** y **Libre**.
+1. Abre **Bee** y selecciona una zona en el mapa o en la lista. Con **Agregar
+   zona contigua**, elige uno de sus lados libres. En el Editor local Docente,
+   **Nuevo curso** abre un borrador con un hexágono para exportar a Administración.
+2. Arrastra una zona a una celda libre o cambia sus coordenadas **q** y **r**.
+   Se conservan su ID y la posición relativa de los nodos. **Guardar nombres**
+   cambia el título y la etiqueta breve.
+3. **Usar como punto de inicio** asigna la aparición y apertura inicial a la
+   zona seleccionada. Tras cambiar el inicio, Campamento Base se puede eliminar
+   como cualquier otra zona. Antes, reubica sus nodos en Spider y reinsértalos
+   desde Squid si están en Inventario.
+4. **Eliminar zona** pide confirmación. Bee rechaza destinos ocupados o cambios
+   que separen el mapa. Todos los cambios se pueden deshacer y rehacer.
 
-En las tres plantillas, selecciona una zona y confirma **Eliminar zona**. Campamento Base
-permanece fijo. Traslada primero los nodos existentes con Spider. Para trasladar uno en
-Inventario, restáuralo primero. Bee comprueba que las zonas restantes sigan conectadas a Base.
-La eliminación queda en el historial y se puede deshacer.
-
-### Libre
-
-1. Selecciona **Bee → Plantillas de zonas → Libre** para abrir el borrador con Campamento Base.
-2. Selecciona Base u otra zona desde el mapa o la lista. En **Agregar zona contigua**, elige un
-   **Lado libre** y pulsa **Agregar zona**. Puedes continuar desde la zona nueva o elegir otra
-   rama. Los seis lados se ofrecen según su ocupación. El mapa Libre muestra coordenadas
-   y nombres de zonas.
-3. Usa **Guardar nombres** para titular la zona. El ID identifica su celda y se conserva al
-   guardar, exportar e importar. El borrador de Libre se guarda por separado.
-4. En Spider, añade y conecta los nodos de las nuevas zonas. Antes de publicar, cada zona añadida
-   requiere un nodo académico alcanzable. Usa **Exportar** en General y lleva el documento a
-   Administración para crear un curso nuevo.
-
-### Anillos
-
-Los mapas de anillo ocupan las celdas de sus niveles y permiten intercambiar zonas de un mismo
-nivel. El anillo simple tiene Base y seis zonas. El doble anillo añade doce zonas exteriores.
-
-Con ratón o puntero:
-
-1. Activa **Bee**.
-2. Haz clic para seleccionarla o arrástrala sobre otra zona del mismo nivel.
-3. Superado el umbral de arrastre, suéltala para intercambiar sus coordenadas axiales `(q,r)`.
-
-Con teclado, selecciona una zona en la lista del nivel y activa **Intercambiar anterior** o
-**Intercambiar siguiente** mediante `Enter` o `Espacio`. El inspector permite editar por separado
-el nombre completo y la etiqueta breve sin alterar el ID.
-
-Se aplican tres límites:
-
-- Campamento Base (`origin`) permanece fijo en el anillo 0.
-- Las seis zonas del nivel 1 solo pueden intercambiarse entre sí.
-- Las doce zonas del nivel 2 solo pueden intercambiarse entre sí.
-
-Un intento entre anillos se rechaza sin realizar cambios y se comunica mediante texto. El
-intercambio conserva `tier`, `order`, IDs y contenido; como cada lugar mantiene su `areaId`,
-los nodos de una zona viajan con su hexágono y conservan sus offsets locales.
-
-Cada nivel tiene además un rótulo cartográfico con texto y offset `{x,y}` configurables. Puedes
-seleccionarlo y arrastrarlo en el Canvas o usar el selector, campos numéricos y ajustes por
-teclado. Restaurar recupera el texto inicial y offset cero. Los rótulos pertenecen al Editor y
-no añaden por sí solos una superposición a ORBIT Estudiante.
+Los cursos existentes conservan su cartografía al abrirse. Los mapas viejos
+pueden editarse con las mismas herramientas. Antes de publicar, valida la Red
+de aprendizaje y la alcanzabilidad de las zonas.
 
 ## Bowerbird: apariencia por zona
 
 Bowerbird permite elegir una paleta, un motivo y un contorno para cualquiera de las 19 zonas.
 Los controles usan IDs del catálogo visual `v1`; un preset desconocido se rechaza antes de
-guardarse. La herramienta nunca cambia coordenadas, anillos, lugares, requisitos, concesiones ni
+guardarse. La herramienta nunca cambia coordenadas, lugares, requisitos, concesiones ni
 progreso.
 
 El alcance depende del perfil:
@@ -302,7 +269,7 @@ Los botones **Deshacer** y **Rehacer** recorren el historial del borrador. Tambi
 - `Ctrl` + `Y`: rehacer en plataformas que usan esa convención.
 
 Mover, renombrar, crear, inventariar o reinsertar un nodo; añadirlo o retirarlo de la red;
-crear o quitar una conexión; cambiar una zona o rótulo; e intercambiar zonas o apariencias
+crear o quitar una conexión; modificar una zona o el punto de inicio; y ajustar apariencias
 Docente cuentan como operaciones completas. El autoguardado registra el resultado de
 deshacer o rehacer. Importar otro archivo o restablecer la cartografía inicia un nuevo historial
 para evitar combinar estados de procedencias distintas. Las preferencias Bowerbird Estudiante no
@@ -318,7 +285,7 @@ Los atajos del historial editorial no interceptan la edición de campos de texto
 
 **Exportar JSON** descarga una instantánea versionada del documento Docente. El archivo identifica
 su tipo (`orbit-editor-project`), esquema `v6`, catálogo visual, curso y versión de datos base;
-contiene nombres, coordenadas y apariencias de zonas, rótulos de nivel, definiciones y ciclo de
+contiene nombres, coordenadas y apariencias de zonas, el punto de inicio, definiciones y ciclo de
 vida de nodos, tombstones, `areaId + offset` y
 `learningNetwork.nodeIds + connections`. No contiene respuestas de usuarios, progreso ni preferencias
 Bowerbird Estudiante.
@@ -339,7 +306,7 @@ borrador aceptado quepa también en la solicitud local de **Aplicar**; si se alc
 lo marca como error antes de iniciar cualquier escritura.
 
 **Importar JSON** permite continuar un borrador o revisar el trabajo de otra persona. El Editor
-valida estructuralmente esquema, catálogo, IDs, coordenadas, anillos, offsets, apariencias y
+valida estructuralmente esquema, catálogo, IDs, coordenadas, conectividad, offsets, apariencias y
 conexiones antes de reemplazar el estado local. Puede aceptar una red académicamente incompleta
 para continuar reparándola; **Validar** y **Aplicar** permanecen bloqueados hasta recuperar la
 raíz única y la alcanzabilidad integral. Exporta el documento actual antes de importar: una
@@ -415,7 +382,7 @@ En **Resumen**, el flujo seguro es:
 1. **Validar** el documento completo. La validación materializa las zonas y lugares activos,
    comprueba niveles, offsets, IDs, raíz única, conexiones, ciclos,
    adyacencia y alcanzabilidad total, y liga el plan al digest del borrador actual.
-2. Revisar el **diff** de zonas y rótulos, nodos creados/renombrados/inventariados/restaurados/
+2. Revisar el **diff** de zonas y punto de inicio, nodos creados/renombrados/inventariados/restaurados/
    eliminados, posiciones, conexiones y apariencias, junto con la tabla de impacto
    de Estudiante, Docente y Debug. Cada fila informa si el guardado es legible y cuántos lugares
    completados y conceptos adquiridos se eliminarán.
@@ -464,7 +431,7 @@ El Editor permite autoría académica, cartográfica y visual local. Todavía no
 
 - crear nuevas figuras interactivas o medios remotos desde la fuente académica;
 - crear o eliminar zonas, conceptos o recompensas;
-- trasladar zonas entre los anillos 1 y 2;
+- mover zonas a celdas ocupadas o dejar grupos de zonas desconectados;
 - gestionar varias rutas o cursos;
 - colaborar simultáneamente entre dispositivos;
 - autenticar o proteger realmente los perfiles locales;

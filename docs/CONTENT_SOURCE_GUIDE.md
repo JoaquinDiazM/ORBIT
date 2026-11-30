@@ -1,13 +1,13 @@
-# Fuente académica en Spider
+# Fuente académica en Squid
 
-Esta guía describe la fuente académica vigente de Spider. Los criterios de rigor, progresión y
+Esta guía describe la fuente académica vigente de Squid. Los criterios de rigor, progresión y
 fuentes están en [Autoría de contenido](CONTENT_AUTHORING.md); los controles y la aplicación,
 en la [guía del Editor](EDITOR_GUIDE.md). La primera ruta sigue siendo Electromagnetismo y el
 contenido de muestra continúa siendo provisional.
 
 ## Editar un nodo
 
-En Editor Docente abre **Spider → Modificar**, selecciona una lección, misión o NPC y pulsa
+En Editor Docente abre **Squid → Modificar**, selecciona una lección, misión o NPC y pulsa
 **Editar contenido**. El ID y las conexiones del nodo siguen administrándose fuera de la
 fuente. La ventana presenta el texto, sus diagnósticos, plantillas y una previsualización.
 
@@ -30,16 +30,16 @@ revisión del impacto, confirmación y la sesión canónica de autoría.
 ## Procedimiento obligatorio para agentes
 
 La [política de autoría de agentes](../AGENTS.md#autoría-de-contenido-por-agentes) exige la UI
-real de Spider y una autorización vigente en [`ORBIT_UPDATES.md`](../ORBIT_UPDATES.md). Para
+real de Squid y una autorización vigente en [`ORBIT_UPDATES.md`](../ORBIT_UPDATES.md). Para
 cada cambio académico:
 
 1. Identifica la UPD y los nodos afectados. Prepara una copia temporal del proyecto y un navegador
    con perfil y almacenamiento propios, cuyo aislamiento del entorno del desarrollador compruebes.
    Identifica la sesión, raíz, URL y PID; cualquier servicio debe ser acotado y estar en primer
    plano. No ocupes una sesión canónica ni adoptes procesos ajenos.
-2. Abre la UI real en modo Docente, selecciona el nodo en Spider y edita su fuente mediante
+2. Abre la UI real en modo Docente, selecciona el nodo en Squid y edita su fuente mediante
    **Modificar → Editar contenido**. Usa los controles de fuente, diagnósticos y plantillas;
-   conserva IDs y trazabilidad científica. Para un nodo nuevo, créalo primero con Spider y
+   conserva IDs y trazabilidad científica. Para un nodo nuevo, créalo primero con Squid y
    continúa por esa misma ruta de modificación.
 3. Comprueba en esa ventana los diagnósticos, la fuente válida y la previsualización. Recorre las
    etapas y las respuestas pertinentes, y valida el documento desde Resumen. Registra nodo/ID,
@@ -51,7 +51,7 @@ cada cambio académico:
    para la entrega. No uses ni limpies perfiles, cachés o progreso reales del desarrollador.
 
 Si falla el Editor, conserva pasos, nodo, fuente mínima, diagnóstico y resultado esperado.
-Corrige el motor solo dentro del alcance autorizado y vuelve a Spider; una ampliación requiere
+Corrige el motor solo dentro del alcance autorizado y vuelve a Squid; una ampliación requiere
 su propio punto en la cola. Sin UI o aislamiento comprobado, declara autoría y preview
 **pendientes**. Editar datos/JSON, llamar al modelo/API o usar DOM simulado/headless no sustituye
 el recorrido; los fixtures y pruebas aisladas comprueban el motor.

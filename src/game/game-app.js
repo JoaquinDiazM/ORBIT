@@ -775,7 +775,7 @@ export class GameApp {
         this.worldIndex,
       );
       if (!area || !snapshot.unlockedAreaIds.has(area.id)) {
-        this.teleportToArea("origin");
+        this.teleportToArea(this.worldIndex.initialArea.id);
         this.ui.toast("Noclip desactivado fuera de una zona abierta; retorno al spawn.", "warning");
       }
     }

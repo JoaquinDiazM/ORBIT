@@ -1,7 +1,7 @@
 # Autoría de contenido
 
 Esta guía reúne los criterios académicos y de revisión. La [guía de fuente](CONTENT_SOURCE_GUIDE.md)
-describe la sintaxis que se escribe en Spider; la [guía del Editor](EDITOR_GUIDE.md) explica sus
+describe la sintaxis que se escribe en Squid; la [guía del Editor](EDITOR_GUIDE.md) explica sus
 controles, exportación y aplicación. El contenido de Electromagnetismo continúa siendo
 demostrativo: preparar el lanzamiento 1.0.0 no equivale a completar ni validar ese curso.
 
@@ -10,7 +10,7 @@ demostrativo: preparar el lanzamiento 1.0.0 no equivale a completar ni validar e
 1. Registra la intención y el alcance en [`ORBIT_UPDATES.md`](../ORBIT_UPDATES.md). La ficha
    autorizada identifica nodos, resultados esperados, preservaciones y comprobaciones; no hay
    una plantilla curricular adicional que deba rellenar el usuario.
-2. Abre **ORBIT Editor → Spider → Modificar → Editar contenido**. Para un nodo nuevo, usa
+2. Abre **ORBIT Editor → Squid → Modificar → Editar contenido**. Para un nodo nuevo, usa
    primero **Crear**. Edita objetivo, texto, TeX, etapas, ejercicios, explicaciones, fuentes y
    concesiones admitidas en la fuente editorial.
 3. Comprueba diagnósticos, compilación y preview compartido; recorre las etapas y las respuestas
@@ -27,7 +27,7 @@ concreta la evidencia y el handoff. Autoría/preview, automatización y revisió
 registran por separado; el checkout se congela entre validación humana y resultado de Aplicar.
 
 Escribir `src/data/`, JSON editorial o el artefacto publicado, llamar al modelo/API o ejecutar
-pruebas headless no sustituye la autoría y el preview en Spider. Si falta la UI o no puede
+pruebas headless no sustituye la autoría y el preview en Squid. Si falta la UI o no puede
 demostrarse aislamiento, deja ambos pendientes. Una limitación se reproduce y documenta con
 fuente mínima, pasos, diagnóstico y resultado esperado. Solo se corrige el motor dentro del
 alcance autorizado, y después se vuelve a comprobar desde Spider; una capacidad nueva necesita
@@ -73,8 +73,8 @@ tipos de ejercicio y los límites del evaluador en la [guía de fuente](CONTENT_
   por adyacencia y alcanzabilidad integral, sin confundir la edición aplicada con la semilla
   histórica de migración.
 
-Spider puede crear lecciones, misiones y NPC; todavía no crea zonas, conceptos, recompensas o
-entradas de biblioteca. Esa limitación no autoriza introducir contenido por fuera del Editor.
+Squid crea lecciones, misiones y personajes. Bee crea y organiza zonas. El Editor carece de
+controles para crear conceptos, recompensas o entradas de biblioteca. Esa limitación no autoriza introducir contenido por fuera del Editor.
 
 ## Fuentes y derechos
 
@@ -110,7 +110,7 @@ categoría y todas las categorías declaradas son obligatorios.
 ## Comprobaciones y entrega
 
 Ejecuta `npm run check` con fixtures y almacenamiento inyectado para la automatización y
-registra ese resultado por separado del recorrido real de Spider. Entrega al desarrollador el
+registra ese resultado por separado del recorrido real de Squid. Entrega al desarrollador el
 borrador exportado y los pasos de revisión canónica en Edge externo, con servicio iniciado
 desde un terminal visible de VS Code:
 

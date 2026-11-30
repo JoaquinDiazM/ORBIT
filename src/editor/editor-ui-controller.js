@@ -6,8 +6,8 @@ import {
 } from "../core/area-appearance.js";
 import { EditorServiceMonitor } from "./editor-service-monitor.js";
 import { ContentSourceEditor } from "./content-source-editor.js";
-import { SINGLE_RING_TEMPLATE } from "./editor-document.js";
-import { FREE_WORLD_TEMPLATE, freeAreaNeighbors } from "./free-world.js";
+import { isEditorInventoryLocation } from "./editor-document.js";
+import { freeAreaNeighbors } from "./free-world.js";
 
 const EDITOR_AUTHOR_ORIGIN = "http://127.0.0.1:4173";
 const FREE_AREA_DIRECTION_NAMES = ["Este", "Noreste", "Noroeste", "Oeste", "Suroeste", "Sureste"];
@@ -119,7 +119,7 @@ const RENDER_FOCUS_FALLBACKS = Object.freeze({
     "editor-connect-location",
   ],
   inventory: ["editor-inventory-search", "editor-inventory-kind"],
-  area: ["editor-tier-label-select"],
+  area: ["editor-area-id"],
 });
 
 export function restoreEditorRenderFocus(
@@ -417,28 +417,6 @@ export function getInventoryImpactMessages(confirmation) {
   ];
 }
 
-function getTierLabels(snapshot = {}) {
-  if (snapshot.document?.worldTemplate === FREE_WORLD_TEMPLATE) return [];
-  const defaults = [
-    { tier: 1, text: "NIVEL 1", offset: { x: 0, y: 0 } },
-    { tier: 2, text: "NIVEL 2", offset: { x: 0, y: 0 } },
-  ];
-  const entries = snapshot.tierLabels ?? snapshot.document?.tierLabels ?? [];
-  return defaults.slice(0, snapshot.document?.worldTemplate === SINGLE_RING_TEMPLATE ? 1 : 2).map((fallback) => {
-    const entry = Array.isArray(entries)
-      ? entries.find((candidate) => Number(candidate?.tier) === fallback.tier)
-      : null;
-    return {
-      tier: fallback.tier,
-      text: String(entry?.text ?? entry?.label ?? fallback.text),
-      offset: {
-        x: Number.isFinite(entry?.offset?.x) ? entry.offset.x : 0,
-        y: Number.isFinite(entry?.offset?.y) ? entry.offset.y : 0,
-      },
-    };
-  });
-}
-
 function listSummary(entries = []) {
   return entries.length > 0 ? `${entries.length} · ${entries.join(", ")}` : "0";
 }
@@ -505,7 +483,6 @@ export class EditorUIController {
     this.lastRenderedLocationId = null;
     this.lastRenderedInventoryLocationId = null;
     this.lastRenderedAreaId = null;
-    this.lastRenderedTier = null;
     this.destroyed = false;
 
     this.elements = {
@@ -519,6 +496,7 @@ export class EditorUIController {
       inspectorTitle: query("#editor-inspector-title"),
       inspectorEyebrow: query("#editor-inspector-eyebrow"),
       spiderPanel: query("#editor-spider-panel"),
+      squidPanel: query("#editor-squid-panel"),
       beePanel: query("#editor-bee-panel"),
       bowerbirdPanel: query("#editor-bowerbird-panel"),
       overviewPanel: query("#editor-overview-panel"),
@@ -542,7 +520,7 @@ export class EditorUIController {
       diffLocations: query("#editor-diff-locations"),
       diffAppearances: query("#editor-diff-appearances"),
       diffRenamedAreas: query("#editor-diff-renamed-areas"),
-      diffTierLabels: query("#editor-diff-tier-labels"),
+      diffInitialArea: query("#editor-diff-initial-area"),
       diffCreatedLocations: query("#editor-diff-created-locations"),
       diffRenamedLocations: query("#editor-diff-renamed-locations"),
       diffContentLocations: query("#editor-diff-content-locations"),
@@ -567,6 +545,7 @@ export class EditorUIController {
       appliedNextStep: query("#editor-applied-next-step"),
       helpPanel: query("#editor-help-panel"),
       spiderButton: query("#editor-open-spider"),
+      squidButton: query("#editor-open-squid"),
       beeButton: query("#editor-open-bee"),
       bowerbirdButton: query("#editor-open-bowerbird"),
       locationSelect: query("#editor-location-select"),
@@ -614,32 +593,21 @@ export class EditorUIController {
       confirmInventoryAction: query("#editor-confirm-inventory-action"),
       cancelInventoryAction: query("#editor-cancel-inventory-action"),
       inventoryStatus: query("#editor-inventory-status"),
-      baseList: query("#editor-base-list"),
-      ringOneList: query("#editor-ring-one-list"),
-      ringTwoList: query("#editor-ring-two-list"),
-      ringOneHeading: query("#editor-ring-one-heading"),
-      ringTwoHeading: query("#editor-ring-two-heading"),
+      areaList: query("#editor-area-list"),
       selectedAreaSummary: query("#editor-selected-area-summary"),
-      ringAreaHelp: query("#editor-ring-area-help"),
-      ringSwapActions: query("#editor-ring-swap-actions"),
-      ringLabelControls: query("#editor-ring-label-controls"),
       freeAreaControls: query("#editor-free-area-controls"),
       freeAreaDirection: query("#editor-free-area-direction"),
       addFreeArea: query("#editor-add-free-area"),
-      previousArea: query("#editor-area-previous"),
-      nextArea: query("#editor-area-next"),
       areaId: query("#editor-area-id"),
       areaTitle: query("#editor-area-title"),
       areaShortTitle: query("#editor-area-short-title"),
       applyAreaName: query("#editor-apply-area-name"),
       removeArea: query("#editor-remove-area"),
       removeAreaDialog: query("#editor-remove-area-dialog"),
-      tierLabelSelect: query("#editor-tier-label-select"),
-      tierLabelText: query("#editor-tier-label-text"),
-      tierLabelX: query("#editor-tier-label-x"),
-      tierLabelY: query("#editor-tier-label-y"),
-      applyTierLabel: query("#editor-apply-tier-label"),
-      resetTierLabel: query("#editor-reset-tier-label"),
+      areaQ: query("#editor-area-q"),
+      areaR: query("#editor-area-r"),
+      moveArea: query("#editor-move-area"),
+      setInitialArea: query("#editor-set-initial-area"),
       bowerbirdArea: query("#editor-bowerbird-area"),
       bowerbirdPalette: query("#editor-bowerbird-palette"),
       bowerbirdMotif: query("#editor-bowerbird-motif"),
@@ -717,6 +685,7 @@ export class EditorUIController {
 
   #applyReadOnlyControls() {
     this.elements.spiderButton.title = "Abrir Spider en modo consulta.";
+    this.elements.squidButton.title = "Abrir Squid en modo consulta.";
     this.elements.beeButton.title = "Abrir Bee en modo consulta.";
     for (const [button, action] of [
       [this.elements.undo, "undo"],
@@ -742,9 +711,8 @@ export class EditorUIController {
       "editor-inventory-search",
       "editor-inventory-kind",
       "editor-area-id",
-      "editor-tier-label-select",
     ]);
-    for (const panel of [this.elements.spiderPanel, this.elements.beePanel]) {
+    for (const panel of [this.elements.spiderPanel, this.elements.squidPanel, this.elements.beePanel]) {
       panel.inert = false;
       panel.removeAttribute("aria-disabled");
       for (const control of panel.querySelectorAll("button, input, select")) {
@@ -767,6 +735,7 @@ export class EditorUIController {
       this.#toggleDock(this.elements.toolsDock, this.elements.toolsCollapse, "menú editorial"),
     );
     on("#editor-open-spider", "click", () => this.showView("spider"));
+    on("#editor-open-squid", "click", () => this.showView("squid"));
     on("#editor-open-bee", "click", () => this.showView("bee"));
     on("#editor-open-bowerbird", "click", () => this.showView("bowerbird"));
     on("#editor-open-overview", "click", () => this.showView("overview"));
@@ -798,10 +767,7 @@ export class EditorUIController {
         return;
       }
       const date = new Date().toISOString().slice(0, 10);
-      const draftTemplate = this.model.getSnapshot().document?.worldTemplate;
-      const fileName = draftTemplate === FREE_WORLD_TEMPLATE ? "libre"
-        : draftTemplate === SINGLE_RING_TEMPLATE ? "anillo-simple" : "electromagnetismo";
-      downloadJson(`orbit-editor-${fileName}-${date}.json`, this.model.exportDocument());
+      downloadJson(`orbit-editor-${date}.json`, this.model.exportDocument());
       this.toast("Borrador editorial exportado.", "success");
     });
     on("#editor-reset", "click", () => this.#requestDraftReset());
@@ -937,8 +903,8 @@ export class EditorUIController {
       this.elements.modifyLocation.focus({ preventScroll: false });
     });
     this.elements.openCreatedMove.addEventListener("click", () => {
+      this.showView("spider");
       this.app.setSpiderMode("move");
-      this.render();
       this.elements.locationSelect.focus({ preventScroll: false });
     });
     for (const filter of [this.elements.inventorySearch, this.elements.inventoryKind]) {
@@ -968,8 +934,18 @@ export class EditorUIController {
       event.preventDefault();
       this.#cancelInventoryAction();
     });
-    this.elements.previousArea.addEventListener("click", () => this.#swapSelectedArea(-1));
-    this.elements.nextArea.addEventListener("click", () => this.#swapSelectedArea(1));
+    this.elements.moveArea.addEventListener("click", () => {
+      const { selectedAreaId } = this.app.getState();
+      const result = this.model.moveLayoutArea(selectedAreaId, {
+        q: this.elements.areaQ.valueAsNumber,
+        r: this.elements.areaR.valueAsNumber,
+      });
+      this.#report(result, "Zona movida.");
+    });
+    this.elements.setInitialArea.addEventListener("click", () => {
+      const { selectedAreaId } = this.app.getState();
+      this.#report(this.model.setInitialArea(selectedAreaId), "Punto de inicio actualizado.");
+    });
     this.elements.addFreeArea.addEventListener("click", () => {
       const { selectedAreaId } = this.app.getState();
       const direction = this.elements.freeAreaDirection.value;
@@ -1010,27 +986,9 @@ export class EditorUIController {
       const areaId = dialog.dataset.areaId;
       dialog.close();
       if (this.#report(this.model.removeArea(areaId), "Zona eliminada. Puedes deshacer el cambio.")) {
-        this.elements.baseList.querySelector("button")?.focus({ preventScroll: true });
+        this.elements.areaList.querySelector("button")?.focus({ preventScroll: true });
       }
     });
-    this.elements.tierLabelSelect.addEventListener("change", () => {
-      this.app.selectTierLabel(Number(this.elements.tierLabelSelect.value));
-      this.render();
-    });
-    this.elements.applyTierLabel.addEventListener("click", () => this.#applyTierLabelForm());
-    this.elements.resetTierLabel.addEventListener("click", () => {
-      const tier = Number(this.elements.tierLabelSelect.value);
-      this.#report(this.model.resetTierLabel(tier), `Rótulo del nivel ${tier} restaurado.`);
-    });
-    for (const button of document.querySelectorAll("[data-tier-label-nudge-x][data-tier-label-nudge-y]")) {
-      button.addEventListener("click", (event) => {
-        const multiplier = event.shiftKey ? 10 : 4;
-        this.#nudgeTierLabel(
-          Number(button.dataset.tierLabelNudgeX) * multiplier,
-          Number(button.dataset.tierLabelNudgeY) * multiplier,
-        );
-      });
-    }
     this.elements.bowerbirdArea.addEventListener("change", () => {
       this.app.selectArea(this.elements.bowerbirdArea.value);
       this.render();
@@ -1702,9 +1660,8 @@ export class EditorUIController {
       this.elements.diffLocations.textContent = listSummary(diff.movedLocations);
       this.elements.diffAppearances.textContent = listSummary(diff.changedAreaAppearances);
       this.elements.diffRenamedAreas.textContent = listSummary(diff.renamedAreas);
-      this.elements.diffTierLabels.textContent = listSummary(
-        (diff.changedTierLabels ?? []).map((tier) => `nivel ${tier}`),
-      );
+      this.elements.diffInitialArea.textContent = diff.initialAreaChange
+        ? `${diff.initialAreaChange.from} → ${diff.initialAreaChange.to}` : "Sin cambios";
       this.elements.diffCreatedLocations.textContent = listSummary(diff.createdLocations);
       this.elements.diffRenamedLocations.textContent = listSummary(diff.renamedLocations);
       this.elements.diffContentLocations.textContent = listSummary(
@@ -1825,12 +1782,11 @@ export class EditorUIController {
       return;
     }
     if (this.app.getState().activeTool === "bee") {
-      if (this.app.getState().selectedTierLabel) {
-        const step = event.shiftKey ? 10 : 1;
-        this.#nudgeTierLabel(direction[0] * step, direction[1] * step);
-      } else {
-        this.#swapSelectedArea(direction[0] + direction[1] < 0 ? -1 : 1);
-      }
+      const area = this.model.getSnapshot().areas.find(({ id }) => id === this.app.getState().selectedAreaId);
+      if (area) this.#report(this.model.moveLayoutArea(area.id, {
+        q: area.q + direction[0],
+        r: area.r + direction[1],
+      }), "Zona movida.");
       return;
     }
     if (this.app.getState().spiderMode !== "move") return;
@@ -1972,45 +1928,16 @@ export class EditorUIController {
         y: Number(this.elements.inventoryY.value),
       },
     });
-    if (this.#report(result, `${locationId} fue reinsertado; reconecta el nodo antes de aplicar.`)) {
+    const restored = this.model.getLocationRecord(locationId);
+    const message = isAcademicLocation(restored)
+      ? `${locationId} fue reinsertado. Reconecta el nodo antes de aplicar.`
+      : `${locationId} fue reinsertado.`;
+    if (this.#report(result, message)) {
       this.selectedInventoryLocationId = null;
       this.app.selectLocation(locationId);
       this.app.clearPendingPlacement?.();
       this.render();
     }
-  }
-
-  #applyTierLabelForm() {
-    const tier = Number(this.elements.tierLabelSelect.value);
-    const changes = {
-      text: this.elements.tierLabelText.value,
-      offset: {
-        x: Number(this.elements.tierLabelX.value),
-        y: Number(this.elements.tierLabelY.value),
-      },
-    };
-    this.app.selectTierLabel(tier);
-    this.#report(
-      this.model.setTierLabel(tier, changes),
-      `Rótulo del nivel ${tier} actualizado.`,
-    );
-  }
-
-  #nudgeTierLabel(dx, dy) {
-    const snapshot = this.model.getSnapshot();
-    const tier = this.app.getState().selectedTierLabel
-      ?? Number(this.elements.tierLabelSelect.value);
-    const label = getTierLabels(snapshot).find((entry) => entry.tier === tier);
-    if (!label) return;
-    this.app.selectTierLabel(tier);
-    this.#report(
-      this.model.setTierLabel(tier, {
-        text: label.text,
-        offset: { x: label.offset.x + dx, y: label.offset.y + dy },
-      }),
-      "Rótulo desplazado.",
-      { quietSuccess: true },
-    );
   }
 
   #nudgeSelected(dx, dy) {
@@ -2042,25 +1969,6 @@ export class EditorUIController {
       this.readOnly
         ? "Apariencia personal guardada."
         : "Apariencia Bowerbird guardada en el borrador.",
-    );
-  }
-
-  #swapSelectedArea(direction) {
-    const selectedAreaId = this.app.getState().selectedAreaId;
-    const snapshot = this.model.getSnapshot();
-    const selected = snapshot.areas.find((area) => area.id === selectedAreaId);
-    if (!selected || selected.tier === 0) {
-      this.toast("Selecciona una zona de los anillos 1 o 2.", "warning");
-      return;
-    }
-    const ring = snapshot.areas
-      .filter((area) => area.tier === selected.tier)
-      .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-    const currentIndex = ring.findIndex((area) => area.id === selected.id);
-    const target = ring[(currentIndex + direction + ring.length) % ring.length];
-    this.#report(
-      this.model.swapArea(selected.id, target.id),
-      `Zonas intercambiadas dentro del anillo ${selected.tier}.`,
     );
   }
 
@@ -2110,7 +2018,14 @@ export class EditorUIController {
   showView(view) {
     this.currentView = view;
     this.elements.inspector.hidden = false;
-    if (["spider", "bee", "bowerbird"].includes(view)) this.app.setActiveTool(view);
+    if (view === "squid" || view === "spider") {
+      const mode = this.app.getState().spiderMode;
+      const isSpiderMode = mode === "move" || mode === "connect";
+      this.app.clearPendingPlacement?.();
+      if (view === "squid" && isSpiderMode) this.app.setSpiderMode("create");
+      if (view === "spider" && !isSpiderMode) this.app.setSpiderMode("move");
+      this.app.setActiveTool("spider");
+    } else if (["bee", "bowerbird"].includes(view)) this.app.setActiveTool(view);
     this.render();
     if (
       view === "overview"
@@ -2158,10 +2073,10 @@ export class EditorUIController {
     this.elements.undo.disabled = !this.readOnly && !snapshot.canUndo;
     this.elements.redo.disabled = !this.readOnly && !snapshot.canRedo;
 
-    this.elements.spiderButton.setAttribute(
-      "aria-pressed",
-      String(appState.activeTool === "spider"),
-    );
+    const squidActive = appState.activeTool === "spider"
+      && ["modify", "create", "inventory"].includes(appState.spiderMode);
+    this.elements.spiderButton.setAttribute("aria-pressed", String(appState.activeTool === "spider" && !squidActive));
+    this.elements.squidButton.setAttribute("aria-pressed", String(squidActive));
     this.elements.beeButton.setAttribute(
       "aria-pressed",
       String(appState.activeTool === "bee"),
@@ -2177,13 +2092,14 @@ export class EditorUIController {
       create: "crear",
       inventory: "inventario",
     }[appState.spiderMode] ?? "mover";
+    const nodeToolLabel = squidActive ? "Squid" : "Spider";
     const activeMode = appState.activeTool === "bowerbird"
       ? this.readOnly ? "Bowerbird · personal" : "Bowerbird"
       : appState.activeTool === "bee"
         ? this.readOnly ? "Bee · consulta" : "Bee"
         : this.readOnly
-          ? `Spider · consulta · ${spiderModeLabel}`
-          : `Spider · ${spiderModeLabel}`;
+          ? `${nodeToolLabel} · consulta · ${spiderModeLabel}`
+          : `${nodeToolLabel} · ${spiderModeLabel}`;
     this.elements.activeTool.textContent = activeMode;
     for (const button of document.querySelectorAll("[data-spider-view]")) {
       const selected = button.dataset.spiderView === appState.spiderMode;
@@ -2218,6 +2134,11 @@ export class EditorUIController {
         panel: this.elements.spiderPanel,
         title: "Spider",
         eyebrow: "Red de aprendizaje · nodos",
+      },
+      squid: {
+        panel: this.elements.squidPanel,
+        title: "Squid",
+        eyebrow: "Nodos · autoría e inventario",
       },
       bee: {
         panel: this.elements.beePanel,
@@ -2299,17 +2220,9 @@ export class EditorUIController {
   }
 
   #areaGroups(snapshot) {
-    if (snapshot.document?.worldTemplate === FREE_WORLD_TEMPLATE) {
-      return [
-        ["Base", snapshot.areas.filter(({ initial }) => initial)],
-        ["Zonas", snapshot.areas.filter(({ initial }) => !initial)],
-      ];
-    }
-    const labels = getTierLabels(snapshot);
     return [
-      ["Base", snapshot.areas.filter((area) => area.tier === 0)],
-      [labels.find((entry) => entry.tier === 1)?.text ?? "Nivel 1", snapshot.areas.filter((area) => area.tier === 1)],
-      [labels.find((entry) => entry.tier === 2)?.text ?? "Nivel 2", snapshot.areas.filter((area) => area.tier === 2)],
+      ["Inicio", snapshot.areas.filter(({ initial }) => initial)],
+      ["Zonas", snapshot.areas.filter(({ initial }) => !initial)],
     ];
   }
 
@@ -2367,8 +2280,8 @@ export class EditorUIController {
     this.elements.locationShortTitle.disabled = !editable || this.readOnly;
     this.elements.applyLocationName.disabled = !editable || this.readOnly;
     this.#syncFormValue(this.elements.mapInvitation, selected.mapInvitation ?? "", { force: locationChanged });
-    this.elements.mapInvitation.disabled = this.readOnly;
-    this.elements.saveMapInvitation.disabled = this.readOnly;
+    this.elements.mapInvitation.disabled = !editable || this.readOnly;
+    this.elements.saveMapInvitation.disabled = !editable || this.readOnly;
     this.contentEditor.sync(selected, snapshot);
 
     const memberIds = new Set(snapshot.learningNetworkLocationIds ?? []);
@@ -2403,7 +2316,7 @@ export class EditorUIController {
   }
 
   #renderInventoryControls(snapshot, appState) {
-    const active = getEditableActiveLocations(snapshot);
+    const active = snapshot.locations.filter(isEditorInventoryLocation);
     const inventory = getInventoryLocations(snapshot);
     const term = this.elements.inventorySearch.value.trim().toLocaleLowerCase("es");
     const kind = this.elements.inventoryKind.value;
@@ -2504,10 +2417,11 @@ export class EditorUIController {
         Number.isFinite(selected.offset?.y) ? selected.offset.y : 0,
         { force: inventoryLocationChanged },
       );
-      const protectedLocation = PROTECTED_LOCATION_IDS.has(selected.id);
+      const protectedLocation = PROTECTED_LOCATION_IDS.has(selected.id) || !EDITABLE_LOCATION_KINDS.has(selected.kind);
+      this.elements.deleteLocation.hidden = !EDITABLE_LOCATION_KINDS.has(selected.kind);
       this.elements.deleteLocation.disabled = this.readOnly || protectedLocation;
       this.elements.deleteLocation.title = protectedLocation
-        ? "Este nodo académico canónico puede inventariarse, pero nunca borrarse."
+        ? "Este nodo se puede reinsertar desde Inventario."
         : "Borra la entidad y conserva su ID como tombstone no reutilizable.";
       this.elements.inventoryStatus.textContent = protectedLocation
         ? `${selected.id} está protegido: puede reinsertarse, pero no borrarse definitivamente.`
@@ -2556,107 +2470,63 @@ export class EditorUIController {
   }
 
   #renderAreaControls(snapshot, appState) {
-    const tierLabels = getTierLabels(snapshot);
-    const free = snapshot.document?.worldTemplate === FREE_WORLD_TEMPLATE;
-    const singleRing = tierLabels.length === 1;
-    this.elements.ringAreaHelp.hidden = free;
-    this.elements.ringSwapActions.hidden = free;
-    this.elements.ringLabelControls.hidden = free;
-    this.elements.freeAreaControls.hidden = !free || this.readOnly;
-    if (this.elements.ringTwoHeading.parentElement) {
-      this.elements.ringTwoHeading.parentElement.hidden = free || singleRing;
-    }
-    const secondRingOption = this.elements.tierLabelSelect.options?.[1];
-    if (secondRingOption) secondRingOption.hidden = secondRingOption.disabled = singleRing;
-    this.elements.ringOneHeading.textContent = free ? "Zonas" : tierLabels.find((entry) => entry.tier === 1)?.text ?? "Nivel 1";
-    this.elements.ringTwoHeading.textContent = tierLabels.find((entry) => entry.tier === 2)?.text ?? "Nivel 2";
-    const renderRing = (container, tier) => {
-      const buttons = snapshot.areas
-        .filter((area) => area.tier === tier)
-        .sort((first, second) => (first.order ?? 0) - (second.order ?? 0))
-        .map((area) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = area.shortTitle ?? area.title;
-          button.title = `${area.title} · hex(${area.q}, ${area.r})`;
-          button.dataset.areaId = area.id;
-          button.dataset.editorFocusKey = `area:${area.id}`;
-          button.setAttribute("aria-pressed", String(area.id === appState.selectedAreaId));
-          button.addEventListener("click", () => this.app.selectArea(area.id));
-          return button;
-        });
-      container.replaceChildren(...buttons);
-    };
-    renderRing(this.elements.baseList, 0);
-    renderRing(this.elements.ringOneList, 1);
-    renderRing(this.elements.ringTwoList, 2);
     const selected = snapshot.areas.find((area) => area.id === appState.selectedAreaId);
     const areaChanged = selected?.id !== this.lastRenderedAreaId;
     this.lastRenderedAreaId = selected?.id ?? null;
+    const buttons = snapshot.areas.map((area) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = (area.shortTitle ?? area.title) + (area.initial ? " · Inicio" : "");
+      button.title = area.title + " · hex(" + area.q + ", " + area.r + ")";
+      button.dataset.areaId = area.id;
+      button.dataset.editorFocusKey = "area:" + area.id;
+      button.setAttribute("aria-pressed", String(area.id === selected?.id));
+      button.addEventListener("click", () => this.app.selectArea(area.id));
+      return button;
+    });
+    this.elements.areaList.replaceChildren(...buttons);
     this.elements.selectedAreaSummary.textContent = selected
-      ? `${selected.title}: ${free ? "" : `nivel ${selected.tier}, `}hex(${selected.q}, ${selected.r}).`
-      : appState.selectedTierLabel
-        ? `Rótulo del nivel ${appState.selectedTierLabel} seleccionado.`
-        : free || singleRing ? "Selecciona una zona." : "Selecciona una zona de los niveles 1 o 2.";
-    this.elements.previousArea.disabled = free || this.readOnly || !selected || selected.tier === 0;
-    this.elements.nextArea.disabled = free || this.readOnly || !selected || selected.tier === 0;
+      ? selected.title + " · hex(" + selected.q + ", " + selected.r + ")"
+      : "Selecciona una zona.";
     this.elements.areaId.value = selected?.id ?? "";
-    this.#syncFormValue(this.elements.areaTitle, selected?.title ?? "", { force: areaChanged });
-    this.#syncFormValue(
-      this.elements.areaShortTitle,
-      selected?.shortTitle ?? selected?.title ?? "",
-      { force: areaChanged },
-    );
-    this.elements.areaTitle.disabled = this.readOnly || !selected;
-    this.elements.areaShortTitle.disabled = this.readOnly || !selected;
-    this.elements.applyAreaName.disabled = this.readOnly || !selected;
-    this.elements.removeArea.disabled = this.readOnly || !selected || selected.initial;
-
-    if (free) {
-      const direction = this.elements.freeAreaDirection;
-      const previous = areaChanged ? "" : direction.value;
-      const choices = selected && !this.readOnly ? freeAreaNeighbors(selected, snapshot.areas) : [];
-      const options = choices.map(({ direction: index, q, r }) => {
-        const option = document.createElement("option");
-        option.value = String(index);
-        option.textContent = `${FREE_AREA_DIRECTION_NAMES[index]} (hex ${q}, ${r})`;
-        return option;
-      });
-      if (options.length === 0) {
-        const option = document.createElement("option");
-        option.value = "";
-        option.textContent = selected ? "Sin lados libres" : "Selecciona una zona";
-        options.push(option);
-      }
-      direction.replaceChildren(...options);
-      if (previous && options.some(({ value }) => value === previous)) direction.value = previous;
-      direction.disabled = this.elements.addFreeArea.disabled = choices.length === 0;
-      return;
-    }
-
-    const selectedTier = appState.selectedTierLabel
-      ?? Number(this.elements.tierLabelSelect.value || 1);
-    const selectedLabel = tierLabels.find((entry) => entry.tier === selectedTier) ?? tierLabels[0];
-    const tierChanged = selectedLabel.tier !== this.lastRenderedTier;
-    this.lastRenderedTier = selectedLabel.tier;
-    this.elements.tierLabelSelect.value = String(selectedLabel.tier);
-    this.#syncFormValue(this.elements.tierLabelText, selectedLabel.text, { force: tierChanged });
-    this.#syncFormValue(this.elements.tierLabelX, selectedLabel.offset.x, { force: tierChanged });
-    this.#syncFormValue(this.elements.tierLabelY, selectedLabel.offset.y, { force: tierChanged });
-    this.elements.tierLabelSelect.disabled = false;
-    for (const control of [
-      this.elements.tierLabelText,
-      this.elements.tierLabelX,
-      this.elements.tierLabelY,
-      this.elements.applyTierLabel,
-      this.elements.resetTierLabel,
+    for (const [control, value] of [
+      [this.elements.areaTitle, selected?.title],
+      [this.elements.areaShortTitle, selected?.shortTitle ?? selected?.title],
+      [this.elements.areaQ, selected?.q],
+      [this.elements.areaR, selected?.r],
     ]) {
-      control.disabled = this.readOnly;
+      this.#syncFormValue(control, value ?? "", { force: areaChanged });
+      control.disabled = this.readOnly || !selected;
     }
+    const blocked = this.readOnly || !selected;
+    this.elements.applyAreaName.disabled = blocked;
+    this.elements.moveArea.disabled = blocked;
+    this.elements.removeArea.disabled = blocked || Boolean(selected?.initial);
+    this.elements.setInitialArea.disabled = blocked || Boolean(selected?.initial);
+    this.elements.setInitialArea.textContent = selected?.initial ? "Punto de inicio actual" : "Usar como punto de inicio";
+
+    this.elements.freeAreaControls.hidden = this.readOnly;
+    const direction = this.elements.freeAreaDirection;
+    const previous = areaChanged ? "" : direction.value;
+    const choices = blocked ? [] : freeAreaNeighbors(selected, snapshot.areas);
+    const options = choices.map(({ direction: index, q, r }) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = FREE_AREA_DIRECTION_NAMES[index] + " (hex " + q + ", " + r + ")";
+      return option;
+    });
+    if (!options.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = selected ? "Sin lados libres" : "Selecciona una zona";
+      options.push(option);
+    }
+    direction.replaceChildren(...options);
+    if (previous && options.some(({ value }) => value === previous)) direction.value = previous;
+    direction.disabled = this.elements.addFreeArea.disabled = choices.length === 0;
   }
 
   #renderBowerbirdControls(appearanceSnapshot, appState) {
-    const snapshot = this.model.getSnapshot();
     const selected = appearanceSnapshot.areas.find(
       (area) => area.id === appState.selectedAreaId,
     ) ?? appearanceSnapshot.areas[0];
@@ -2668,11 +2538,7 @@ export class EditorUIController {
       appearanceSnapshot.areas,
       selected.id,
       {
-        groups: this.#areaGroups({
-          areas: appearanceSnapshot.areas,
-          document: snapshot.document,
-          tierLabels: getTierLabels(snapshot),
-        }),
+        groups: this.#areaGroups(appearanceSnapshot),
       },
     );
 

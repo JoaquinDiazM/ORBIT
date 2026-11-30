@@ -720,9 +720,6 @@ export function validateProjectData({
   if (initialAreas.length !== 1) {
     errors.push(`Debe existir exactamente una zona inicial; se encontraron ${initialAreas.length}.`);
   }
-  if (!knownAreaIds.has(WORLD_CONFIG.spawnAreaId)) {
-    errors.push(`La zona de spawn ${WORLD_CONFIG.spawnAreaId} no existe.`);
-  }
   const learningRoot = locations.find(
     (location) => location.id === WORLD_CONFIG.learningRootLocationId,
   );

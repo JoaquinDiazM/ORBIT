@@ -19,7 +19,8 @@ export function createWorldIndex(areas) {
     byCoordinate.set(axialKey(area.q, area.r), area);
   }
 
-  return { byId, byCoordinate };
+  const initialArea = areas.find(({ initial }) => initial) ?? byId.get("origin") ?? areas[0];
+  return { byId, byCoordinate, initialArea };
 }
 
 export function getAreaCenter(area, hexSize) {

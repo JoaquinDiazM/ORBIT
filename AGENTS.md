@@ -6,7 +6,7 @@ Estas reglas se aplican a todo el repositorio. Los archivos `AGENTS.md` anidados
 
 ## Autoría de contenido por agentes
 
-- Todo cambio de contenido académico se realiza en la interfaz real de **ORBIT Editor → Spider
+- Todo cambio de contenido académico se realiza en la interfaz real de **ORBIT Editor → Squid
   → Modificar → Editar contenido**. Para un nodo nuevo, usa primero **Crear** y luego esa misma
   ruta. Escribe la fuente editorial, comprueba su compilación y recorre el preview compartido.
   Consulta `docs/CONTENT_SOURCE_GUIDE.md`, `docs/CONTENT_AUTHORING.md` y `docs/EDITOR_GUIDE.md`.
@@ -18,10 +18,10 @@ Estas reglas se aplican a todo el repositorio. Los archivos `AGENTS.md` anidados
   no sustituye la revisión manual canónica ni autoriza operar el perfil real.
 - Si las herramientas disponibles no permiten esa UI o no demuestran el aislamiento, registra
   la autoría y el preview como pendientes. Editar JSON, archivos curriculares, modelos o APIs
-  directamente, o ejecutar pruebas headless, no acredita ni reemplaza el recorrido por Spider.
+  directamente, o ejecutar pruebas headless, no acredita ni reemplaza el recorrido por Squid.
 - Ante una limitación, registra pasos, nodo, fuente, resultado esperado y resultado observado.
   Corrige el motor local solo dentro del alcance ya autorizado y vuelve a comprobar el cambio
-  desde Spider. Una ampliación fuera de ese alcance necesita su propio punto en la cola; un
+  desde Squid. Una ampliación fuera de ese alcance necesita su propio punto en la cola; un
   problema del Editor no autoriza automáticamente nuevas capacidades o dependencias.
 - El código de componentes, contratos, compilador, migraciones y fixtures de pruebas puede
   modificarse como trabajo de motor. Distingue esos cambios de la autoría curricular: no uses

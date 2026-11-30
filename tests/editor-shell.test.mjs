@@ -90,7 +90,7 @@ test("ORBIT enlaza una entrada editorial independiente", async () => {
   assert.doesNotMatch(orbit, /ORBIT\s+Estudiante/i);
 });
 
-test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables", async () => {
+test("el shell del editor separa Spider, Squid, Bee y Bowerbird en menús retráctiles", async () => {
   const [editor, css] = await Promise.all([
     readFile(EDITOR_PATH, "utf8"),
     readFile(EDITOR_CSS_PATH, "utf8"),
@@ -101,9 +101,11 @@ test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables"
     "editor-general-collapse",
     "editor-tools-collapse",
     "editor-open-spider",
+    "editor-open-squid",
     "editor-open-bee",
     "editor-open-bowerbird",
     "editor-spider-panel",
+    "editor-squid-panel",
     "editor-bee-panel",
     "editor-bowerbird-panel",
     "editor-bowerbird-area",
@@ -112,9 +114,7 @@ test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables"
     "editor-bowerbird-contour",
     "editor-network-membership",
     "editor-toggle-network-location",
-    "editor-ring-one-list",
-    "editor-ring-two-list",
-    "editor-base-list",
+    "editor-area-list",
     "editor-spider-tab-move",
     "editor-spider-tab-connect",
     "editor-spider-tab-modify",
@@ -135,9 +135,9 @@ test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables"
     "editor-inventory-impact-list",
     "editor-area-title",
     "editor-area-short-title",
-    "editor-tier-label-text",
-    "editor-tier-label-x",
-    "editor-tier-label-y",
+    "editor-area-q",
+    "editor-area-r",
+    "editor-set-initial-area",
     "editor-export",
     "editor-import",
     "editor-undo",
@@ -178,8 +178,12 @@ test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables"
   assert.match(editor, /href=["']\.\/index\.html["'][^>]*aria-label=["']Volver a ORBIT["']/s);
   assert.match(editor, /class=["']mode-entry-label["']>Volver a ORBIT</);
   assert.doesNotMatch(editor, /ORBIT\s+Estudiante/i);
-  assert.match(editor, /id="editor-ring-one-heading">Nivel 1/);
-  assert.match(editor, /id="editor-ring-two-heading">Nivel 2/);
+  assert.doesNotMatch(editor, /Plantillas de zonas|id="editor-tier-label-text"|id="editor-ring-one-heading"/);
+  assert.match(editor, />Spider<\/button>\s*<button\s+id="editor-open-squid"/);
+  const spider = editor.slice(editor.indexOf('id="editor-spider-panel"'), editor.indexOf('id="editor-squid-panel"'));
+  const squid = editor.slice(editor.indexOf('id="editor-squid-panel"'), editor.indexOf('id="editor-bee-panel"'));
+  assert.deepEqual([...spider.matchAll(/data-spider-view="([^"]+)"/g)].map((match) => match[1]), ["move", "connect"]);
+  assert.deepEqual([...squid.matchAll(/data-spider-view="([^"]+)"/g)].map((match) => match[1]), ["create", "modify", "inventory"]);
   assert.doesNotMatch(editor, /fundamentos teóricos/);
   assert.match(editor, /Amarillo brillante continuo:/);
   assert.match(editor, /solo lecciones y misiones pueden pertenecer a la red/);
@@ -212,10 +216,7 @@ test("el shell del editor expone Spider, Bee y Bowerbird en menús retractables"
     /\.editor-line-swatch,\s*\.editor-legend-label\s*\{[\s\S]*?grid-row:\s*1\s*\/\s*span\s*2\s*;/,
   );
   assert.match(editor, /src\/editor\/editor-bootstrap\.js/);
-  assert.match(
-    editor,
-    /Puedes decorar cualquier zona\. En ORBIT, la apariencia de una zona bloqueada se mostrará cuando la desbloquees; decorar no abre zonas ni concede progreso\./,
-  );
+  assert.doesNotMatch(editor, /editor-bowerbird-disclaimer|Puedes decorar cualquier zona/);
   assert.match(editor, /node_modules\/katex\/dist\/katex\.min\.css/);
   assert.match(editor, /"katex":\s*"\.\/node_modules\/katex\/dist\/katex\.mjs"/);
   assert.doesNotMatch(editor, /https?:\/\/[^"\s]+(?:\.js|\.css)["\s]/);

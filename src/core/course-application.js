@@ -156,10 +156,15 @@ export function diffEditorDocuments(currentDocument, candidateDocument) {
   const currentLocations = placementById(currentDocument.locations);
   const candidateLocations = placementById(candidateDocument.locations);
   const candidateAreas = placementById(candidateDocument.areas);
+  const previousInitial = currentDocument.initialAreaId ?? "origin";
+  const nextInitial = candidateDocument.initialAreaId ?? "origin";
   const currentTierLabels = placementById(
     (currentDocument.tierLabels ?? []).map((entry) => ({ ...entry, id: entry.tier })),
   );
   return {
+    ...(previousInitial === nextInitial ? {} : {
+      initialAreaChange: { from: previousInitial, to: nextInitial },
+    }),
     movedAreas: changedIds(currentDocument.areas, candidateDocument.areas, ({ q, r }) => ({ q, r })),
     removedAreas: currentDocument.areas.filter(({ id }) => !candidateAreas.has(id)).map(({ id }) => id).sort(),
     renamedAreas: changedExistingIds(

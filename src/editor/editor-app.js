@@ -1,12 +1,11 @@
 import { APP_CONFIG } from "../config.js";
 import { isAreaAppearanceCanvasAnimated } from "../core/area-appearance-canvas.js";
 import { WORLD_CONFIG } from "../data/world.js";
-import { axialToPixel, getWorldBounds, pointInHex } from "../core/hex.js";
+import { axialToPixel, getWorldBounds, pixelToHex, pointInHex } from "../core/hex.js";
 import { createWorldIndex, getLocationWorldPosition } from "../core/world-graph.js";
 import { Camera2D } from "../game/camera.js";
-import { EDITOR_LOCATION_SAFE_MARGIN } from "./editor-document.js";
-import { findTierLabelAtWorldPoint, getTierLabelLayouts } from "./editor-renderer.js";
-import { FREE_WORLD_TEMPLATE } from "./free-world.js";
+import { EDITOR_LOCATION_SAFE_MARGIN, isEditorInventoryLocation } from "./editor-document.js";
+import { getTierLabelLayouts } from "./editor-renderer.js";
 
 const POINTER_NODE_RADIUS_PX = 27;
 const EDITOR_FIT_PADDING = 120;
@@ -120,7 +119,6 @@ export class EditorApp {
     this.selectedTierLabel = null;
     this.hoveredLocationId = null;
     this.hoveredAreaId = null;
-    this.hoveredTierLabel = null;
     this.pendingPlacement = null;
     this.gesture = null;
     this.frameRequest = null;
@@ -133,11 +131,10 @@ export class EditorApp {
       null;
     this.selectedAreaId =
       snapshot.areas.find((area) => area.id === "electrostatics")?.id ??
-      snapshot.areas.find((area) => area.tier > 0)?.id ??
+      snapshot.areas.find((area) => area.initial)?.id ??
       null;
 
-    const tierLabels = this.#tierLabels(snapshot);
-    const worldBounds = getEditorWorldBounds(snapshot.areas, tierLabels, {
+    const worldBounds = getEditorWorldBounds(snapshot.areas, [], {
       zoom: APP_CONFIG.minZoom,
     });
     this.camera = new Camera2D({
@@ -146,7 +143,7 @@ export class EditorApp {
       zoom: APP_CONFIG.defaultZoom,
       bounds: getEditorWorldBounds(
         snapshot.areas,
-        tierLabels,
+        [],
         {
           padding: EDITOR_NAVIGATION_PADDING,
           zoom: APP_CONFIG.minZoom,
@@ -249,7 +246,6 @@ export class EditorApp {
       selectedTierLabel: this.selectedTierLabel,
       hoveredLocationId: this.hoveredLocationId,
       hoveredAreaId: this.hoveredAreaId,
-      hoveredTierLabel: this.hoveredTierLabel,
       gesture: this.gesture?.type ?? null,
       pendingPlacement: this.pendingPlacement ? structuredClone(this.pendingPlacement) : null,
       edges: structuredClone(
@@ -382,17 +378,16 @@ export class EditorApp {
 
   fitWorld({ announce = true } = {}) {
     const snapshot = this.#snapshot();
-    const tierLabels = this.#tierLabels(snapshot);
     let zoom = EDITOR_FIT_MAX_ZOOM;
     let bounds = null;
     for (let iteration = 0; iteration < 3; iteration += 1) {
-      bounds = getEditorWorldBounds(snapshot.areas, tierLabels, {
+      bounds = getEditorWorldBounds(snapshot.areas, [], {
         padding: EDITOR_FIT_PADDING,
         zoom,
       });
       zoom = calculateEditorFitZoom(bounds, this.renderer.width, this.renderer.height);
     }
-    bounds = getEditorWorldBounds(snapshot.areas, tierLabels, {
+    bounds = getEditorWorldBounds(snapshot.areas, [], {
       padding: EDITOR_FIT_PADDING,
       zoom,
     });
@@ -436,14 +431,13 @@ export class EditorApp {
       locations: snapshot.locations,
       edges: snapshot.learningNetworkTopology ?? snapshot.treeTwoTopology ?? [],
       activeTool: this.activeTool,
-      showRings: snapshot.document?.worldTemplate !== FREE_WORLD_TEMPLATE,
+      showRings: false,
       selectedLocationId: this.selectedLocationId,
       selectedAreaId: this.selectedAreaId,
       hoveredLocationId: this.hoveredLocationId,
       hoveredAreaId: this.hoveredAreaId,
-      tierLabels: snapshot.tierLabels ?? snapshot.document?.tierLabels ?? [],
+      tierLabels: [],
       selectedTierLabel: this.selectedTierLabel,
-      hoveredTierLabel: this.hoveredTierLabel,
       timeSeconds: this.reducedMotion ? 0 : timestamp / 1000,
       reducedMotion: this.reducedMotion,
       dragPreview: this.gesture?.type === "location"
@@ -466,10 +460,6 @@ export class EditorApp {
         : null,
       beeTargetAreaId: this.gesture?.type === "area" ? this.gesture.targetId : null,
       beeTargetValid: this.gesture?.type === "area" ? this.gesture.targetValid : false,
-      tierLabelPreview: this.gesture?.type === "tier-label"
-        && this.gesture.dragging
-        ? { tier: this.gesture.tier, offset: this.gesture.previewOffset }
-        : null,
     });
     if (
       this.activeTool === "bowerbird"
@@ -504,7 +494,7 @@ export class EditorApp {
     return { screen, world: this.camera.screenToWorld(screen.x, screen.y) };
   }
 
-  #locationAt(world, scene, { connectableOnly = false, editableOnly = false } = {}) {
+  #locationAt(world, scene, { connectableOnly = false, editableOnly = false, inventoryOnly = false } = {}) {
     const radius = POINTER_NODE_RADIUS_PX / this.camera.zoom;
     const learningNetworkLocationIds = new Set(
       scene.snapshot.learningNetworkLocationIds ?? [],
@@ -514,6 +504,7 @@ export class EditorApp {
     for (const location of scene.snapshot.locations) {
       if (connectableOnly && !isConnectable(location, learningNetworkLocationIds)) continue;
       if (editableOnly && !EDITABLE_LOCATION_KINDS.has(location.kind)) continue;
+      if (inventoryOnly && !isEditorInventoryLocation(location)) continue;
       const position = scene.positions.get(location.id);
       const distance = Math.hypot(world.x - position.x, world.y - position.y);
       if (distance <= radius && distance < nearestDistance) {
@@ -539,30 +530,15 @@ export class EditorApp {
     return best;
   }
 
-  #tierLabels(snapshot) {
-    return snapshot.tierLabels ?? snapshot.document?.tierLabels ?? [];
-  }
-
   #updateCameraBounds(snapshot = this.#snapshot()) {
-    const tierLabels = this.#tierLabels(snapshot);
-    this.camera.focusBounds = getEditorWorldBounds(snapshot.areas, tierLabels, {
+    this.camera.focusBounds = getEditorWorldBounds(snapshot.areas, [], {
       zoom: APP_CONFIG.minZoom,
     });
-    this.camera.bounds = getEditorWorldBounds(snapshot.areas, tierLabels, {
+    this.camera.bounds = getEditorWorldBounds(snapshot.areas, [], {
       padding: EDITOR_NAVIGATION_PADDING,
       zoom: APP_CONFIG.minZoom,
     });
     this.camera.resize(this.renderer.width, this.renderer.height);
-  }
-
-  #tierLabelAt(world, snapshot) {
-    return findTierLabelAtWorldPoint({
-      x: world.x,
-      y: world.y,
-      areas: snapshot.areas,
-      tierLabels: this.#tierLabels(snapshot),
-      zoom: this.camera.zoom,
-    });
   }
 
   #placePending(area, world) {
@@ -602,7 +578,7 @@ export class EditorApp {
       this.pendingPlacement = null;
       this.#emit("edit-committed", {
         message: pending.type === "create"
-          ? "Nodo creado y colocado por Spider."
+          ? "Nodo creado y colocado por Squid."
           : "Nodo reinsertado desde Inventario.",
         level: "success",
       });
@@ -631,10 +607,8 @@ export class EditorApp {
           });
         }
       } else {
-        const label = this.#tierLabelAt(world, scene.snapshot);
-        const area = label ? null : this.#areaAt(world, scene.snapshot);
-        if (label) this.selectTierLabel(label.tier);
-        else if (area) this.selectArea(area.id);
+        const area = this.#areaAt(world, scene.snapshot);
+        if (area) this.selectArea(area.id);
       }
       this.gesture = {
         type: "pan",
@@ -659,27 +633,6 @@ export class EditorApp {
       }
     }
 
-    if (!forcePan && this.activeTool === "bee") {
-      const label = this.#tierLabelAt(world, scene.snapshot);
-      if (label) {
-        this.selectTierLabel(label.tier);
-        this.gesture = {
-          type: "tier-label",
-          pointerId: event.pointerId,
-          tier: label.tier,
-          startScreen: screen,
-          startWorld: world,
-          startOffset: { ...label.offset },
-          previewOffset: { ...label.offset },
-          dragging: false,
-        };
-        this.canvas.setPointerCapture(event.pointerId);
-        this.#emit("gesture-started");
-        this.requestRender();
-        return;
-      }
-    }
-
     if (!forcePan && this.activeTool === "spider") {
       if (this.pendingPlacement && ["create", "inventory"].includes(this.spiderMode)) {
         const area = this.#areaAt(world, scene.snapshot);
@@ -687,7 +640,8 @@ export class EditorApp {
       }
       const location = this.#locationAt(world, scene, {
         connectableOnly: this.spiderMode === "connect",
-        editableOnly: ["modify", "inventory"].includes(this.spiderMode),
+        editableOnly: this.spiderMode === "modify",
+        inventoryOnly: this.spiderMode === "inventory",
       });
       if (location) {
         this.selectLocation(location.id);
@@ -726,14 +680,6 @@ export class EditorApp {
       const area = this.#areaAt(world, scene.snapshot);
       if (area) {
         this.selectArea(area.id);
-        if (scene.snapshot.document?.worldTemplate === FREE_WORLD_TEMPLATE) return;
-        if (area.tier === 0) {
-          this.#emit("fixed-origin", {
-            message: "Campamento Base permanece fijo en el centro.",
-            level: "warning",
-          });
-          return;
-        }
         this.gesture = {
           type: "area",
           pointerId: event.pointerId,
@@ -742,6 +688,7 @@ export class EditorApp {
           dragging: false,
           pointerWorld: world,
           targetId: null,
+          targetPosition: null,
           targetValid: false,
         };
         this.canvas.setPointerCapture(event.pointerId);
@@ -766,22 +713,18 @@ export class EditorApp {
     const hoveredLocation = this.activeTool === "spider"
       ? this.#locationAt(world, scene, {
           connectableOnly: !this.readOnly && this.spiderMode === "connect",
-          editableOnly: !this.readOnly && ["modify", "inventory"].includes(this.spiderMode),
+          editableOnly: !this.readOnly && this.spiderMode === "modify",
+          inventoryOnly: !this.readOnly && this.spiderMode === "inventory",
         })
       : null;
-    const hoveredTierLabel = this.activeTool === "bee"
-      ? this.#tierLabelAt(world, scene.snapshot)
-      : null;
-    const hoveredArea = ["bee", "bowerbird"].includes(this.activeTool) && !hoveredTierLabel
+    const hoveredArea = ["bee", "bowerbird"].includes(this.activeTool)
       ? this.#areaAt(world, scene.snapshot)
       : null;
     const hoverChanged =
       hoveredLocation?.id !== this.hoveredLocationId
-      || hoveredArea?.id !== this.hoveredAreaId
-      || hoveredTierLabel?.tier !== this.hoveredTierLabel;
+      || hoveredArea?.id !== this.hoveredAreaId;
     this.hoveredLocationId = hoveredLocation?.id ?? null;
     this.hoveredAreaId = hoveredArea?.id ?? null;
-    this.hoveredTierLabel = hoveredTierLabel?.tier ?? null;
 
     if (!this.gesture || this.gesture.pointerId !== event.pointerId) {
       if (hoverChanged) this.requestRender();
@@ -834,24 +777,11 @@ export class EditorApp {
         this.requestRender();
         return;
       }
-      const source = scene.snapshot.areas.find((area) => area.id === this.gesture.sourceId);
-      const target = this.#areaAt(world, scene.snapshot);
-      this.gesture.targetId = target?.id ?? null;
-      this.gesture.targetValid = Boolean(
-        source && target && source.id !== target.id && source.tier === target.tier,
-      );
-    } else if (this.gesture.type === "tier-label") {
-      if (!this.gesture.dragging) {
-        this.gesture.dragging = hasReachedBeeDragThreshold(this.gesture.startScreen, screen);
-      }
-      if (!this.gesture.dragging) {
-        this.requestRender();
-        return;
-      }
-      this.gesture.previewOffset = {
-        x: this.gesture.startOffset.x + world.x - this.gesture.startWorld.x,
-        y: this.gesture.startOffset.y + world.y - this.gesture.startWorld.y,
-      };
+      const targetPosition = pixelToHex(world.x, world.y, WORLD_CONFIG.hexSize);
+      const occupant = scene.snapshot.areas.find(({ q, r }) => q === targetPosition.q && r === targetPosition.r);
+      this.gesture.targetPosition = targetPosition;
+      this.gesture.targetId = occupant?.id ?? null;
+      this.gesture.targetValid = !occupant;
     }
     this.requestRender();
   }
@@ -882,29 +812,19 @@ export class EditorApp {
       message = "Conexión dirigida añadida a la Red de aprendizaje.";
     } else if (gesture.type === "area" && !gesture.dragging) {
       this.#emit("area-clicked", {
-        message: "Zona seleccionada. Arrástrala para intercambiarla.",
+        message: "Zona seleccionada. Arrástrala a un hexágono libre.",
         level: "info",
       });
     } else if (gesture.type === "area" && gesture.targetValid) {
-      result = this.model.swapArea(gesture.sourceId, gesture.targetId);
-      message = "Zonas intercambiadas dentro del mismo anillo.";
-    } else if (gesture.type === "tier-label" && !gesture.dragging) {
-      this.#emit("tier-label-clicked", {
-        message: `Rótulo del nivel ${gesture.tier} seleccionado. Arrástralo para reubicarlo.`,
-        level: "info",
-      });
-    } else if (gesture.type === "tier-label") {
-      const snapshot = this.#snapshot();
-      const label = this.#tierLabels(snapshot).find((entry) => Number(entry.tier) === gesture.tier);
-      result = this.model.setTierLabel(gesture.tier, {
-        text: label?.text ?? label?.label ?? `NIVEL ${gesture.tier}`,
-        offset: gesture.previewOffset,
-      });
-      message = `Rótulo del nivel ${gesture.tier} reubicado.`;
+      result = this.model.moveLayoutArea(gesture.sourceId, gesture.targetPosition);
+      message = "Zona movida.";
+    } else if (gesture.type === "area" && gesture.targetId === gesture.sourceId) {
+      this.requestRender();
+      return;
     } else if (gesture.type !== "pan") {
       this.#emit("drop-rejected", {
         message: gesture.type === "area"
-          ? "Bee solo acepta otra zona del mismo anillo. No se modificó el borrador."
+          ? "El hexágono de destino está ocupado."
           : "Destino inválido; no se modificó el borrador.",
         level: "warning",
       });

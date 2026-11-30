@@ -24,7 +24,7 @@ import {
   extractLocationContent,
   serializeContentSource,
 } from "../core/content-source.js";
-import { disconnectedFreeAreas, FREE_WORLD_TEMPLATE, freeAreaId } from "./free-world.js";
+import { disconnectedFreeAreas, FREE_WORLD_TEMPLATE, freeAreaId, isFreeAreaId } from "./free-world.js";
 
 export const EDITOR_DOCUMENT_KIND = "orbit-editor-project";
 export const EDITOR_DOCUMENT_SCHEMA_VERSION = 6;
@@ -77,6 +77,31 @@ export function isEditorLearningLocation(location) {
 
 export function isEditorEditableLocation(location) {
   return EDITABLE_LOCATION_KIND_SET.has(location?.kind);
+}
+
+export function isEditorInventoryLocation(location) {
+  return isEditorEditableLocation(location)
+    || ["transport", "gadget", "debug"].includes(location?.kind);
+}
+
+function isBaseCharacter(location) {
+  return location?.id === "base-camp" && ["base", "npc"].includes(location.kind);
+}
+
+export function convertBaseCharacter(document, baseLocations = LOCATIONS) {
+  const record = document.locations.find(({ id, kind }) => id === "base-camp" && kind === "base");
+  const source = baseLocations.find(isBaseCharacter);
+  if (!record || !source) return document;
+  return {
+    ...document,
+    locations: document.locations.map((entry) => entry !== record ? entry : {
+      ...entry,
+      kind: "npc",
+      title: "ORBIT",
+      shortTitle: "ORBIT",
+      contentSource: serializeContentSource(extractLocationContent(source)),
+    }),
+  };
 }
 
 export function isEditorProtectedLocationId(locationId) {
@@ -506,7 +531,7 @@ export function migrateEditorDocumentV5ToV6(candidate, options = {}) {
     delete record.content;
     delete record.contentSource;
     const canonical = context.locationById.get(entry.id);
-    const kind = canonical?.kind ?? entry.kind;
+    const kind = isBaseCharacter(canonical) && entry.kind === "base" ? "base" : canonical?.kind ?? entry.kind;
     if (EDITABLE_LOCATION_KIND_SET.has(kind)) {
       const baseline = context.editorBaselineLocationById.get(entry.id);
       const baselineContent = typeof baseline?.contentSource === "string"
@@ -545,8 +570,9 @@ function rebaseAreas(
   context,
   errors,
   warnings,
-  { rejectUnknown = false, removedAreaIds = [] } = {},
+  { rejectUnknown = false, removedAreaIds = [], initialAreaId } = {},
 ) {
+  const flexible = initialAreaId !== undefined;
   const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
   const removed = new Set(removedAreaIds);
   const baseAreas = context.baseAreas.filter(({ id }) => !removed.has(id));
@@ -556,8 +582,9 @@ function rebaseAreas(
         baselineAreaRecord(area, context),
     ]),
   );
+  if (flexible) canonical.clear();
   if (!Array.isArray(candidateAreas)) {
-    if (free) {
+    if (flexible || free) {
       errors.push(issue("invalid-free-areas", "La plantilla Libre requiere una lista de zonas.", "areas"));
       return [];
     }
@@ -588,7 +615,11 @@ function rebaseAreas(
       errors.push(issue("removed-area-present", `La zona ${entry.id} figura como retirada y presente.`, path));
       continue;
     }
-    if (!free && !context.areaById.has(entry.id)) {
+    if (flexible && !context.areaById.has(entry.id) && !isFreeAreaId(entry.id)) {
+      errors.push(issue("invalid-free-area-id", `ID de zona inválido: ${entry.id}.`, path));
+      continue;
+    }
+    if (!flexible && !free && !context.areaById.has(entry.id)) {
       const target = rejectUnknown ? errors : warnings;
       target.push(
         issue(
@@ -601,7 +632,7 @@ function rebaseAreas(
       );
       continue;
     }
-    const isValidCoordinate = free ? Number.isSafeInteger : Number.isInteger;
+    const isValidCoordinate = free || flexible ? Number.isSafeInteger : Number.isInteger;
     if (!isValidCoordinate(entry.q) || !isValidCoordinate(entry.r)) {
       errors.push(
         issue(
@@ -612,7 +643,7 @@ function rebaseAreas(
       );
       continue;
     }
-    if (free && entry.id !== context.worldConfig.spawnAreaId && entry.id !== freeAreaId(entry.q, entry.r)) {
+    if (free && !flexible && entry.id !== context.worldConfig.spawnAreaId && entry.id !== freeAreaId(entry.q, entry.r)) {
       errors.push(issue("invalid-free-area-id", `El ID de ${entry.id} no corresponde a su celda en Libre.`, path));
       continue;
     }
@@ -647,6 +678,18 @@ function rebaseAreas(
     });
   }
 
+  if (flexible) {
+    const knownIds = new Set([...context.areaById.keys(), ...context.editorBaselineAreaById.keys()]);
+    for (const id of knownIds) {
+      if (!seen.has(id) && !removed.has(id)) {
+        errors.push(issue("missing-area", `La zona ${id} debe estar presente o declararse retirada.`, "areas"));
+      }
+    }
+    for (const id of removed) context.areaById.delete(id);
+    for (const entry of canonical.values()) context.areaById.set(entry.id, entry);
+    return [...canonical.values()];
+  }
+
   if (free) {
     const required = new Set([context.worldConfig.spawnAreaId, ...context.editorBaselineAreaById.keys()]);
     for (const id of required) {
@@ -675,7 +718,7 @@ function rebaseAreas(
   return [...canonical.values()];
 }
 
-function sanitizeRemovedAreaIds(value, context, errors) {
+function sanitizeRemovedAreaIds(value, context, errors, initialAreaId) {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
     errors.push(issue("invalid-removed-areas", "Las zonas retiradas deben declararse como una lista.", "removedAreaIds"));
@@ -684,10 +727,11 @@ function sanitizeRemovedAreaIds(value, context, errors) {
   const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
   const removed = new Set();
   for (const id of value) {
-    const known = free ? typeof id === "string" && /^free-zone-[pn]\d+-[pn]\d+$/.test(id)
-      : context.areaById.has(id);
-    if (!known || id === context.worldConfig.spawnAreaId || removed.has(id)) {
-      errors.push(issue("invalid-removed-area", "Cada zona retirada debe corresponder a una zona distinta de Base.", "removedAreaIds"));
+    const known = initialAreaId !== undefined
+      ? context.areaById.has(id) || context.editorBaselineAreaById.has(id) || isFreeAreaId(id)
+      : free ? isFreeAreaId(id) : context.areaById.has(id);
+    if (!known || id === (initialAreaId ?? context.worldConfig.spawnAreaId) || removed.has(id)) {
+      errors.push(issue("invalid-removed-area", "Cada zona retirada debe tener un ID válido distinto del punto de inicio.", "removedAreaIds"));
       continue;
     }
     removed.add(id);
@@ -801,6 +845,10 @@ function sanitizeLocationRecords(
   const entries = (Array.isArray(candidateLocations) ? candidateLocations : []).map(
     (entry, index) => {
       const baseline = context.editorBaselineLocationById.get(entry?.id);
+      if (entry?.id === "base-camp" && entry.kind === "base" && baseline?.kind === "npc") {
+        // A legacy import describes the placement only. Keep the published NPC definition.
+        return { ...structuredClone(baseline), areaId: entry.areaId, offset: entry.offset };
+      }
       if (
         baseline?.lifecycle === "deleted"
         && entry?.lifecycle !== "deleted"
@@ -874,7 +922,11 @@ function sanitizeLocationRecords(
       continue;
     }
     const expectedProvenance = canonical ? "canonical" : "editor-created";
-    const authority = baseline ?? canonical;
+    const baseCharacter = isBaseCharacter(canonical);
+    // Old signed editions may be read with an already materialized catalog.
+    const legacyBase = baseCharacter && entry.kind === "base" && (!baseline || baseline.kind === "base");
+    const convertedBase = baseCharacter && entry.kind === "npc";
+    const authority = legacyBase || convertedBase ? null : baseline ?? canonical;
     const kind = authority?.kind ?? entry.kind;
     if (entry.provenance !== expectedProvenance) {
       errors.push(
@@ -914,7 +966,8 @@ function sanitizeLocationRecords(
         ),
       );
     }
-    if (canonical && !EDITABLE_LOCATION_KIND_SET.has(canonical.kind) && lifecycle !== "active") {
+    if (canonical && ((!isEditorInventoryLocation({ kind }) && lifecycle !== "active")
+      || (!EDITABLE_LOCATION_KIND_SET.has(kind) && lifecycle === "deleted"))) {
       errors.push(
         issue(
           "non-editable-location-lifecycle",
@@ -1469,11 +1522,12 @@ function materializeEditorDocument(document, context) {
   }
   const learningNodeIds = new Set(document.learningNetwork.nodeIds);
 
-  const areas = context.worldTemplate === FREE_WORLD_TEMPLATE
+  const flexible = document.initialAreaId !== undefined;
+  const areas = flexible || context.worldTemplate === FREE_WORLD_TEMPLATE
     ? document.areas.map((placement, order) => {
         const base = context.baseAreas.find(({ id }) => id === placement.id);
         return {
-          ...(base ? { ...base, description: "Punto de partida del curso." } : {
+          ...(base ? base : {
             tier: 1,
             color: "#24465e",
             accent: "#8bdcf7",
@@ -1481,6 +1535,7 @@ function materializeEditorDocument(document, context) {
             unlockHint: "Sigue la Red de aprendizaje para abrir esta zona.",
           }),
           ...structuredClone(placement),
+          ...(flexible ? { initial: placement.id === document.initialAreaId } : {}),
           order,
         };
       })
@@ -1510,9 +1565,9 @@ function materializeEditorDocument(document, context) {
     locations.push({
       ...source,
       id: record.id,
-      kind: record.kind,
-      title: record.title,
-      shortTitle: record.shortTitle,
+      kind: record.id === "base-camp" && record.kind === "base" ? "npc" : record.kind,
+      title: record.id === "base-camp" && record.kind === "base" ? "ORBIT" : record.title,
+      shortTitle: record.id === "base-camp" && record.kind === "base" ? "ORBIT" : record.shortTitle,
       ...(record.mapInvitation ? { mapInvitation: record.mapInvitation } : {}),
       areaId: record.areaId,
       offset: { ...record.offset },
@@ -1592,7 +1647,9 @@ function validateDraftStructure(document, context) {
   const errors = [];
   const warnings = [];
   const coordinateOwners = new Map();
+  const flexible = document.initialAreaId !== undefined;
   const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
+  const initialAreaId = document.initialAreaId ?? context.worldConfig.spawnAreaId;
 
   for (const area of document.areas) {
     const key = axialKey(area.q, area.r);
@@ -1609,7 +1666,7 @@ function validateDraftStructure(document, context) {
       coordinateOwners.set(key, area.id);
     }
 
-    if (!free) {
+    if (!free && !flexible) {
       const canonicalArea = context.areaById.get(area.id);
       const expectedTier = canonicalArea.tier ?? axialDistance(canonicalArea, { q: 0, r: 0 });
       const actualTier = axialDistance(area, { q: 0, r: 0 });
@@ -1623,7 +1680,7 @@ function validateDraftStructure(document, context) {
         );
       }
     }
-    if (area.id === context.worldConfig.spawnAreaId && (area.q !== 0 || area.r !== 0)) {
+    if (!flexible && area.id === initialAreaId && (area.q !== 0 || area.r !== 0)) {
       errors.push(
         issue(
           "origin-fixed",
@@ -1634,11 +1691,14 @@ function validateDraftStructure(document, context) {
     }
   }
 
-  if (free || document.removedAreaIds?.length) {
-    const disconnected = disconnectedFreeAreas(document.areas, context.worldConfig.spawnAreaId);
+  if (flexible && !document.areas.some(({ id }) => id === initialAreaId)) {
+    errors.push(issue("missing-initial-area", "Selecciona una zona inicial del mapa.", "initialAreaId"));
+  }
+  if (flexible || free || document.removedAreaIds?.length) {
+    const disconnected = disconnectedFreeAreas(document.areas, initialAreaId);
     if (disconnected.length) {
       errors.push(issue(free ? "disconnected-free-areas" : "disconnected-areas",
-        `Conecta cada zona con Campamento Base mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
+        `Conecta cada zona con la zona inicial mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
         "areas"));
     }
   }
@@ -1965,15 +2025,21 @@ export function sanitizeEditorDraft(candidate, options = {}) {
 
   const fallbackTimestamp = new Date().toISOString();
   const rejectUnknown = sourceSchemaVersion >= 5;
-  const removedAreaIds = sanitizeRemovedAreaIds(working.removedAreaIds, context, errors);
+  const initialAreaId = working.initialAreaId;
+  if (initialAreaId !== undefined && (sourceSchemaVersion !== EDITOR_DOCUMENT_SCHEMA_VERSION
+    || typeof initialAreaId !== "string" || !initialAreaId)) {
+    errors.push(issue("invalid-initial-area", "El punto de inicio debe identificar una zona del mapa.", "initialAreaId"));
+  }
+  const removedAreaIds = sanitizeRemovedAreaIds(working.removedAreaIds, context, errors, initialAreaId);
   const areas = rebaseAreas(
     working.areas,
     context,
     errors,
     warnings,
-    { rejectUnknown, removedAreaIds },
+    { rejectUnknown, removedAreaIds, initialAreaId },
   );
-  const tierLabels = sanitizeTierLabels(working.tierLabels, context, errors, warnings);
+  const tierLabels = initialAreaId === undefined
+    ? sanitizeTierLabels(working.tierLabels, context, errors, warnings) : [];
   const locations = sanitizeLocationRecords(
     working.locations,
     context,
@@ -2013,6 +2079,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
     ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
+    ...(initialAreaId !== undefined ? { initialAreaId } : {}),
     ...(removedAreaIds.length ? { removedAreaIds } : {}),
     areas,
     tierLabels,
