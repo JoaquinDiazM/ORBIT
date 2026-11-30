@@ -4183,3 +4183,283 @@ Reemplazar la cinta superior nativa de Android con un botón **>>** en la esquin
 - Preflight del entorno: fuente, dist y build concordantes. Servicio de VS Code en 4173 verificado con respuesta no-store.
 - Revisión manual humana: JoaquinDiazM aprobó este update el 2026-11-29 en
   el chat de coordinación. [Guion de revisión](reviews/UPD-054-062.md).
+
+## ORBIT 1.3.4 — 2026-11-30
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-063`, `UPD-064`, `UPD-065`, `UPD-066`, `UPD-067`
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Verificación del release: [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46480671886), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46480671923) e [instalador firmado y transición en Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46480671828).
+- Pruebas automáticas del release: 732 aprobadas, 5 omitidas y 0 fallos. Se verificaron los seis adjuntos de GitHub, la integridad del paquete, la continuidad del certificado del APK y las firmas de Windows.
+
+### UPD-063 — Bee con edición libre de zonas
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.4`
+- Fecha: 2026-11-30.
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Resultado: Bee edita cualquier mapa con permiso de autoría. Conserva IDs y offsets al mover
+  zonas. La zona de inicio es reemplazable y el mapa conserva su conectividad.
+  Hay cobertura de celdas ocupadas, rechazo de islas, reapertura, publicación
+  y aparición del jugador en la nueva zona inicial.
+  El selector de Bee filtra por nombre, ID y coordenadas. El cuadro amarillo se retiró.
+- Versión objetivo: `1.3.4`
+
+#### Solicitud original
+
+Anillo simple y Libre no aparecieron en el Editor que usó JoaquinDiazM. Quiere un
+solo modo en Bee para crear, eliminar, mover y nombrar zonas con libertad mientras
+el mapa siga conectado. Quitar las plantillas, los anillos y sus rótulos.
+
+#### Especificación elaborada por el agente
+
+- En 1.3.3 las opciones existen en el código publicado y se ocultan en cursos
+  online, en la demo y en perfiles sin edición. Bee ofrecerá las mismas operaciones
+  donde la cuenta tenga permiso para editar el curso, también en mapas existentes.
+- Los cursos nuevos parten de un hexágono inicial. Se pueden agregar zonas en un
+  lado libre, mover una zona a una celda libre, guardar sus nombres y eliminarla.
+  El resultado debe ser un mapa no vacío y conectado por aristas, con coordenadas
+  únicas. Mover una zona mantiene su ID y sus nodos conservan sus offsets.
+- Si hay nodos asociados a la zona que se quiere eliminar, Bee identifica cuáles
+  se deben reubicar. Las operaciones inválidas conservan el borrador y explican el
+  motivo. Deshacer, rehacer, exportar y volver a importar conservan el mapa.
+- Al abrir mapas de las plantillas anteriores se conservan IDs, posiciones,
+  nombres, nodos y conexiones. Bee deja de mostrar sus selectores, anillos y rótulos.
+  La importación histórica y la validación de la Red de aprendizaje se mantienen.
+- Invariantes y decisiones aplicables: mapas hexagonales conectados por aristas,
+  zona inicial alcanzable, permisos editoriales e IDs estables. Revisar los
+  [ADR 0010](decisions/0010-editorial-entities-and-map-metadata.md) y
+  [0012](decisions/0012-direct-world-navigation.md).
+
+#### Preguntas bloqueantes
+
+- Resuelta el 2026-11-30. JoaquinDiazM confirmó que se puede eliminar Campamento
+  Base tras elegir otra zona como punto de inicio.
+
+#### Implementación y revisión
+
+- Autorizada por JoaquinDiazM el 2026-11-30.
+- Base revisada: `be3ce87`.
+- Rutas propias: modelo y documento del Editor, controles Bee, progresión, navegación y validación.
+- Resultado: Bee edita cualquier mapa con permiso de autoría. Conserva IDs y offsets al mover
+  zonas. La zona de inicio es reemplazable y el mapa conserva su conectividad.
+  Hay cobertura de celdas ocupadas, rechazo de islas, reapertura, publicación
+  y aparición del jugador en la nueva zona inicial.
+  El selector de Bee filtra por nombre, ID y coordenadas. El cuadro amarillo se retiró.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
+- Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
+  Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30. Confirmó que el validador
+  distingue qué zonas pueden ser iniciales. Autorizó sustituir la cuadrícula por
+  un buscador y quitar el cuadro amarillo, con revisión automática de ese ajuste.
+  [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
+
+### UPD-064 — Incorporar Squid al menú de ORBIT Editor
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.4`
+- Fecha: 2026-11-30.
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Resultado: Squid aparece debajo de Spider con el icono de calamar y reúne Crear,
+  Modificar e Inventario. Spider conserva Mover y Conectar. El Editor comparte
+  el compilador y preview. Se verificaron la estructura de los menús y la colocación
+  por puntero con un borrador simulado.
+- Versión objetivo: `1.3.4`
+
+#### Solicitud original
+
+Añadir Squid con un icono de calamar, al mismo nivel e inmediatamente debajo de
+Spider en el menú Editor. Mover a Squid Crear, Modificar e Inventario.
+
+#### Especificación elaborada por el agente
+
+- Squid usa un icono de calamar reconocible en el menú retraído. Spider conserva
+  Mover y Conectar. Las tres funciones trasladadas mantienen sus controles,
+  permisos y acciones, incluida la selección de nodos en el mapa.
+- Verificar con puntero y teclado que se puede crear un nodo en Squid, abrir
+  Modificar y el preview de Editar contenido, pasar por Inventario y volver a
+  Spider para moverlo o conectarlo, conservando el borrador.
+- Actualizar las guías para reflejar la nueva ruta de autoría y conservar su
+  procedimiento de compilación, preview, validación y aplicación. La ampliación
+  de tipos de Inventario corresponde a UPD-067.
+
+#### Preguntas bloqueantes
+
+- Ninguna.
+
+#### Implementación y revisión
+
+- Autorizada por JoaquinDiazM el 2026-11-30.
+- Base revisada: `be3ce87`.
+- Rutas propias: menú, inspector y controles del Editor, icono y guías de autoría.
+- Resultado: Squid aparece debajo de Spider con el icono de calamar y reúne Crear,
+  Modificar e Inventario. Spider conserva Mover y Conectar. El Editor comparte
+  el compilador y preview. Se verificaron la estructura de los menús y la colocación
+  por puntero con un borrador simulado.
+- Pruebas automáticas: `npm run check` en copia aislada, 728 aprobadas,
+  5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
+- Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
+  Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30 en el chat de coordinación.
+  [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
+
+### UPD-065 — Reducir la altura del botón del panel superior
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.4`
+- Fecha: 2026-11-30.
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Resultado: el botón mide 3,2 por 1,6 rem.
+  En la corrección, el botón 2:1 queda debajo del centro de la barra. Al plegar,
+  el menú y las ventanas recuperan el margen superior. Las ventanas se superponen
+  al botón. La validación visual y táctil corresponde a la revisión humana.
+- Versión objetivo: `1.3.4`
+
+#### Solicitud original
+
+Hacer que el botón de retraer el panel superior tenga el doble de ancho que de
+alto. Con el panel plegado, recuperar más altura que en 1.3.3.
+
+#### Especificación elaborada por el agente
+
+- El botón 2:1 se centra bajo la barra. Al plegar, los paneles y el menú suben
+  a su margen superior. Si una ventana ancha lo cubre, se puede recuperar el
+  acceso al estrechar o cerrar la ventana. En Android queda separado de Inicio.
+- Comparar el espacio del menú y de una ventana de nodo en Windows y Android
+  horizontal antes y después de plegar. Verificar que se pueda volver a desplegar
+  con teclado o toque y que los controles superiores sigan siendo accesibles.
+
+#### Preguntas bloqueantes
+
+- Ninguna.
+
+#### Implementación y revisión
+
+- Autorizada el 2026-11-30. JoaquinDiazM confirmó el doble de ancho que de alto.
+- Base revisada: `be3ce87`.
+- Rutas propias: estilos compartidos del panel superior.
+- Resultado: el botón mide 3,2 por 1,6 rem.
+  En la corrección, el botón 2:1 queda debajo del centro de la barra. Al plegar,
+  el menú y las ventanas recuperan el margen superior. Las ventanas se superponen
+  al botón. La validación visual y táctil corresponde a la revisión humana.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
+- Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
+  Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
+- Revisión manual humana: JoaquinDiazM no aprobó la primera posición. El 2026-11-30 pidió centrar
+  el botón bajo la barra y liberar su altura al plegar. Si una ventana se
+  ensancha sobre el botón, la ventana debe quedar delante.
+  Corrección aprobada por JoaquinDiazM el 2026-11-30.
+  [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
+
+### UPD-066 — Retirar el aviso de decoración de Bowerbird
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.4`
+- Fecha: 2026-11-30.
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Resultado: El aviso se retiró del panel compartido. Se conservaron el catálogo
+  y los controles de paleta, motivo y contorno. Pasaron las pruebas de los presets.
+- Versión objetivo: `1.3.4`
+
+#### Solicitud original
+
+Quitar el texto «Puedes decorar cualquier zona. En ORBIT, la apariencia de una
+zona bloqueada se mostrará cuando la desbloquees; decorar no abre zonas ni
+concede progreso.» de Bowerbird.
+
+#### Especificación elaborada por el agente
+
+- El aviso desaparece del panel en Docente y Estudiante. Verificar que se pueden
+  elegir, guardar y recuperar paleta, motivo y contorno con los permisos actuales.
+
+#### Preguntas bloqueantes
+
+- Ninguna.
+
+#### Implementación y revisión
+
+- Autorizada por JoaquinDiazM el 2026-11-30.
+- Base revisada: `be3ce87`.
+- Rutas propias: panel Bowerbird en editor.html.
+- Resultado: El aviso se retiró del panel compartido. Se conservaron el catálogo
+  y los controles de paleta, motivo y contorno. Pasaron las pruebas de los presets.
+- Pruebas automáticas: `npm run check` en copia aislada, 728 aprobadas,
+  5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
+- Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
+  Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30 en el chat de coordinación.
+  [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
+
+### UPD-067 — Ampliar el Inventario de Squid y convertir el nodo Base en ORBIT
+
+- Estado: `publicado`
+- Tipo: `feature`
+- Versión publicada: `1.3.4`
+- Fecha: 2026-11-30.
+- Commit de release: `9c1c7e4178224502e09ec31ba4681459d814bb61`
+- Resultado: Squid guarda y reinserta transportes, gadgets y Debugger con su acción e ID,
+  y protege sus datos y su borrado definitivo. ORBIT conserva el ID base-camp
+  y su cuerpo. Se verificaron la acción de Debugger, la carga y reimportación
+  de documentos anteriores y el recorrido de aplicación.
+  La corrección sustituye el filtro de autoría que bloqueaba el diálogo Guardar.
+  La lista de activos y la acción Guardar comparten la regla de Inventario.
+  Se verificaron los tres tipos que fallaban y la protección de borrado.
+- Versión objetivo: `1.3.4`
+
+#### Solicitud original
+
+Guardar y reinsertar también transportes, gadgets, el nodo Base y Debugger en el
+Inventario de Squid. Convertir el nodo Base en personaje y llamarlo ORBIT.
+Transporte, gadget y Debugger siguen sin edición de contenido ni metadatos.
+
+#### Especificación elaborada por el agente
+
+- Conservar el ID `base-camp`, su contenido y su colocación al convertirlo en el
+  personaje ORBIT. La elección de la zona inicial corresponde a Bee y es
+  independiente de la presencia de este personaje en el mapa.
+- Guardar y reinsertar los cuatro tipos en una zona válida. Verificar los filtros,
+  la desaparición del mapa activo, la restauración del mismo ID y la persistencia
+  al reabrir el borrador. Conservar la acción nativa y los permisos de Debugger.
+- Para transporte, gadget y Debugger, el alcance es el inventario reversible.
+  Mantenerlos fuera de Crear, Modificar, el borrado definitivo y la Red de
+  aprendizaje. Guardarlos o recuperarlos no concede progreso.
+- Verificar la importación y carga de documentos anteriores que contienen `base`
+  y tratar de forma compatible su identidad e historial. Depende de UPD-064 y
+  requiere revisar el ciclo de vida definido en el
+  [ADR 0010](decisions/0010-editorial-entities-and-map-metadata.md).
+
+#### Preguntas bloqueantes
+
+- Ninguna.
+
+#### Implementación y revisión
+
+- Autorizada por JoaquinDiazM el 2026-11-30.
+- Base revisada: `be3ce87`.
+- Rutas propias: documento, modelo, controles del Inventario y materialización del curso.
+- Resultado: Squid guarda y reinserta transportes, gadgets y Debugger con su acción e ID,
+  y protege sus datos y su borrado definitivo. ORBIT conserva el ID base-camp
+  y su cuerpo. Se verificaron la acción de Debugger, la carga y reimportación
+  de documentos anteriores y el recorrido de aplicación.
+  La corrección sustituye el filtro de autoría que bloqueaba el diálogo Guardar.
+  La lista de activos y la acción Guardar comparten la regla de Inventario.
+  Se verificaron los tres tipos que fallaban y la protección de borrado.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
+- Comprobación solicitada al aprobar: ORBIT Offline refleja el Inventario al
+  volver al mapa incluido, con las finalizaciones conservadas. En el curso
+  online, la nueva edición solo llega a Estudiante tras validar, publicar
+  durante mantenimiento y reabrir. Las pruebas específicas de ambos modos
+  pasaron con almacenamiento y servidor desechables.
+- Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
+  Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
+- Revisión manual humana: JoaquinDiazM informó el 2026-11-30 que Guardar no funcionaba para
+  transportes, gadgets ni Debugger. Solicitó corregir la entrada desde Squid.
+  Corrección aprobada por JoaquinDiazM el 2026-11-30.
+  [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
