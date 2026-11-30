@@ -21,6 +21,7 @@ import { CourseApplicationCoordinator } from "./course-application-coordinator.j
 import { EditorAuthorClient } from "./editor-author-client.js";
 import { EditorLocalServiceClient } from "./editor-local-service-client.js";
 import { createEditorDocument, EDITOR_DOCUMENT_SCHEMA_VERSION, getEditorWorldTemplate, SINGLE_RING_TEMPLATE } from "./editor-document.js";
+import { FREE_WORLD_TEMPLATE } from "./free-world.js";
 import { setupPanelResizers } from "../ui/panel-resizer.js";
 import { EditorApp } from "./editor-app.js";
 import { EditorBowerbirdSession } from "./bowerbird-session.js";
@@ -45,8 +46,8 @@ function finishStartup() {
   });
 }
 
-async function loadSingleRingTemplate() {
-  const edition = await createCourseEdition(createEditorDocument({ worldTemplate: SINGLE_RING_TEMPLATE }));
+async function loadNewCourseTemplate(worldTemplate) {
+  const edition = await createCourseEdition(createEditorDocument({ worldTemplate }));
   const course = await materializeCourseEdition(edition);
   return { ...course, courseId: edition.courseId, courseRevision: edition.revision, source: "template" };
 }
@@ -97,17 +98,21 @@ const profile = onlineContext?.profile ?? (demo ? demoProfile(requestedProfile)
   : resolveEditorProfile({ requestedProfile }));
 const profileCapabilities = getProfileCapabilities(profile);
 const editorAccess = profileCapabilities.editorAccess;
-const singleRingDraft = !onlineContext && !demo && editorAccess === "full"
-  && url.searchParams.get("template") === SINGLE_RING_TEMPLATE;
+const requestedTemplate = url.searchParams.get("template");
+const newCourseTemplate = !onlineContext && !demo && editorAccess === "full"
+  && [SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE].includes(requestedTemplate) ? requestedTemplate : null;
 configureProfileShell(profile, editorAccess);
 const templateLinks = document.querySelector("#editor-world-templates");
 if (templateLinks) {
   templateLinks.hidden = Boolean(onlineContext) || demo || editorAccess !== "full";
-  templateLinks.querySelector(singleRingDraft ? 'a[href*="template="]' : 'a:not([href*="template="])')?.setAttribute("aria-current", "page");
+  templateLinks.querySelector(newCourseTemplate
+    ? `a[href$="template=${newCourseTemplate}"]`
+    : 'a:not([href*="template="])')?.setAttribute("aria-current", "page");
 }
-if (singleRingDraft) {
-  document.title = "ORBIT Editor · Anillo simple";
-  document.querySelector(".orbit-route").textContent = " · Anillo simple";
+if (newCourseTemplate) {
+  const label = newCourseTemplate === FREE_WORLD_TEMPLATE ? "Libre" : "Anillo simple";
+  document.title = `ORBIT Editor · ${label}`;
+  document.querySelector(".orbit-route").textContent = ` · ${label}`;
   document.querySelector("#editor-draft-badge").textContent = "curso nuevo";
 }
 if (onlineContext) {
@@ -136,7 +141,7 @@ if (editorAccess === "blocked") {
     "color:#a9bfd0",
   );
 } else {
-  const startupTransaction = onlineContext || demo || singleRingDraft ? { pending: false } : inspectCourseApplicationTransaction({
+  const startupTransaction = onlineContext || demo || newCourseTemplate ? { pending: false } : inspectCourseApplicationTransaction({
     courseId: APP_CONFIG.activeCourseId,
   });
   const browserRecovery = startupTransaction.pending
@@ -149,7 +154,7 @@ if (editorAccess === "blocked") {
     console.info(`Se recuperó el journal local del curso: ${browserRecovery.action}.`);
   }
   const course = await (onlineContext ? loadOnlineEditorCourse(onlineContext)
-    : demo ? loadDemoCourse() : singleRingDraft ? loadSingleRingTemplate() : loadCourseEdition());
+    : demo ? loadDemoCourse() : newCourseTemplate ? loadNewCourseTemplate(newCourseTemplate) : loadCourseEdition());
   const validation = validateProjectData({
     areas: course.areas,
     locations: course.locations,
@@ -171,11 +176,11 @@ if (editorAccess === "blocked") {
 
   const onlineKeys = onlineContext ? editorOnlineStorageKeys(onlineContext) : null;
   const localKey = `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${course.courseId}`;
-  const storageKey = onlineKeys?.document ?? (singleRingDraft ? `${localKey}:${SINGLE_RING_TEMPLATE}` : localKey);
+  const storageKey = onlineKeys?.document ?? (newCourseTemplate ? `${localKey}:${newCourseTemplate}` : localKey);
   const rawEditorStorage = new ProgressStorage(
     storageKey,
     onlineContext && editorAccess === "read-only" ? null : undefined,
-    onlineContext || demo || singleRingDraft ? [] : [
+    onlineContext || demo || newCourseTemplate ? [] : [
       `orbit-editor:v5:${course.courseId}`,
       `orbit-editor:v4:${course.courseId}`,
       `orbit-editor:v3:${course.courseId}`,
@@ -212,7 +217,7 @@ if (editorAccess === "blocked") {
         courseId: course.courseId,
       })
     : null;
-  const applicationCoordinator = editorAccess === "full" && !onlineContext && !demo && !singleRingDraft
+  const applicationCoordinator = editorAccess === "full" && !onlineContext && !demo && !newCourseTemplate
     ? new CourseApplicationCoordinator({
         currentEdition: course.edition,
         authorClient: new EditorAuthorClient(),
@@ -237,7 +242,7 @@ if (editorAccess === "blocked") {
     localServiceClient,
     courseEdition: course,
     courseWarnings,
-    contentSourceSession: onlineKeys || demo || singleRingDraft ? new ContentSourceSession({
+    contentSourceSession: onlineKeys || demo || newCourseTemplate ? new ContentSourceSession({
       model,
       storage: new ProgressStorage(onlineKeys?.scratch ?? `${storageKey}:source`),
     }) : undefined,

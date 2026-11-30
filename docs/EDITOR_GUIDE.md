@@ -220,10 +220,26 @@ clic en un hexágono; una lección o misión vuelve a la Red sin aristas y debe 
 
 ## Bee: organización de zonas
 
-Bee reorganiza hexágonos mediante intercambio con acceso Docente. En Estudiante puede abrirse
-para seleccionar y consultar zonas y rótulos, pero todos sus controles mutantes permanecen
-deshabilitados. El mapa actual ocupa todas las posiciones de sus tres niveles, por lo que no
-existen celdas vacías a las que trasladar una zona.
+Bee organiza hexágonos con acceso Docente. En Estudiante se pueden seleccionar y consultar
+zonas y rótulos. En **Plantillas de zonas**, la entrada local Docente ofrece **Doble anillo**,
+**Anillo simple** y **Libre**.
+
+### Libre
+
+1. Selecciona **Bee → Plantillas de zonas → Libre** para abrir el borrador con Campamento Base.
+2. Selecciona Base u otra zona desde el mapa o la lista. En **Agregar zona contigua**, elige un
+   **Lado libre** y pulsa **Agregar zona**. Puedes continuar desde la zona nueva o elegir otra
+   rama. Los seis lados se ofrecen según su ocupación.
+3. Usa **Guardar nombres** para titular la zona. El ID identifica su celda y se conserva al
+   guardar, exportar e importar. El borrador de Libre se guarda por separado.
+4. En Spider, añade y conecta los nodos de las nuevas zonas. Antes de publicar, cada zona añadida
+   requiere un nodo académico alcanzable. Usa **Exportar** en General y lleva el documento a
+   Administración para crear un curso nuevo.
+
+### Anillos
+
+Los mapas de anillo ocupan las celdas de sus niveles y permiten intercambiar zonas de un mismo
+nivel. El anillo simple tiene Base y seis zonas. El doble anillo añade doce zonas exteriores.
 
 Con ratón o puntero:
 

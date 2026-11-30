@@ -24,6 +24,7 @@ import {
   extractLocationContent,
   serializeContentSource,
 } from "../core/content-source.js";
+import { disconnectedFreeAreas, FREE_WORLD_TEMPLATE, freeAreaId } from "./free-world.js";
 
 export const EDITOR_DOCUMENT_KIND = "orbit-editor-project";
 export const EDITOR_DOCUMENT_SCHEMA_VERSION = 6;
@@ -122,13 +123,13 @@ function canonicalContext(options = {}, worldTemplate = getEditorWorldTemplate(o
   const allLocations = Array.isArray(options.baseLocations)
     ? options.baseLocations
     : LOCATIONS;
-  const singleRing = worldTemplate === SINGLE_RING_TEMPLATE;
-  const baseAreas = singleRing ? allAreas.filter(({ tier }) => tier < 2) : allAreas;
-  const areaById = new Map(baseAreas.map((area) => [area.id, area]));
-  const baseLocations = singleRing
-    ? allLocations.filter(({ areaId }) => areaById.has(areaId))
-    : allLocations;
   const worldConfig = isRecord(options.worldConfig) ? options.worldConfig : WORLD_CONFIG;
+  const baseAreas = worldTemplate === FREE_WORLD_TEMPLATE
+    ? allAreas.filter(({ id }) => id === worldConfig.spawnAreaId)
+    : worldTemplate === SINGLE_RING_TEMPLATE ? allAreas.filter(({ tier }) => tier < 2) : allAreas;
+  const areaById = new Map(baseAreas.map((area) => [area.id, area]));
+  const baseLocations = worldTemplate === DOUBLE_RING_TEMPLATE
+    ? allLocations : allLocations.filter(({ areaId }) => areaById.has(areaId));
   const courseId = options.courseId ?? EDITOR_COURSE_ID;
   const baseDataVersion = options.baseDataVersion ?? EDITOR_BASE_DATA_VERSION;
   const locationById = new Map(baseLocations.map((location) => [location.id, location]));
@@ -212,6 +213,7 @@ function canonicalAreaAppearance(area) {
 }
 
 function defaultTierLabels(worldTemplate) {
+  if (worldTemplate === FREE_WORLD_TEMPLATE) return [];
   return DEFAULT_EDITOR_TIER_LABELS.filter(({ tier }) => worldTemplate !== SINGLE_RING_TEMPLATE || tier === 1).map((label) => ({
     tier: label.tier,
     text: label.text,
@@ -400,7 +402,7 @@ export function createEditorDocument(options = {}) {
     appearanceCatalogVersion: AREA_APPEARANCE_CATALOG_VERSION,
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
-    ...(worldTemplate === SINGLE_RING_TEMPLATE ? { worldTemplate } : {}),
+    ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
     areas: context.baseAreas.map(canonicalAreaRecord),
     tierLabels: defaultTierLabels(worldTemplate),
     locations: context.baseLocations.map((location) => {
@@ -545,6 +547,7 @@ function rebaseAreas(
   warnings,
   { rejectUnknown = false } = {},
 ) {
+  const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
   const canonical = new Map(
     context.baseAreas.map((area) => [
       area.id,
@@ -552,6 +555,10 @@ function rebaseAreas(
     ]),
   );
   if (!Array.isArray(candidateAreas)) {
+    if (free) {
+      errors.push(issue("invalid-free-areas", "La plantilla Libre requiere una lista de zonas.", "areas"));
+      return [];
+    }
     warnings.push(
       issue(
         "areas-rebased",
@@ -574,7 +581,7 @@ function rebaseAreas(
       continue;
     }
     seen.add(entry.id);
-    if (!context.areaById.has(entry.id)) {
+    if (!free && !context.areaById.has(entry.id)) {
       const target = rejectUnknown ? errors : warnings;
       target.push(
         issue(
@@ -587,7 +594,8 @@ function rebaseAreas(
       );
       continue;
     }
-    if (!Number.isInteger(entry.q) || !Number.isInteger(entry.r)) {
+    const isValidCoordinate = free ? Number.isSafeInteger : Number.isInteger;
+    if (!isValidCoordinate(entry.q) || !isValidCoordinate(entry.r)) {
       errors.push(
         issue(
           "invalid-axial-coordinate",
@@ -595,6 +603,10 @@ function rebaseAreas(
           path,
         ),
       );
+      continue;
+    }
+    if (free && entry.id !== context.worldConfig.spawnAreaId && entry.id !== freeAreaId(entry.q, entry.r)) {
+      errors.push(issue("invalid-free-area-id", `El ID de ${entry.id} no corresponde a su celda en Libre.`, path));
       continue;
     }
     const title = normalizedName(entry.title, EDITOR_TITLE_MAX_LENGTH);
@@ -626,6 +638,17 @@ function rebaseAreas(
       shortTitle,
       appearance: appearance.appearance,
     });
+  }
+
+  if (free) {
+    const required = new Set([context.worldConfig.spawnAreaId, ...context.editorBaselineAreaById.keys()]);
+    for (const id of required) {
+      if (!seen.has(id)) {
+        errors.push(issue("missing-free-area", `La zona ${id} debe conservarse en el mapa Libre.`, "areas"));
+      }
+    }
+    for (const entry of canonical.values()) context.areaById.set(entry.id, entry);
+    return [...canonical.values()];
   }
 
   const missing = context.baseAreas
@@ -1416,19 +1439,27 @@ function materializeEditorDocument(document, context) {
   }
   const learningNodeIds = new Set(document.learningNetwork.nodeIds);
 
-  const areas = structuredClone(context.baseAreas).map((area) => {
-    const placement = areaPlacement.get(area.id);
-    return placement
-      ? {
-          ...area,
-          q: placement.q,
-          r: placement.r,
-          title: placement.title,
-          shortTitle: placement.shortTitle,
-          appearance: structuredClone(placement.appearance),
-        }
-      : { ...area, appearance: canonicalAreaAppearance(area) };
-  });
+  const areas = context.worldTemplate === FREE_WORLD_TEMPLATE
+    ? document.areas.map((placement, order) => {
+        const base = context.baseAreas.find(({ id }) => id === placement.id);
+        return {
+          ...(base ? { ...base, description: "Punto de partida del curso." } : {
+            tier: 1,
+            color: "#24465e",
+            accent: "#8bdcf7",
+            requirements: {},
+            unlockHint: "Sigue la Red de aprendizaje para abrir esta zona.",
+          }),
+          ...structuredClone(placement),
+          order,
+        };
+      })
+    : structuredClone(context.baseAreas).map((area) => {
+        const placement = areaPlacement.get(area.id);
+        return placement
+          ? { ...area, ...structuredClone(placement) }
+          : { ...area, appearance: canonicalAreaAppearance(area) };
+      });
   const locations = [];
   for (const record of document.locations) {
     if (record.lifecycle !== "active") continue;
@@ -1529,6 +1560,7 @@ function validateDraftStructure(document, context) {
   const errors = [];
   const warnings = [];
   const coordinateOwners = new Map();
+  const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
 
   for (const area of document.areas) {
     const key = axialKey(area.q, area.r);
@@ -1545,17 +1577,19 @@ function validateDraftStructure(document, context) {
       coordinateOwners.set(key, area.id);
     }
 
-    const canonicalArea = context.areaById.get(area.id);
-    const expectedTier = canonicalArea?.tier ?? axialDistance(canonicalArea, { q: 0, r: 0 });
-    const actualTier = axialDistance(area, { q: 0, r: 0 });
-    if (actualTier !== expectedTier) {
-      errors.push(
-        issue(
-          "ring-mismatch",
-          `La zona ${area.id} pertenece al anillo ${expectedTier} y no puede situarse en el anillo ${actualTier}.`,
-          "areas",
-        ),
-      );
+    if (!free) {
+      const canonicalArea = context.areaById.get(area.id);
+      const expectedTier = canonicalArea.tier ?? axialDistance(canonicalArea, { q: 0, r: 0 });
+      const actualTier = axialDistance(area, { q: 0, r: 0 });
+      if (actualTier !== expectedTier) {
+        errors.push(
+          issue(
+            "ring-mismatch",
+            `La zona ${area.id} pertenece al anillo ${expectedTier} y no puede situarse en el anillo ${actualTier}.`,
+            "areas",
+          ),
+        );
+      }
     }
     if (area.id === context.worldConfig.spawnAreaId && (area.q !== 0 || area.r !== 0)) {
       errors.push(
@@ -1565,6 +1599,15 @@ function validateDraftStructure(document, context) {
           "areas",
         ),
       );
+    }
+  }
+
+  if (free) {
+    const disconnected = disconnectedFreeAreas(document.areas, context.worldConfig.spawnAreaId);
+    if (disconnected.length) {
+      errors.push(issue("disconnected-free-areas",
+        `Conecta cada zona de Libre con Campamento Base mediante zonas contiguas. Sin conexión: ${disconnected[0].title}.`,
+        "areas"));
     }
   }
 
@@ -1749,7 +1792,8 @@ export function sanitizeEditorDraft(candidate, options = {}) {
   const errors = [];
   const warnings = [];
   if (Object.hasOwn(source, "worldTemplate")
-    && (source.worldTemplate !== SINGLE_RING_TEMPLATE || source.schemaVersion !== EDITOR_DOCUMENT_SCHEMA_VERSION)) {
+    && (![SINGLE_RING_TEMPLATE, FREE_WORLD_TEMPLATE].includes(source.worldTemplate)
+      || source.schemaVersion !== EDITOR_DOCUMENT_SCHEMA_VERSION)) {
     errors.push(issue("unknown-world-template", "La plantilla de zonas no es compatible con este documento.", "worldTemplate"));
   }
   if (options.worldTemplate !== undefined && worldTemplate !== options.worldTemplate) {
@@ -1931,7 +1975,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     appearanceCatalogVersion: AREA_APPEARANCE_CATALOG_VERSION,
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
-    ...(worldTemplate === SINGLE_RING_TEMPLATE ? { worldTemplate } : {}),
+    ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
     areas,
     tierLabels,
     locations,

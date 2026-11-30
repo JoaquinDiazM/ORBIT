@@ -8,6 +8,7 @@ import {
 } from "../core/area-appearance.js";
 import { LOCATIONS } from "../data/locations.js";
 import { AREAS, WORLD_CONFIG } from "../data/world.js";
+import { FREE_WORLD_TEMPLATE, freeAreaId, freeAreaNeighbors } from "./free-world.js";
 import {
   compileContentSource,
   extractLocationContent,
@@ -468,6 +469,24 @@ export class EditorModel {
     };
   }
 
+  addAdjacentArea(areaId, direction) {
+    const source = this.document.areas.find(({ id }) => id === areaId);
+    const position = this.document.worldTemplate === FREE_WORLD_TEMPLATE && source
+      ? freeAreaNeighbors(source, this.document.areas).find((choice) => choice.direction === direction)
+      : null;
+    if (!position) {
+      return mutationFailure(this, "unavailable-free-area", [
+        localIssue("unavailable-free-area", "Selecciona un lado libre de una zona de la plantilla Libre."),
+      ]);
+    }
+    const { q, r } = position;
+    const id = freeAreaId(q, r);
+    const title = `Zona (${q}, ${r})`;
+    const candidate = structuredClone(this.document);
+    candidate.areas.push({ id, q, r, title, shortTitle: title, appearance: DEFAULT_AREA_APPEARANCE });
+    return this.#commit(candidate, "area-added", { areaId: id, q, r });
+  }
+
   moveArea(areaId, positionOrQ, optionalR) {
     const position =
       typeof positionOrQ === "object" && positionOrQ !== null
@@ -579,7 +598,7 @@ export class EditorModel {
 
   renameArea(areaId, namesOrTitle, optionalShortTitle) {
     const current = this.document.areas.find((area) => area.id === areaId);
-    if (!current || !this.baseAreaById.has(areaId)) {
+    if (!current) {
       return mutationFailure(
         this,
         "unknown-area",
@@ -674,7 +693,7 @@ export class EditorModel {
       );
     }
     const current = this.document.areas.find((area) => area.id === areaId);
-    if (!current || !this.baseAreaById.has(areaId)) {
+    if (!current) {
       return mutationFailure(
         this,
         "unknown-area",
@@ -816,7 +835,7 @@ export class EditorModel {
         [localIssue("non-editable-location-kind", "Spider solo crea lesson, mission o npc.")],
       );
     }
-    if (!this.baseAreaById.has(areaId)) {
+    if (!this.areas.some(({ id }) => id === areaId)) {
       return mutationFailure(
         this,
         "unknown-location-area",
@@ -1013,7 +1032,7 @@ export class EditorModel {
       x: placement?.x,
       y: placement?.y,
     };
-    if (!this.baseAreaById.has(areaId)) {
+    if (!this.areas.some(({ id }) => id === areaId)) {
       return mutationFailure(
         this,
         "unknown-location-area",

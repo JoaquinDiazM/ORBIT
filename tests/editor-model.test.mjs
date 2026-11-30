@@ -3,8 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { ProgressStorage } from "../src/core/storage.js";
-import { createEditorDocument, EDITOR_DOCUMENT_SCHEMA_VERSION } from "../src/editor/editor-document.js";
+import { createEditorDocument, EDITOR_DOCUMENT_SCHEMA_VERSION, sanitizeEditorDraft } from "../src/editor/editor-document.js";
 import { EditorModel } from "../src/editor/editor-model.js";
+import { FREE_WORLD_TEMPLATE, freeAreaId } from "../src/editor/free-world.js";
+import { createCourseEdition, materializeCourseEdition } from "../src/core/course-edition.js";
 import { LOCATIONS } from "../src/data/locations.js";
 
 const EDITOR_KEY = "orbit-editor:v6:electromagnetism-applied";
@@ -59,6 +61,71 @@ function location(snapshot, id) {
   const document = snapshot.document ?? snapshot;
   return document.locations.find((entry) => entry.id === id);
 }
+
+test("Libre crece desde Base por lados libres y conserva sus zonas al reabrir", () => {
+  const storage = new RejectingStorage();
+  const editor = new EditorModel({ storage, worldTemplate: FREE_WORLD_TEMPLATE });
+  assert.deepEqual(editor.getSnapshot().document.areas.map(({ id }) => id), ["origin"]);
+  assert.deepEqual(editor.getSnapshot().tierLabels, []);
+  const east = editor.addAdjacentArea("origin", 0);
+  assert.equal(east.ok, true);
+  assert.equal(east.detail.areaId, freeAreaId(1, 0));
+  assert.equal(editor.addAdjacentArea("origin", 0).ok, false);
+  assert.equal(editor.addAdjacentArea("unknown", 3).ok, false);
+  const branch = editor.addAdjacentArea(east.detail.areaId, 1);
+  assert.equal(branch.ok, true);
+  assert.equal(editor.addAdjacentArea("origin", 3).ok, true);
+  assert.equal(editor.undo().ok, true);
+  assert.equal(area(editor.getSnapshot(), freeAreaId(-1, 0)), undefined);
+  assert.equal(editor.redo().ok, true);
+  assert.equal(editor.renameArea(branch.detail.areaId, "Rama de ensayo").ok, true);
+  const beforeUndo = JSON.parse(editor.exportDocument());
+  assert.equal(editor.undo().ok, true);
+  assert.notEqual(area(editor.getSnapshot(), branch.detail.areaId).title, "Rama de ensayo");
+  assert.equal(editor.redo().ok, true);
+  storage.rejectWrites = true;
+  assert.equal(editor.addAdjacentArea("origin", 2).reason, "storage-write-failed");
+  const reopened = new EditorModel({ storage, worldTemplate: FREE_WORLD_TEMPLATE, readOnly: true });
+  assert.deepEqual(JSON.parse(reopened.exportDocument()).areas, beforeUndo.areas);
+  assert.equal(reopened.addAdjacentArea("origin", 2).reason, "profile-read-only");
+
+  const island = structuredClone(beforeUndo);
+  const style = island.areas[0].appearance;
+  for (const q of [6, 7]) {
+    island.areas.push({ id: freeAreaId(q, 0), q, r: 0, title: "Isla", shortTitle: "Isla", appearance: style });
+  }
+  const rejected = sanitizeEditorDraft(island);
+  assert.equal(rejected.ok, false);
+  assert.ok(rejected.errors.some(({ code }) => code === "disconnected-free-areas"));
+  assert.deepEqual(JSON.parse(editor.exportDocument()).areas, beforeUndo.areas);
+});
+
+test("una edición Libre supera 19 zonas y todas son alcanzables al importar", async () => {
+  const editor = new EditorModel({ storage: new MemoryStorage(), worldTemplate: FREE_WORLD_TEMPLATE });
+  let areaId = "origin";
+  let previous = "vector-workshop";
+  for (let index = 0; index < 20; index += 1) {
+    const added = editor.addAdjacentArea(areaId, 0);
+    assert.equal(added.ok, true);
+    areaId = added.detail.areaId;
+    const created = editor.createLocation({ kind: "lesson", areaId });
+    assert.equal(created.ok, true);
+    assert.equal(editor.connectLocations(previous, created.detail.locationId).ok, true);
+    previous = created.detail.locationId;
+  }
+  const exported = editor.exportDocument();
+  const template = createEditorDocument();
+  const edition = await createCourseEdition(exported, {
+    courseId: template.courseId,
+    baseDocument: template,
+    trustedNextLocationSequence: template.nextLocationSequence,
+  });
+  const loaded = await materializeCourseEdition(edition);
+  assert.equal(loaded.editorDocument.worldTemplate, FREE_WORLD_TEMPLATE);
+  assert.deepEqual(loaded.editorDocument.areas, JSON.parse(exported).areas);
+  assert.equal(loaded.validation.simulation.unlockedAreas.size, 21);
+  assert.ok(loaded.areas.some(({ id, q, r }) => id === freeAreaId(20, 0) && q === 20 && r === 0));
+});
 
 test("inicializa, persiste y entrega snapshots independientes", () => {
   const storage = new MemoryStorage();

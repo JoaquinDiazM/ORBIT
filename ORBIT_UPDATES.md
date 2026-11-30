@@ -266,13 +266,13 @@ Sin propuestas pendientes de clasificar.
 
 - Versión: `1.3.3`
 - Estado de la cohorte: `abierta`
-- IDs: `UPD-052`, `UPD-053`
+- IDs: `UPD-052`, `UPD-053`, `UPD-054`, `UPD-055`, `UPD-056`, `UPD-057`, `UPD-058`, `UPD-059`, `UPD-060`, `UPD-061`, `UPD-062`
 
 ## Actualizaciones activas
 
 ### UPD-052 — Plantilla Libre en Bee
 
-- Estado: `propuesto`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.3.3`
 
@@ -286,7 +286,7 @@ cualquier dirección y cantidad.
 - Objetivo observable: al crear un curso, Bee permite partir de la plantilla
   Libre y agregar zonas en posiciones hexagonales libres, sin anillos
   obligatorios ni cupos de zonas impuestos por la plantilla.
-- Propuesta de inicio: un Campamento Base fijo. Docente puede agregar una zona
+- Decisión confirmada: un Campamento Base fijo. Docente puede agregar una zona
   junto a cualquiera de las existentes, en cualquiera de sus seis lados libres.
   Esto permite ramificar el mapa y mantiene la continuidad desde Base.
 - Criterios: crear un mapa irregular en varias direcciones, superar las 19
@@ -301,12 +301,28 @@ cualquier dirección y cantidad.
 
 #### Preguntas bloqueantes
 
-- Confirmar si Libre comienza solo con Base y crece por zonas contiguas.
-  Si debe admitir islas separadas, definir cómo se alcanzan y desbloquean.
+- Ninguna. JoaquinDiazM autorizó el 2026-11-29 el inicio con Base y el
+  crecimiento por zonas contiguas.
 
 #### Implementación y revisión
 
-- Resultado: pendiente de definición y autorización de JoaquinDiazM.
+- Base revisada: `69e0f2d`, con UPD-053 ya incorporado localmente.
+- Rutas propias: Bee, documento y modelo editoriales, carga de plantillas,
+  guía del Editor y pruebas del modelo.
+- Resultado: Libre abre con Base y permite agregar zonas desde los lados
+  libres de la zona seleccionada. La contigüidad se valida al importar y los
+  IDs se ligan a la celda. Bee separa el borrador de Libre de los anillos.
+- Pruebas automáticas: `npm run check` pasó en copia aislada con 724 pruebas
+  aprobadas, 5 omitidas y 0 fallos. Los casos nuevos cubren persistencia,
+  deshacer/rehacer, fallo de guardado, modo consulta, islas rechazadas e
+  importación de una edición con 21 zonas alcanzables por progresión normal.
+- Preflight del entorno: 4173 libre al terminar el sondeo HTTP. Editor,
+  ORBIT y el módulo de Libre respondieron `200` con `Cache-Control: no-store`.
+  Fuente, `dist` y `build-info.json` concordantes. Sin lock, journal,
+  tombstone ni proceso de autoría o sondeo del agente.
+- Revisión manual humana: pendiente. Abrir Edge con el servicio iniciado
+  desde VS Code, entrar a Bee, elegir Libre, crear dos ramas, recargar,
+  exportar y reimportar. [Guion en la guía del Editor](docs/EDITOR_GUIDE.md#libre).
 
 ### UPD-053 — Recuperar la actualización de ORBIT en Windows
 
@@ -353,18 +369,218 @@ prefiere resolverlo manteniendo la protección.
   con los argumentos de Tauri, reemplazó el 1.3.1 oficial y reabrió ORBIT con
   el servidor guardado y el mismo arranque de Windows.
   [GitHub Actions](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46315608223).
-- Preflight: copia temporal, PID y puerto 4173 comprobados antes y después
+- Preflight del entorno: copia temporal, PID y puerto 4173 comprobados antes y después
   del sondeo. ORBIT y Editor respondieron `200` con `Cache-Control: no-store`.
   Versiones, build ID y revisión de curso concordaron con el checkout
   canónico. Sin lock, journal ni tombstone de autoría activo.
 - Candidata: [1.3.3-rc.1](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.3.3-rc.1),
   preliminar de Windows firmada y con los tres hashes de sus archivos
   verificados. GitHub sigue resolviendo el canal estable a 1.3.2.
-- Revisión humana pendiente: ejecutar el instalador de la preliminar sobre
-  1.3.1 con McAfee activo y elegir **No desinstalar** si se ofrece. Confirmar
-  reapertura, servidor y avance. La prueba del clic **Instalar y reiniciar**
-  queda pendiente para el canal estable. Si falla, registrar el código de
-  Windows que muestre el instalador.
+- Revisión manual humana: en «Corrige el actualizador y McAfee», JoaquinDiazM instaló
+  la preliminar y abrió ORBIT desde su acceso directo. El hilo verificó que
+  el binario instalado era 1.3.3-rc.1 y que el enlace del servidor se conservó.
+  El lanzador de la preliminar aún mostraba 1.3.2, la versión de sus notas.
+  La aceptación formal y la prueba del clic **Instalar y reiniciar** desde
+  el canal estable siguen pendientes.
+
+### UPD-054 — Preferencias iniciales de sonido y de Red
+
+- Estado: `faltan-detalles`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Empezar con ambos sonidos al 50 % y Directo en la Red de aprendizaje de Visual. Guardar los cambios del usuario entre sesiones.
+
+#### Especificación elaborada por el agente
+
+- Un perfil o curso sin preferencias arranca con Ambiente y Efectos al 50 % y filtro **Directo**. Ajustar cualquier valor y reabrir conserva lo elegido. Verificar cuentas del servidor y perfiles locales sin sobrescribir preferencias previas. Visual ofrece por separado **Directa** como modo de navegación; confirmar que el pedido se refiere al filtro **Directo**.
+
+#### Preguntas bloqueantes
+
+- Confirmar el filtro **Directo** en la sección Red de aprendizaje.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-055 — Quitar el aviso sobre el mapa al acercarse a un nodo
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Retirar el aviso flotante con la tecla E y el nombre del lugar que aparece al recorrer el mapa, según la captura adjunta.
+
+#### Especificación elaborada por el agente
+
+- Acercarse a un nodo no abre ese aviso. La interacción conserva el alcance, la tecla E en Windows y el toque en Android. Comprobar que los marcadores y la información accesible siguen identificando los nodos.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-056 — Quitar la leyenda fija de teclas de Windows
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Retirar la leyenda de teclas de la esquina inferior derecha de Windows.
+
+#### Especificación elaborada por el agente
+
+- La esquina queda libre en el cliente Windows y **Ajustes → Ayuda** conserva la lista de teclas. Comprobar que todos los atajos siguen funcionando.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-057 — Panel superior retráctil con marco y fondo
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Plegar el panel superior en Windows y Android, recuperar su marco y fondo y retirar la sección de Transporte.
+
+#### Especificación elaborada por el agente
+
+- Un control en el borde superior pliega y despliega el panel. El menú izquierdo y las ventanas de nodos recuperan el espacio vertical al plegar, también en Android horizontal. El panel abierto recupera el recuadro de las capturas del README y deja de mostrar el transporte activo.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-058 — Renombrar Biblioteca a Formulario
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Usar un icono de cuaderno para Biblioteca, llamarla Formulario y renombrar su submenú Formulario a Fórmulas.
+
+#### Especificación elaborada por el agente
+
+- El cuaderno identifica **Formulario** y la opción **Fórmulas** abre el panel de fórmulas con sus desbloqueos actuales. Verificar menú expandido, iconos solos y teclado.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-059 — Gadgets como entrada principal con brújula
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Sacar Gadgets de Formulario y situarlo al nivel de Contenido y Ajustes con un icono de brújula.
+
+#### Especificación elaborada por el agente
+
+- Gadgets se abre directamente desde el menú principal en ambos tamaños del menú y conserva las herramientas y sus requisitos de acceso.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-060 — Integrar el Glosario en las referencias del Formulario
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Eliminar el submenú Glosario y distribuir sus entradas en los otros submenús, especialmente Fórmulas y Símbolos.
+
+#### Especificación elaborada por el agente
+
+- Inventariar cada entrada del Glosario, asignar un destino por significado y conservar definiciones, referencias y requisitos aplicables. Verificar que el contenido quede localizable desde el menú. Los cambios de fuente académica seguirán el recorrido de Spider y su preview cuando corresponda.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-061 — Retirar la nota demostrativa de Ayuda
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Quitar de Ajustes → Ayuda el texto sobre contenido demostrativo y preparación de la arquitectura para unidades completas.
+
+#### Especificación elaborada por el agente
+
+- El párrafo indicado deja de aparecer en Ayuda. Revisar las instrucciones de teclas y los demás controles de ese panel.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
+### UPD-062 — Volver a Inicio en Android con un botón compacto
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.3.3`
+
+#### Solicitud original
+
+Reemplazar la cinta superior nativa de Android con un botón **>>** en la esquina superior derecha.
+
+#### Especificación elaborada por el agente
+
+- El botón vuelve al lanzador desde el curso y la demo. Conserva etiqueta accesible, respeta el área segura y no reserva una franja superior. Probar junto al control de plegado de UPD-057 en Android horizontal.
+
+#### Preguntas bloqueantes
+
+- Ninguna para autorizar el alcance descrito.
+
+#### Implementación y revisión
+
+- Resultado: pendiente de autorización de JoaquinDiazM.
+
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

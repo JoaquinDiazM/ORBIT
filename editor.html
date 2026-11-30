@@ -333,10 +333,11 @@
               <div class="editor-bee-actions">
                 <a class="dock-button" href="./editor.html">Doble anillo</a>
                 <a class="dock-button" href="./editor.html?template=single-ring">Anillo simple</a>
+                <a class="dock-button" href="./editor.html?template=free">Libre</a>
               </div>
-              <p class="editor-intro">El anillo simple abre un borrador de curso nuevo. Usa Exportar para crearlo desde Administración.</p>
+              <p class="editor-intro">Anillo simple y Libre abren borradores de cursos nuevos. Usa Exportar para crearlos desde Administración.</p>
             </section>
-            <p class="editor-intro">Haz clic para seleccionar una zona. Arrástrala más allá del umbral visible para intercambiarla con otra del mismo nivel. La Base está fija y los niveles nunca se mezclan.</p>
+            <p id="editor-ring-area-help" class="editor-intro">Haz clic para seleccionar una zona. Arrástrala más allá del umbral visible para intercambiarla con otra del mismo nivel. La Base está fija y los niveles nunca se mezclan.</p>
 
             <section class="editor-ring-group" aria-labelledby="editor-base-heading">
               <h3 id="editor-base-heading">Base</h3>
@@ -350,11 +351,19 @@
               <h3 id="editor-ring-two-heading">Nivel 2</h3>
               <div id="editor-ring-two-list" class="editor-area-list"></div>
             </section>
-            <div class="editor-bee-actions">
+            <div id="editor-ring-swap-actions" class="editor-bee-actions">
               <button id="editor-area-previous" type="button">Intercambiar anterior</button>
               <button id="editor-area-next" type="button">Intercambiar siguiente</button>
             </div>
             <p id="editor-selected-area-summary" class="callout">Selecciona una zona de los niveles 1 o 2.</p>
+            <section id="editor-free-area-controls" class="editor-bee-metadata" aria-labelledby="editor-free-area-heading" hidden>
+              <h3 id="editor-free-area-heading">Agregar zona contigua</h3>
+              <p class="editor-intro">Selecciona una zona y elige uno de sus lados libres.</p>
+              <div class="editor-form-stack">
+                <label>Lado libre<select id="editor-free-area-direction"></select></label>
+                <button id="editor-add-free-area" type="button">Agregar zona</button>
+              </div>
+            </section>
             <section class="editor-bee-metadata" aria-labelledby="editor-area-name-heading">
               <h3 id="editor-area-name-heading">Nombre de la zona</h3>
               <div class="editor-form-stack">
@@ -364,7 +373,7 @@
                 <button id="editor-apply-area-name" type="button">Guardar nombres</button>
               </div>
             </section>
-            <section class="editor-bee-metadata" aria-labelledby="editor-tier-label-heading">
+            <section id="editor-ring-label-controls" class="editor-bee-metadata" aria-labelledby="editor-tier-label-heading">
               <h3 id="editor-tier-label-heading">Rótulo del nivel</h3>
               <p class="editor-intro">También puedes seleccionar y arrastrar el rótulo directamente en el mapa.</p>
               <div class="editor-form-stack">

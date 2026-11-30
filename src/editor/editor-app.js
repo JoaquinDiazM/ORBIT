@@ -6,6 +6,7 @@ import { createWorldIndex, getLocationWorldPosition } from "../core/world-graph.
 import { Camera2D } from "../game/camera.js";
 import { EDITOR_LOCATION_SAFE_MARGIN } from "./editor-document.js";
 import { findTierLabelAtWorldPoint, getTierLabelLayouts } from "./editor-renderer.js";
+import { FREE_WORLD_TEMPLATE } from "./free-world.js";
 
 const POINTER_NODE_RADIUS_PX = 27;
 const EDITOR_FIT_PADDING = 120;
@@ -720,6 +721,7 @@ export class EditorApp {
       const area = this.#areaAt(world, scene.snapshot);
       if (area) {
         this.selectArea(area.id);
+        if (scene.snapshot.document?.worldTemplate === FREE_WORLD_TEMPLATE) return;
         if (area.tier === 0) {
           this.#emit("fixed-origin", {
             message: "Campamento Base permanece fijo en el centro.",
