@@ -4463,3 +4463,109 @@ Transporte, gadget y Debugger siguen sin edición de contenido ni metadatos.
   transportes, gadgets ni Debugger. Solicitó corregir la entrada desde Squid.
   Corrección aprobada por JoaquinDiazM el 2026-11-30.
   [Guion para JoaquinDiazM](reviews/UPD-063-067.md).
+
+## ORBIT 1.3.5 — 2026-11-30
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-068`, `UPD-069`
+- Commit de release: `94f5368b615a74efb59168e35daa655e9bfb3c04`
+- Verificación del release: [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46492427793), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46492427867) e [instalador firmado y transición en Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46492427863).
+- Pruebas automáticas del release: 733 aprobadas, 5 omitidas y 0 fallos. Se verificaron los seis adjuntos, la integridad del paquete de servidor, el APK con el certificado de 1.3.4 y la firma de Windows. La transición automatizada desde ORBIT 1.3.1 preservó la dirección guardada y no reinició Windows.
+
+### UPD-068 — Eliminar zonas de Bee aunque el borrador quede incompleto
+
+- Estado: `publicado`
+- Versión publicada: `1.3.5`
+- Fecha: 2026-11-30.
+- Commit de release: `94f5368b615a74efb59168e35daa655e9bfb3c04`
+- Resultado: Bee retira zonas del borrador y conserva los nodos para reubicarlos en Spider.
+- Tipo: `bug`
+- Versión objetivo: `1.3.5`
+
+#### Solicitud original
+
+Bee debe permitir eliminar cualquier zona salvo la que cumple la función de Inicio.
+La presencia de nodos pendientes de reubicación o una configuración de mapa temporalmente
+inválida debe poder formar parte del trabajo intermedio de edición.
+
+#### Especificación elaborada por el agente
+
+- Objetivo observable: eliminar una zona ocupada o una zona que conecta partes del mapa y
+  continuar editando el borrador, incluso después de recargarlo.
+- Decisiones confirmadas: la zona de Inicio está protegida mientras tenga esa función.
+  Los mapas incompletos son admisibles durante la edición. Cohorte cerrada con dos updates.
+- Manejo autorizado: dejar los nodos afectados pendientes de reubicación, con sus IDs,
+  contenido y conexiones conservados. Deben poder localizarse y reubicarse desde las
+  herramientas de nodos. Los nodos ya guardados en Inventario siguen recuperables.
+- Criterios de aceptación: eliminar una zona con nodos en un mapa de prueba, recargar,
+  recuperarlos desde el Editor y reubicarlos. Eliminar una zona puente y comprobar que el
+  borrador conserva los dos sectores. La validación identifica ubicaciones pendientes y
+  zonas desconectadas hasta que se corrijan. Deshacer restaura la zona y su distribución.
+  El intento sobre la zona de Inicio se bloquea.
+- Fuera de alcance: borrar nodos automáticamente o cambiar las reglas de apertura de zonas.
+- Invariantes: IDs estables, una zona inicial y una cartografía conectada para las ediciones
+  aplicables. La revisión de borradores actualiza la decisión editorial del ADR 0016.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Base revisada: ORBIT 1.3.4, `d2f812997fa22e19fbf6c6ae07811bb0abf4c4d2`.
+- Hallazgo: `removeArea` bloquea primero los nodos presentes, incluidos los inventariados.
+  La validación también detecta las zonas desconectadas y las ubicaciones sin zona.
+- Autorización y aprobación explícitas de JoaquinDiazM: 2026-11-30. Exime la revisión humana.
+- Resultado: Bee confirma el borrado de cualquier zona que no sea Inicio. Mover identifica
+  el nodo activo como «Sin zona» y permite reubicarlo. Inventario conserva sus nodos
+  y permite reinsertarlos al elegir una zona existente. Validar bloquea ubicaciones
+  activas pendientes y sectores desconectados.
+- Pruebas automáticas: persistencia, reapertura, historial, reubicación, Inventario,
+  edición aplicable tras reparar y selección en el mapa cubiertas en las suites editoriales.
+- Preflight del entorno: 4173 libre, sin journals ni locks activos del helper. La prueba
+  integral de release usa una copia desechable y almacenamiento aislado.
+- Revisión manual humana: omitida por decisión explícita de JoaquinDiazM.
+
+### UPD-069 — Simplificar los controles de Spider y Squid
+
+- Estado: `publicado`
+- Versión publicada: `1.3.5`
+- Fecha: 2026-11-30.
+- Commit de release: `94f5368b615a74efb59168e35daa655e9bfb3c04`
+- Resultado: Spider y Squid ofrecen desplegables y los controles de Spider se simplifican.
+- Tipo: `feature`
+- Versión objetivo: `1.3.5`
+
+#### Solicitud original
+
+Quitar las flechas del inspector de Spider → Mover y el aviso «Este nodo pertenece a la
+Red de aprendizaje. Al retirarlo también se eliminan sus conexiones incidentes.» en
+Spider → Conectar. Reunir Mover y Conectar en un desplegable de Spider, y Crear, Modificar
+e Inventario en otro de Squid.
+
+#### Especificación elaborada por el agente
+
+- Objetivo observable: cada ventana muestra un selector compacto con su modo actual.
+- Decisiones confirmadas: Spider y Squid mantienen sus respectivos modos. Cohorte cerrada
+  con dos updates.
+- Criterios de aceptación: recorrer todos los modos con ratón, teclado y tacto. Mover conserva
+  el arrastre, el ajuste por coordenadas y las flechas del teclado sobre el mapa. Conectar
+  conserva sus operaciones y omite el aviso citado. Cada desplegable refleja el modo activo
+  al entrar desde el menú y al abrir un modo desde otra acción editorial.
+- Fuera de alcance: modificar permisos, efectos de las operaciones sobre la Red o el Inventario.
+- Invariantes: acceso por teclado y mismas reglas de edición y consulta en ambos perfiles.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Base revisada: ORBIT 1.3.4, `d2f812997fa22e19fbf6c6ae07811bb0abf4c4d2`.
+- Autorización y aprobación explícitas de JoaquinDiazM: 2026-11-30. Exime la revisión humana.
+- Resultado: cada herramienta tiene un desplegable nativo. Mover conserva sus
+  coordenadas, arrastre y atajos de mapa. Conectar omite el aviso especificado.
+- Pruebas automáticas: contrato de opciones y paneles, navegación editorial,
+  permisos de consulta y operaciones de mapa cubiertos en las suites editoriales.
+- Preflight del entorno: mismo entorno aislado que UPD-068.
+- Revisión manual humana: omitida por decisión explícita de JoaquinDiazM.
