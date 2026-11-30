@@ -119,7 +119,6 @@ const RENDER_FOCUS_FALLBACKS = Object.freeze({
     "editor-connect-location",
   ],
   inventory: ["editor-inventory-search", "editor-inventory-kind"],
-  area: ["editor-area-id"],
 });
 
 export function restoreEditorRenderFocus(
@@ -363,9 +362,32 @@ export function getInventoryLocations(snapshot = {}) {
   );
 }
 
-export function getEditableActiveLocations(snapshot = {}) {
-  return (Array.isArray(snapshot.locations) ? snapshot.locations : []).filter((location) =>
-    EDITABLE_LOCATION_KINDS.has(location?.kind)
+function getActiveInventoryLocations(snapshot) {
+  return snapshot.locations.filter(isEditorInventoryLocation);
+}
+
+export function getInventoryActionLocation(snapshot, type, locationId) {
+  if (type === "inventory") {
+    return getActiveInventoryLocations(snapshot).find(({ id }) => id === locationId);
+  }
+  if (type === "delete" && !PROTECTED_LOCATION_IDS.has(locationId)) {
+    return getInventoryLocations(snapshot).find(({ id, kind }) =>
+      id === locationId && EDITABLE_LOCATION_KINDS.has(kind));
+  }
+  return undefined;
+}
+
+function normalizeAreaSearch(value) {
+  return value.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, "");
+}
+
+export function filterEditorAreas(areas, search) {
+  const term = normalizeAreaSearch(search);
+  if (!term) return areas;
+  return areas.filter(({ id, q, r, title, shortTitle }) =>
+    [id, title, shortTitle, `${q},${r}`, `hex(${q},${r})`].some((value) =>
+      normalizeAreaSearch(value ?? "").includes(term),
+    ),
   );
 }
 
@@ -593,8 +615,8 @@ export class EditorUIController {
       confirmInventoryAction: query("#editor-confirm-inventory-action"),
       cancelInventoryAction: query("#editor-cancel-inventory-action"),
       inventoryStatus: query("#editor-inventory-status"),
-      areaList: query("#editor-area-list"),
-      selectedAreaSummary: query("#editor-selected-area-summary"),
+      areaSearch: query("#editor-area-search"),
+      areaSelect: query("#editor-area-select"),
       freeAreaControls: query("#editor-free-area-controls"),
       freeAreaDirection: query("#editor-free-area-direction"),
       addFreeArea: query("#editor-add-free-area"),
@@ -710,6 +732,8 @@ export class EditorUIController {
       "editor-location-id",
       "editor-inventory-search",
       "editor-inventory-kind",
+      "editor-area-search",
+      "editor-area-select",
       "editor-area-id",
     ]);
     for (const panel of [this.elements.spiderPanel, this.elements.squidPanel, this.elements.beePanel]) {
@@ -934,6 +958,12 @@ export class EditorUIController {
       event.preventDefault();
       this.#cancelInventoryAction();
     });
+    this.elements.areaSearch.addEventListener("input", () => {
+      this.#renderAreaPicker(this.model.getSnapshot().areas, this.app.getState().selectedAreaId);
+    });
+    this.elements.areaSelect.addEventListener("change", () => {
+      if (this.elements.areaSelect.value) this.app.selectArea(this.elements.areaSelect.value);
+    });
     this.elements.moveArea.addEventListener("click", () => {
       const { selectedAreaId } = this.app.getState();
       const result = this.model.moveLayoutArea(selectedAreaId, {
@@ -986,7 +1016,7 @@ export class EditorUIController {
       const areaId = dialog.dataset.areaId;
       dialog.close();
       if (this.#report(this.model.removeArea(areaId), "Zona eliminada. Puedes deshacer el cambio.")) {
-        this.elements.areaList.querySelector("button")?.focus({ preventScroll: true });
+        this.elements.areaSearch.focus({ preventScroll: true });
       }
     });
     this.elements.bowerbirdArea.addEventListener("change", () => {
@@ -1824,16 +1854,9 @@ export class EditorUIController {
   }
 
   #requestInventoryAction(type, locationId) {
-    const snapshot = this.model.getSnapshot();
-    const location = [
-      ...getEditableActiveLocations(snapshot),
-      ...getInventoryLocations(snapshot),
-    ].find((entry) => entry.id === locationId);
+    if (this.readOnly) return;
+    const location = getInventoryActionLocation(this.model.getSnapshot(), type, locationId);
     if (!location) return;
-    if (type === "delete" && PROTECTED_LOCATION_IDS.has(locationId)) {
-      this.toast(`${locationId} es un nodo académico protegido y no puede borrarse.`, "warning");
-      return;
-    }
     const impact = this.model.getLocationLifecycleImpact?.(locationId);
     const incidentConnections = getIncidentConnectionLabels(
       locationId,
@@ -2316,7 +2339,7 @@ export class EditorUIController {
   }
 
   #renderInventoryControls(snapshot, appState) {
-    const active = snapshot.locations.filter(isEditorInventoryLocation);
+    const active = getActiveInventoryLocations(snapshot);
     const inventory = getInventoryLocations(snapshot);
     const term = this.elements.inventorySearch.value.trim().toLocaleLowerCase("es");
     const kind = this.elements.inventoryKind.value;
@@ -2469,25 +2492,30 @@ export class EditorUIController {
     }
   }
 
+  #renderAreaPicker(areas, selectedAreaId) {
+    const matches = filterEditorAreas(areas, this.elements.areaSearch.value);
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.disabled = true;
+    placeholder.textContent = matches.length ? "Selecciona una zona" : "Sin coincidencias";
+    const options = matches.map((area) => {
+      const option = document.createElement("option");
+      option.value = area.id;
+      option.textContent = `${area.title ?? area.shortTitle} · (${area.q}, ${area.r})${area.initial ? " · Inicio" : ""}`;
+      return option;
+    });
+    const select = this.elements.areaSelect;
+    select.replaceChildren(placeholder, ...options);
+    select.value = matches.some(({ id }) => id === selectedAreaId) ? selectedAreaId : "";
+    select.disabled = matches.length === 0;
+  }
+
   #renderAreaControls(snapshot, appState) {
     const selected = snapshot.areas.find((area) => area.id === appState.selectedAreaId);
     const areaChanged = selected?.id !== this.lastRenderedAreaId;
     this.lastRenderedAreaId = selected?.id ?? null;
-    const buttons = snapshot.areas.map((area) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = (area.shortTitle ?? area.title) + (area.initial ? " · Inicio" : "");
-      button.title = area.title + " · hex(" + area.q + ", " + area.r + ")";
-      button.dataset.areaId = area.id;
-      button.dataset.editorFocusKey = "area:" + area.id;
-      button.setAttribute("aria-pressed", String(area.id === selected?.id));
-      button.addEventListener("click", () => this.app.selectArea(area.id));
-      return button;
-    });
-    this.elements.areaList.replaceChildren(...buttons);
-    this.elements.selectedAreaSummary.textContent = selected
-      ? selected.title + " · hex(" + selected.q + ", " + selected.r + ")"
-      : "Selecciona una zona.";
+    if (areaChanged) this.elements.areaSearch.value = "";
+    this.#renderAreaPicker(snapshot.areas, selected?.id);
     this.elements.areaId.value = selected?.id ?? "";
     for (const [control, value] of [
       [this.elements.areaTitle, selected?.title],

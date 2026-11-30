@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-063 — Bee con edición libre de zonas
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -317,15 +317,19 @@ el mapa siga conectado. Quitar las plantillas, los anillos y sus rótulos.
   zonas. La zona de inicio es reemplazable y el mapa conserva su conectividad.
   Hay cobertura de celdas ocupadas, rechazo de islas, reapertura, publicación
   y aparición del jugador en la nueva zona inicial.
-- Pruebas automáticas: `npm run check` en copia aislada, 728 aprobadas,
-  5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
+  El selector de Bee filtra por nombre, ID y coordenadas. El cuadro amarillo se retiró.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30. Confirmó que el validador
+  distingue qué zonas pueden ser iniciales. Autorizó sustituir la cuadrícula por
+  un buscador y quitar el cuadro amarillo, con revisión automática de ese ajuste.
+  [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-064 — Incorporar Squid al menú de ORBIT Editor
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -363,7 +367,8 @@ Spider en el menú Editor. Mover a Squid Crear, Modificar e Inventario.
   5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30 en el chat de coordinación.
+  [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-065 — Reducir la altura del botón del panel superior
 
@@ -378,9 +383,9 @@ alto. Con el panel plegado, recuperar más altura que en 1.3.3.
 
 #### Especificación elaborada por el agente
 
-- El botón mantiene una proporción visual de 2:1. Al minimizar, el espacio
-  vertical reservado baja y el menú lateral y las ventanas aprovechan la altura
-  recuperada. En Android, el control queda accesible junto al botón de Inicio.
+- El botón 2:1 se centra bajo la barra. Al plegar, los paneles y el menú suben
+  a su margen superior. Si una ventana ancha lo cubre, se puede recuperar el
+  acceso al estrechar o cerrar la ventana. En Android queda separado de Inicio.
 - Comparar el espacio del menú y de una ventana de nodo en Windows y Android
   horizontal antes y después de plegar. Verificar que se pueda volver a desplegar
   con teclado o toque y que los controles superiores sigan siendo accesibles.
@@ -394,18 +399,23 @@ alto. Con el panel plegado, recuperar más altura que en 1.3.3.
 - Autorizada el 2026-11-30. JoaquinDiazM confirmó el doble de ancho que de alto.
 - Base revisada: `be3ce87`.
 - Rutas propias: estilos compartidos del panel superior.
-- Resultado: El botón mide 3,2 por 1,6 rem. El panel plegado reserva 1,65 rem.
-  Se verificaron la proporción, estilos y estado accesible por automatización.
-  La comprobación física en Android queda en la revisión humana.
-- Pruebas automáticas: `npm run check` en copia aislada, 728 aprobadas,
-  5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
+- Resultado: el botón mide 3,2 por 1,6 rem.
+  En la corrección, el botón 2:1 queda debajo del centro de la barra. Al plegar,
+  el menú y las ventanas recuperan el margen superior. Las ventanas se superponen
+  al botón. La validación visual y táctil corresponde a la revisión humana.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
+- Revisión manual humana: JoaquinDiazM no aprobó la primera posición. El 2026-11-30 pidió centrar
+  el botón bajo la barra y liberar su altura al plegar. Si una ventana se
+  ensancha sobre el botón, la ventana debe quedar delante.
+  Comprobación humana de la corrección pendiente.
+  [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-066 — Retirar el aviso de decoración de Bowerbird
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.3.4`
 
@@ -435,7 +445,8 @@ concede progreso.» de Bowerbird.
   5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
+- Revisión manual humana: Aprobada por JoaquinDiazM el 2026-11-30 en el chat de coordinación.
+  [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-067 — Ampliar el Inventario de Squid y convertir el nodo Base en ORBIT
 
@@ -478,11 +489,17 @@ Transporte, gadget y Debugger siguen sin edición de contenido ni metadatos.
   y protege sus datos y su borrado definitivo. ORBIT conserva el ID base-camp
   y su cuerpo. Se verificaron la acción de Debugger, la carga y reimportación
   de documentos anteriores y el recorrido de aplicación.
-- Pruebas automáticas: `npm run check` en copia aislada, 728 aprobadas,
-  5 omitidas y 0 fallos. Build `dba4fa5ea5f7`.
+  La corrección sustituye el filtro de autoría que bloqueaba el diálogo Guardar.
+  La lista de activos y la acción Guardar comparten la regla de Inventario.
+  Se verificaron los tres tipos que fallaban y la protección de borrado.
+- Pruebas automáticas: `npm run check` en copia aislada, 730 aprobadas,
+  5 omitidas y 0 fallos. Build `ac55a509cf36`.
 - Preflight del entorno: fuente y dist concordantes. Sondeo HTTP 200/no-store cerrado.
   Puerto 4173 libre, sin lock, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
+- Revisión manual humana: JoaquinDiazM informó el 2026-11-30 que Guardar no funcionaba para
+  transportes, gadgets ni Debugger. Solicitó corregir la entrada desde Squid.
+  Comprobación humana de la corrección pendiente.
+  [Guion para JoaquinDiazM](docs/reviews/UPD-063-067.md).
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

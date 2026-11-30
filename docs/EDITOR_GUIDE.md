@@ -222,8 +222,9 @@ conserva el ID del nodo Base de versiones anteriores.
 
 ## Bee: organización libre de zonas
 
-1. Abre **Bee** y selecciona una zona en el mapa o en la lista. Con **Agregar
-   zona contigua**, elige uno de sus lados libres. En el Editor local Docente,
+1. Abre **Bee** y selecciona una zona en el mapa, o escribe su nombre, ID o
+   coordenadas en **Buscar zona** y elígela en **Zona**. Con **Agregar zona
+   contigua**, elige uno de sus lados libres. En el Editor local Docente,
    **Nuevo curso** abre un borrador con un hexágono para exportar a Administración.
 2. Arrastra una zona a una celda libre o cambia sus coordenadas **q** y **r**.
    Se conservan su ID y la posición relativa de los nodos. **Guardar nombres**

@@ -344,8 +344,10 @@
             <h3 id="editor-bee-heading">Organizar el panal</h3>
             <a id="editor-new-course" class="dock-button" href="./editor.html?new=1" hidden>Nuevo curso</a>
             <p class="editor-intro">Arrastra una zona a un hexágono libre o escribe sus coordenadas. El mapa debe seguir conectado.</p>
-            <div id="editor-area-list" class="editor-area-list" aria-label="Zonas del curso"></div>
-            <p id="editor-selected-area-summary" class="callout">Selecciona una zona.</p>
+            <div class="editor-form-stack">
+              <label>Buscar zona<input id="editor-area-search" type="search" placeholder="Nombre, ID o coordenadas" /></label>
+              <label>Zona<select id="editor-area-select"></select></label>
+            </div>
             <section id="editor-free-area-controls" class="editor-bee-metadata" aria-labelledby="editor-free-area-heading" hidden>
               <h3 id="editor-free-area-heading">Agregar zona contigua</h3>
               <p class="editor-intro">Selecciona una zona y elige uno de sus lados libres.</p>

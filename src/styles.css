@@ -230,11 +230,26 @@ code {
   pointer-events: auto;
 }
 
+.orbit-hud {
+  position: absolute;
+  z-index: 10;
+  inset: var(--chrome-gap) var(--chrome-gap) auto;
+  pointer-events: none;
+}
+
+.orbit-hud > #hud {
+  position: relative;
+  inset: auto;
+  margin-inline-end: var(--native-corner, 0px);
+  padding-inline-end: 0.7rem;
+}
+
 #hud-toggle {
   position: absolute;
   z-index: 11;
-  top: calc(var(--chrome-gap) + 0.35rem);
-  right: calc(var(--chrome-gap) + var(--native-corner, 0px) + 0.35rem);
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   width: 3.2rem;
   height: 1.6rem;
   min-height: 0;
@@ -248,7 +263,8 @@ body[data-orbit-platform="android"] {
 }
 
 body[data-hud-collapsed="true"] #app {
-  --hud-height: 1.65rem;
+  --hud-height: 0px;
+  --hud-gap: 0px;
 }
 
 body[data-orbit-platform="windows"] #controls-hint,
@@ -443,7 +459,7 @@ body[data-orbit-platform="windows"] #controls-hint,
 .tool-dock {
   position: absolute;
   z-index: 12;
-  top: calc(var(--chrome-gap) + var(--hud-height) + 0.65rem);
+  top: calc(var(--chrome-gap) + var(--hud-height) + var(--hud-gap, 0.65rem));
   left: var(--chrome-gap);
   display: grid;
   width: var(--dock-width);
@@ -575,7 +591,7 @@ body[data-dock-collapsed="true"] .dock-submenu {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  top: calc(var(--chrome-gap) + var(--hud-height) + 0.65rem);
+  top: calc(var(--chrome-gap) + var(--hud-height) + var(--hud-gap, 0.65rem));
   width: min(32rem, calc(100vw - 2rem));
   height: calc(100vh - var(--hud-height) - 2.05rem);
   overflow: hidden;
@@ -2234,7 +2250,7 @@ body[data-dock-collapsed="true"] .dock-submenu {
 
 @media (max-width: 760px) and (orientation: landscape) {
   #orbit-menu {
-    top: calc(var(--chrome-gap) + var(--hud-height) + 0.45rem);
+    top: calc(var(--chrome-gap) + var(--hud-height) + var(--hud-gap, 0.45rem));
     right: auto;
     bottom: auto;
     display: grid;
@@ -2252,7 +2268,7 @@ body[data-dock-collapsed="true"] .dock-submenu {
   #orbit-menu .dock-submenu { display: grid; }
 
   #app:has(#hud-toggle) :is(.side-panel, .debug-panel) {
-    top: calc(var(--chrome-gap) + var(--hud-height) + 0.45rem);
+    top: calc(var(--chrome-gap) + var(--hud-height) + var(--hud-gap, 0.45rem));
     bottom: var(--chrome-gap);
     height: auto;
   }

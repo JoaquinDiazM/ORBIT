@@ -11,7 +11,8 @@ import {
   getEditorMutationNotice,
   getEditorHistoryAction,
   getEditorHistorySuccessMessage,
-  getEditableActiveLocations,
+  filterEditorAreas,
+  getInventoryActionLocation,
   getIncidentConnectionLabels,
   getInventoryImpactMessages,
   getInventoryLocations,
@@ -114,7 +115,8 @@ test("el shell del editor separa Spider, Squid, Bee y Bowerbird en menús retrá
     "editor-bowerbird-contour",
     "editor-network-membership",
     "editor-toggle-network-location",
-    "editor-area-list",
+    "editor-area-search",
+    "editor-area-select",
     "editor-spider-tab-move",
     "editor-spider-tab-connect",
     "editor-spider-tab-modify",
@@ -178,7 +180,7 @@ test("el shell del editor separa Spider, Squid, Bee y Bowerbird en menús retrá
   assert.match(editor, /href=["']\.\/index\.html["'][^>]*aria-label=["']Volver a ORBIT["']/s);
   assert.match(editor, /class=["']mode-entry-label["']>Volver a ORBIT</);
   assert.doesNotMatch(editor, /ORBIT\s+Estudiante/i);
-  assert.doesNotMatch(editor, /Plantillas de zonas|id="editor-tier-label-text"|id="editor-ring-one-heading"/);
+  assert.doesNotMatch(editor, /Plantillas de zonas|id="editor-tier-label-text"|id="editor-ring-one-heading"|id="editor-area-list"|id="editor-selected-area-summary"/);
   assert.match(editor, />Spider<\/button>\s*<button\s+id="editor-open-squid"/);
   const spider = editor.slice(editor.indexOf('id="editor-spider-panel"'), editor.indexOf('id="editor-squid-panel"'));
   const squid = editor.slice(editor.indexOf('id="editor-squid-panel"'), editor.indexOf('id="editor-bee-panel"'));
@@ -234,16 +236,27 @@ test("Inventario separa activos, guardados y enumera conexiones incidentes", () 
     locations: [
       { id: "active", kind: "lesson" },
       { id: "gadget", kind: "gadget" },
+      { id: "transport", kind: "transport" },
+      { id: "debug", kind: "debug" },
     ],
     document: {
       locations: [
         { id: "stored", kind: "mission", lifecycle: "inventory" },
+        { id: "stored-transport", kind: "transport", lifecycle: "inventory" },
+        { id: "vector-workshop", kind: "lesson", lifecycle: "inventory" },
         { id: "gone", kind: "npc", lifecycle: "deleted" },
       ],
     },
   };
-  assert.deepEqual(getEditableActiveLocations(snapshot).map((entry) => entry.id), ["active"]);
-  assert.deepEqual(getInventoryLocations(snapshot).map((entry) => entry.id), ["stored"]);
+  for (const node of snapshot.locations) {
+    assert.equal(getInventoryActionLocation(snapshot, "inventory", node.id), node);
+    assert.equal(getInventoryActionLocation(snapshot, "delete", node.id), undefined);
+  }
+  assert.equal(getInventoryActionLocation(snapshot, "inventory", "stored"), undefined);
+  assert.equal(getInventoryActionLocation(snapshot, "delete", "stored").id, "stored");
+  assert.equal(getInventoryActionLocation(snapshot, "delete", "stored-transport"), undefined);
+  assert.equal(getInventoryActionLocation(snapshot, "delete", "vector-workshop"), undefined);
+  assert.deepEqual(getInventoryLocations(snapshot).map((entry) => entry.id), ["stored", "stored-transport", "vector-workshop"]);
   assert.deepEqual(
     getIncidentConnectionLabels("active", [
       { sourceId: "z", targetId: "active" },
@@ -252,6 +265,17 @@ test("Inventario separa activos, guardados y enumera conexiones incidentes", () 
     ]),
     ["active → b", "z → active"],
   );
+});
+
+test("Bee filtra zonas por nombre, nombre corto, ID o coordenadas", () => {
+  const origin = { id: "origin", title: "Campamento Base", shortTitle: "Base", q: 0, r: 0 };
+  const electrostatics = { id: "electrostatics", title: "Altiplano Electrostático", shortTitle: "Electrostática", q: 1, r: -1 };
+  const areas = [origin, electrostatics];
+  assert.deepEqual(filterEditorAreas(areas, ""), areas);
+  for (const query of ["electrostatica", "ALTiplano", "electrostatics", "1, -1", "hex(1,-1)"]) {
+    assert.deepEqual(filterEditorAreas(areas, query), [electrostatics]);
+  }
+  assert.deepEqual(filterEditorAreas(areas, "puerto"), []);
 });
 
 test("los atajos editoriales respetan el historial nativo de los campos", () => {

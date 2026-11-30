@@ -36,47 +36,49 @@
         </div>
       </div>
 
-      <button id="hud-toggle" class="icon-button" type="button" aria-controls="hud"
-        aria-expanded="true" aria-label="Plegar panel superior" title="Plegar panel superior">⌃</button>
-      <section id="hud" class="glass-card hud-bar" aria-label="Estado de la expedición">
-        <div class="hud-brand">
-          <h1><span class="orbit-wordmark">ORBIT</span><span class="orbit-route"> · Electromagnetismo</span></h1>
-          <span
-            id="orbit-version-badge"
-            class="status-badge product-mode-badge"
-            aria-label="Versión actual de ORBIT"
-          >Versión</span>
-          <select
-            id="profile-select"
-            class="profile-select"
-            aria-label="Cambiar perfil local; no constituye autenticación"
-            title="Perfiles locales sin autenticación"
-          >
-            <option value="student" selected>Estudiante</option>
-            <option value="teacher">Docente</option>
-            <option value="debug">Debug</option>
-          </select>
-          <a id="open-orbit-editor" class="mode-entry-link" href="./editor.html?profile=student">ORBIT Editor</a>
-        </div>
-        <dl class="hud-stats">
-          <div><dt>Zona</dt><dd id="hud-area">Campamento Base</dd></div>
-          <div>
-            <dt id="hud-progress-heading">Progreso</dt>
-            <dd class="hud-progress">
-              <progress
-                id="hud-progress"
-                class="hud-progress-meter"
-                max="100"
-                value="0"
-                aria-labelledby="hud-progress-heading"
-                aria-valuetext="0%; 0 de 20 conceptos adquiridos"
-              >0%; 0 de 20 conceptos adquiridos</progress>
-              <span id="hud-progress-value" class="hud-progress-value" aria-hidden="true">0%</span>
-            </dd>
+      <div class="orbit-hud">
+        <button id="hud-toggle" class="icon-button" type="button" aria-controls="hud"
+          aria-expanded="true" aria-label="Plegar panel superior" title="Plegar panel superior">⌃</button>
+        <section id="hud" class="glass-card hud-bar" aria-label="Estado de la expedición">
+          <div class="hud-brand">
+            <h1><span class="orbit-wordmark">ORBIT</span><span class="orbit-route"> · Electromagnetismo</span></h1>
+            <span
+              id="orbit-version-badge"
+              class="status-badge product-mode-badge"
+              aria-label="Versión actual de ORBIT"
+            >Versión</span>
+            <select
+              id="profile-select"
+              class="profile-select"
+              aria-label="Cambiar perfil local; no constituye autenticación"
+              title="Perfiles locales sin autenticación"
+            >
+              <option value="student" selected>Estudiante</option>
+              <option value="teacher">Docente</option>
+              <option value="debug">Debug</option>
+            </select>
+            <a id="open-orbit-editor" class="mode-entry-link" href="./editor.html?profile=student">ORBIT Editor</a>
           </div>
-          <div><dt>Misión</dt><dd id="hud-mission">Encuentra el Taller Vectorial</dd></div>
-        </dl>
-      </section>
+          <dl class="hud-stats">
+            <div><dt>Zona</dt><dd id="hud-area">Campamento Base</dd></div>
+            <div>
+              <dt id="hud-progress-heading">Progreso</dt>
+              <dd class="hud-progress">
+                <progress
+                  id="hud-progress"
+                  class="hud-progress-meter"
+                  max="100"
+                  value="0"
+                  aria-labelledby="hud-progress-heading"
+                  aria-valuetext="0%; 0 de 20 conceptos adquiridos"
+                >0%; 0 de 20 conceptos adquiridos</progress>
+                <span id="hud-progress-value" class="hud-progress-value" aria-hidden="true">0%</span>
+              </dd>
+            </div>
+            <div><dt>Misión</dt><dd id="hud-mission">Encuentra el Taller Vectorial</dd></div>
+          </dl>
+        </section>
+      </div>
 
       <nav id="orbit-menu" class="glass-card tool-dock" aria-label="Menú de ORBIT">
         <button id="toggle-dock" class="dock-button dock-toggle" data-mark="«" type="button"

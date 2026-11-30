@@ -61,6 +61,19 @@ test("la entrada de desarrollo usa recursos instalados que cualquier servidor es
   assert.ok(index.indexOf("./src/startup-guard.js") < index.indexOf("./src/bootstrap.js"));
 });
 
+test("el botón del panel superior queda centrado y el panel plegado libera su margen", async () => {
+  const [index, css] = await Promise.all([
+    readFile(INDEX_PATH, "utf8"),
+    readFile(new URL("../src/styles.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(index, /class="orbit-hud">\s*<button id="hud-toggle"[^>]+aria-controls="hud"[^>]*>[\s\S]*?<section id="hud"/);
+  assert.match(css, /#hud-toggle\s*\{[^}]*top: 100%;[^}]*left: 50%;[^}]*width: 3\.2rem;[^}]*height: 1\.6rem;/);
+  assert.match(css, /body\[data-hud-collapsed="true"\] #app\s*\{\s*--hud-height: 0px;\s*--hud-gap: 0px;/);
+  const hudLayer = Number(css.match(/\.orbit-hud\s*\{[^}]*z-index: (\d+)/)[1]);
+  const panelLayer = Number(css.match(/\.side-panel,\s*\.debug-panel\s*\{\s*position: absolute;\s*z-index: (\d+)/)[1]);
+  assert.ok(hudLayer < panelLayer);
+});
+
 test("el shell expone todos los menús secundarios de ORBIT", async () => {
   const index = await readFile(INDEX_PATH, "utf8");
   const requiredIds = [
