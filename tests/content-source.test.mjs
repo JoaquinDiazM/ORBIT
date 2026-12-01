@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { access } from "node:fs/promises";
 import test from "node:test";
+import { CONTENT_FIGURES } from "../src/core/content-figures.js";
 import { LOCATIONS } from "../src/data/locations.js";
 import { createGenericLocationContent } from "../src/editor/editor-document.js";
 import {
@@ -21,6 +23,18 @@ function rawSource(content) {
   return lines.join("\n\n");
 }
 function baseContent() { return { objective: "Comprender una prueba original.", sections: [{ title: "Modelo", paragraphs: ["Texto visible."] }], exercise: { type: "none" } }; }
+
+test("la fuente conserva figuras empaquetadas con una descripción y rechaza rutas ajenas", async () => {
+  for (const href of Object.values(CONTENT_FIGURES)) await access(new URL(href));
+  const content = baseContent();
+  const figure = { id: "newton", alt: "Dos flechas opuestas.", caption: "Un contacto entre dos cuerpos." };
+  content.sections[0].figure = figure;
+  assert.deepEqual(compileContentSource(serializeContentSource(content)).content, content);
+  content.sections[0].figure = { ...figure, id: "../otra-imagen.png" };
+  rejected(rawSource(content), "unknown-figure");
+  content.sections[0].figure = { ...figure, alt: "" };
+  assert.equal(compileContentSource(rawSource(content)).ok, false);
+});
 function rejected(source, code) {
   const result = compileContentSource(source);
   assert.equal(result.ok, false, source.slice(0, 200));

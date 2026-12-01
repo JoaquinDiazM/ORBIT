@@ -12,7 +12,7 @@ import { isLocationAllowedForProfile } from "./profile-policy.js";
 import { getLocationSteps } from "./location-steps.js";
 import { migrateProgressState } from "./progress-migrations.js";
 import { ProgressStorage, StoragePersistenceError } from "./storage.js";
-import { DEMO_PROFILES, demoProgressKey } from "./demo-course.js";
+import { DEMO_COURSE_ID, DEMO_PROFILES, demoProgressKey } from "./demo-course.js";
 import {
   createWorldIndex,
   deriveUnlockedAreaIds,
@@ -153,7 +153,8 @@ export class ProgressionModel {
     this.listeners = new Set();
     // Online callers reconcile revisions before this constructor can sanitize or save anything.
     const stored = initialState === undefined ? this.storage.load() : initialState;
-    this.hasPriorProgress = stored !== null && stored !== undefined;
+    this.hasPriorProgress = stored != null && (courseId !== DEMO_COURSE_ID
+      || (stored.courseId === courseId && stored.courseRevision === courseRevision));
     this.persistenceBlocker = hasUnsupportedProgressSchema(stored)
       ? new ProgressSchemaError(stored.schemaVersion)
       : null;

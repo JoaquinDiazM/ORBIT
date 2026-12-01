@@ -1,6 +1,7 @@
 import { validateExerciseDefinition } from "./validator.js";
 import { DEFAULT_MATH_EXPRESSION_LIMITS } from "./math-expression.js";
 import { tokenizeAcademicMath, validateMathTypesetting } from "./math-typesetting.js";
+import { CONTENT_FIGURES } from "./content-figures.js";
 
 export const CONTENT_SOURCE_VERSION = 1;
 export const CONTENT_SOURCE_LIMITS = Object.freeze({
@@ -11,7 +12,7 @@ export const CONTENT_SOURCE_LIMITS = Object.freeze({
 const CONTENT_KEYS = ["marker", "interactionRadius", "visibility", "visible", "repeatable",
   "objective", "prerequisites", "model", "application", "pedagogy", "grants", "sources",
   "sections", "steps", "exercise"];
-const SECTION_KEYS = ["title", "paragraphs", "bullets", "equation", "callout"];
+const SECTION_KEYS = ["title", "paragraphs", "bullets", "equation", "figure", "callout"];
 const PROTECTED_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const KINDS = new Set(["base", "debug", "lesson", "mission", "npc", "gadget", "transport"]);
@@ -195,6 +196,15 @@ function validateContent(content, { kind, allowSystemAction = false, locations =
       object(section, SECTION_KEYS, "Sección");
       optionalStrings(section, ["title", "callout"]);
       for (const key of ["paragraphs", "bullets"]) if (own(section, key)) strings(section[key], key);
+      if (own(section, "figure")) {
+        const { figure } = section;
+        object(figure, ["id", "alt", "caption"], "Figura local");
+        if (typeof figure.id !== "string" || !own(CONTENT_FIGURES, figure.id)) {
+          fail("Figura local no registrada.", at(figure, "id"), "unknown-figure");
+        }
+        text(figure.alt, "Descripción de figura", true, at(figure, "alt"));
+        text(figure.caption, "Pie de figura", true, at(figure, "caption"));
+      }
       if (own(section, "equation")) {
         object(section.equation, ["tex", "caption"], "Ecuación");
         text(section.equation.tex, "TeX", true, at(section.equation, "tex"));

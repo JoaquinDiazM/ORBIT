@@ -5,8 +5,11 @@ import { EDITOR_DOCUMENT_SCHEMA_VERSION, materializeEditorDraft } from "../edito
 
 export const DEMO_COURSE_ID = "primer-recorrido";
 export const DEMO_COURSE_TITLE = "Primer recorrido";
-export const DEMO_EDITOR_DRAFT_KEY = `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${DEMO_COURSE_ID}`;
 export const DEMO_PROFILES = Object.freeze([APP_CONFIG.defaultProfile, APP_CONFIG.teacherProfile]);
+
+export function demoEditorDraftKey(revision) {
+  return `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${DEMO_COURSE_ID}:${revision}`;
+}
 
 export function isDemoCourse(documentRef = globalThis.document) {
   return Boolean(documentRef?.querySelector('meta[name="orbit-bundled"][content="demo"]'));
@@ -29,7 +32,7 @@ export async function loadDemoCourse({ useLocalInventory = false, storage, ...op
     sourceUrl: new URL(`../../public/data/courses/${DEMO_COURSE_ID}.edition.json`, import.meta.url),
   });
   if (!useLocalInventory) return course;
-  const draft = new ProgressStorage(DEMO_EDITOR_DRAFT_KEY, storage).load();
+  const draft = new ProgressStorage(demoEditorDraftKey(course.courseRevision), storage).load();
   if (!draft) return course;
 
   let local;

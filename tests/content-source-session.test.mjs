@@ -28,7 +28,7 @@ function fixture() {
 test("las plantillas ofrecidas compilan para cada tipo y cubren las estructuras vigentes", () => {
   for (const kind of ["lesson", "mission", "npc"]) {
     for (const { id } of CONTENT_SOURCE_TEMPLATES) {
-      if (kind === "npc" && !["basic", "equation", "steps"].includes(id)) {
+      if (kind === "npc" && !["basic", "equation", "steps"].includes(id) && !id.startsWith("figure:")) {
         assert.throws(() => createContentSourceTemplate(kind, id), /sin evaluación/);
         continue;
       }

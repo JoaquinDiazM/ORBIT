@@ -4,7 +4,7 @@ import test from "node:test";
 import { APP_CONFIG } from "../src/config.js";
 import { installedReleaseNotes } from "../scripts/stage-native-launcher.mjs";
 import { createCourseEdition } from "../src/core/course-edition.js";
-import { DEMO_COURSE_ID, DEMO_EDITOR_DRAFT_KEY, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
+import { DEMO_COURSE_ID, demoEditorDraftKey, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
 import { ProgressionModel } from "../src/core/progression.js";
 import { ProgressStorage } from "../src/core/storage.js";
 import { validateProjectData } from "../src/core/validator.js";
@@ -96,10 +96,11 @@ test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance 
   const packaged = await loadDemoCourse(options);
   const editor = new EditorModel({
     baseDocument: packaged.editorDocument,
-    storage: new ProgressStorage(DEMO_EDITOR_DRAFT_KEY, storage),
+    storage: new ProgressStorage(demoEditorDraftKey(packaged.courseRevision), storage),
     courseId: DEMO_COURSE_ID,
   });
   assert.ok(editor.setWelcomeLocation("base-camp").ok);
+  const nextDocument = JSON.parse(editor.exportDocument());
   assert.equal((await loadDemoCourse({ ...options, useLocalInventory: true })).welcomeLocationId, "base-camp");
   assert.equal((await loadDemoCourse(options)).welcomeLocationId, null);
   const gadgets = packaged.locations.find(({ kind }) => kind === "gadget");
@@ -131,6 +132,18 @@ test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance 
   player.setAmbienceVolume(0.25);
   assert.deepEqual(advance.load().completedLocations, [gadgets.id]);
   assert.equal((await loadDemoCourse(options)).locations.length, packaged.locations.length);
+
+  nextDocument.locations.find(({ id }) => id === "base-camp").mapInvitation = "Una nueva bienvenida";
+  const nextEdition = await createCourseEdition(nextDocument, { courseId: DEMO_COURSE_ID });
+  const next = await loadDemoCourse({
+    ...options, fetchImpl: async () => Response.json(nextEdition), useLocalInventory: true,
+  });
+  assert.equal(next.welcomeLocationId, "base-camp");
+  assert.ok(next.locations.some(({ id }) => id === gadgets.id));
+  assert.equal(new ProgressionModel({
+    ...progressionOptions, locations: next.locations, courseRevision: next.courseRevision,
+  }).hasPriorProgress, false);
+  assert.ok(new ProgressStorage(demoEditorDraftKey(packaged.courseRevision), storage).load());
 
   const target = packaged.areas.find(({ initial }) => !initial);
   assert.ok(editor.restoreLocation(gadgets.id, { areaId: target.id, offset: { x: 0, y: 0 } }).ok);

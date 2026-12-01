@@ -2,6 +2,7 @@ import { getConcept, getReward, parseRewardKey } from "../data/knowledge.js";
 import { evaluateExercise } from "../core/exercises.js";
 import { createExerciseSequenceState, isExerciseSequenceComplete, markExerciseSequenceItemPassed, normalizeExerciseSequenceState } from "../core/exercise-sequence.js";
 import { getLocationSteps, markLocationStepPassed, normalizeLocationStepState, selectLocationStep, unlockLocationStep } from "../core/location-steps.js";
+import { CONTENT_FIGURES } from "../core/content-figures.js";
 import { createEquationFigure, renderMath } from "./math-renderer.js";
 import { appendAcademicText } from "./academic-text.js";
 import { PointChargeField2D } from "./point-charge-field-2d.js";
@@ -286,6 +287,13 @@ export class ContentView {
     }
     if (sectionData.equation) {
       section.append(createEquationFigure(sectionData.equation, { renderCaption: appendAcademicText }));
+    }
+    const diagram = sectionData.figure;
+    if (diagram && Object.hasOwn(CONTENT_FIGURES, diagram.id)) {
+      const figure = element("figure", { className: "academic-diagram" });
+      figure.append(element("img", { attributes: { src: CONTENT_FIGURES[diagram.id], alt: diagram.alt } }));
+      figure.append(element("figcaption", { text: diagram.caption }));
+      section.append(figure);
     }
     if (sectionData.callout) {
       section.append(element("p", { className: "callout", text: sectionData.callout }));

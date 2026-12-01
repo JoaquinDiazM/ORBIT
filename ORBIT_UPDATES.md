@@ -264,9 +264,95 @@ Sin propuestas pendientes de clasificar.
 
 ## Cohorte inmediata
 
-Sin cohorte inmediata.
+- Versión: `1.4.0`
+- Estado de la cohorte: `cerrada`
+- IDs: `UPD-075`, `UPD-076`
+- Cierre confirmado por JoaquinDiazM: 2026-12-01.
 
 ## Actualizaciones activas
+
+### UPD-075 — Reemplazar la demo offline con el nuevo mapamundi
+
+- Estado: `en-revision`
+- Tipo: `contenido`
+- Versión objetivo: `1.4.0`
+
+#### Solicitud original
+
+Planificar el contenido de la plantilla adjunta para convertirla en la experiencia de
+prueba de ORBIT Offline. Privilegiar intuiciones, esquemas y actividades visuales sobre
+demostraciones extensas. Mantener el mapa y sus conexiones salvo mejora pedagógica
+justificada. Cambiar la bienvenida de ORBIT para explicar el propósito, los controles y
+la pista de buscar primero Leyes de Newton dentro de Campamento Base.
+
+#### Especificación elaborada por el agente
+
+- El [plan de la demo](docs/PLAN_DEMO_OFFLINE_1.4.0.md) define fenómeno, figura y actividad
+  de salida para cada nodo. Conserva ocho zonas, 23 nodos académicos, 26 aristas, raíz,
+  coordenadas, apariencias e inventario. La bienvenida da la pista de la zona inicial.
+- Alcance de motor propuesto para autorización. Añadir figuras locales registradas con
+  descripción accesible y preview compartido entre Squid y ORBIT. Medir avance por nodos
+  completados y filtrar las tarjetas heredadas que la demo no puede desbloquear. Aplicar
+  ambos ajustes de progreso y catálogo a la demo.
+- Criterios de aceptación. Completar los 23 nodos con figuras y actividades que funcionen
+  sin red en Windows y Android. Poder abrir las ocho zonas, resolver las tres misiones y
+  llegar al 100 %. Verificar la bienvenida con un perfil nuevo y la actualización desde
+  la demo anterior, incluido el borrador local de Docente y los cursos guardados.
+- Autoría en Squid, compilación y preview según `AGENTS.md`. Validación y aplicación
+  canónicas a cargo de JoaquinDiazM en la copia de ensayo de la demo.
+- Fuera de alcance. Otros personajes, gadgets, transportes y nuevas simulaciones
+  parametrizables. Los cursos online conservan su experiencia y su progreso.
+
+#### Preguntas bloqueantes
+
+- Ninguna. JoaquinDiazM autorizó el plan y cerró la cohorte con UPD-075 y UPD-076.
+
+#### Implementación y revisión
+
+- Base revisada: `c327a97` y exportación `orbit-editor-2026-12-01.json`. La validación y simulación de
+  solo lectura alcanzaron las ocho zonas y los 23 nodos sin alterar el grafo. Se detectó
+  que la demo heredaría un indicador basado en conceptos y tarjetas de Electromagnetismo
+  con requisitos ausentes en este mapamundi.
+- Autoría y preview aislados. Con la edición base temporal `sha256:4a70a8c2cd2e34bfa80c2a2a09d25274accc655cc9f185e3d20df6bfc5d3fd58`, se guardaron en Squid las fuentes de los 23 nodos de la Red y `base-camp`. Se comprobó la carga de las figuras, el intento incorrecto y su corrección en Newton, el cierre de la bienvenida y las siete decisiones de las tres misiones. El Editor exportó `primer-recorrido.desde-squid.orbit.json`, SHA-256 `b5abc557e63d24921d00d0f9d4b49a13804ddc9edd8113e333df955ce9f64a20`. El cotejo conservó las 26 aristas, todas las zonas, sus apariencias y posiciones, y los registros ajenos al contenido autorizado.
+- Rutas propias: `src/core/`, `src/editor/`, `src/ui/`, `src/main.js`, `src/styles.css`, `public/assets/figures/`, guías y pruebas relacionadas.
+- Resultado: Squid y ORBIT renderizan los 23 diagramas locales con descripción y pie. El HUD de la demo cuenta nodos completados y el catálogo se limita a referencias alcanzables. El borrador de Docente se separa por revisión. La bienvenida se comprobó en ORBIT con `0 de 23` y permanece recordada al reabrir.
+- Pruebas automáticas: `npm run check` en copias aisladas, 739 aprobadas, 5 omitidas y 0 fallos. Se materializó la edición de la demo y se revisó el staging de Windows y Android con las 23 figuras y los 23 nodos alcanzables. Los clientes nativos quedan pendientes de instalación para pruebas.
+- Preflight del entorno: se verificaron respuestas `Cache-Control: no-store`, se cerraron las sesiones de agente y se comprobaron puerto, build y locks. La copia de ensayo se conserva para la revisión humana. En esa copia, los tests de servidor y progreso online usan una edición base fija para mantener su alcance mientras se valida el mapamundi.
+- Revisión manual humana: importar y aplicar en la copia aislada de ensayo con Edge externo y terminal visible. Comprobar bienvenida, Newton, primer desbloqueo y una misión en el recorrido. La integración en el paquete definitivo espera el resultado de **Aplicar**.
+
+### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
+
+- Estado: `en-revision`
+- Tipo: `feature`
+- Versión objetivo: `1.4.0`
+
+#### Solicitud original
+
+Quitar «Campos y teoremas» de Fórmulas y «Magnitudes y operadores» de Símbolos.
+Presentar únicamente Fórmulas en tarjetas. Mostrar Símbolos y Constantes como listas
+simples, con la presentación actual de Constantes como referencia. Segunda y última
+actualización de la 1.4.0 por decisión de JoaquinDiazM.
+
+#### Especificación elaborada por el agente
+
+- Criterios de aceptación. Fórmulas usa una sola cuadrícula y todos sus cuadros quedan en ella.
+  Símbolos usa una sola tabla con las magnitudes y operadores disponibles. Constantes conserva
+  su tabla y los requisitos de desbloqueo siguen siendo derivados.
+- El cambio es de presentación. Los catálogos, IDs, reglas y progreso guardado siguen usando
+  las fuentes actuales.
+
+#### Preguntas bloqueantes
+
+- Ninguna. El cambio fue solicitado directamente y el usuario confirmó el cierre con dos IDs.
+
+#### Implementación y revisión
+
+- Base revisada: `c327a97`.
+- Rutas propias: `src/ui/ui-controller.js` y `tests/ui-panels.test.mjs`.
+- Resultado: las fórmulas y términos comparten una cuadrícula única. Los símbolos y operadores disponibles salen en la misma tabla. Constantes conserva su tabla.
+- Pruebas automáticas: se comprobaron el desbloqueo, las ecuaciones, la cuadrícula única de Fórmulas y la tabla de Símbolos. `npm run check` pasó junto con UPD-075.
+- Preflight del entorno: mismo checkout verificado que UPD-075.
+- Revisión manual humana: pendiente en el curso de Electromagnetismo.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

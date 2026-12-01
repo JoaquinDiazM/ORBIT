@@ -483,6 +483,8 @@ test("el Formulario dibuja las ecuaciones al completar Taller Vectorial", () => 
     getNode("open-formulas").dispatch("click");
     assert.equal(body.querySelector(".reference-count").textContent, "0 de 16 entradas disponibles");
     assert.equal(body.querySelectorAll(".reference-card.locked").length, 16);
+    assert.equal(body.querySelectorAll(".reference-card-list").length, 1);
+    assert.doesNotMatch(body.textContent, /Campos y teoremas/);
 
     progression.completeLocation("vector-workshop");
     assert.ok(progression.isLocationCompleted("vector-workshop"));
@@ -501,7 +503,10 @@ test("el Formulario dibuja las ecuaciones al completar Taller Vectorial", () => 
     getNode("open-formulas").dispatch("click");
     assert.equal(body.querySelectorAll(".reference-card.unlocked math").length, 13);
     getNode("open-symbols").dispatch("click");
+    assert.equal(body.querySelectorAll("table.reference-table").length, 1);
+    assert.equal(body.querySelectorAll(".reference-card").length, 0);
     assert.match(body.textContent, /Campo escalar/);
+    assert.doesNotMatch(body.textContent, /Magnitudes y operadores/);
     assert.doesNotMatch(body.textContent, /Criterio de campo conservativo/);
   } finally {
     dom.restore();

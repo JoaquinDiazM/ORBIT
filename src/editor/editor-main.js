@@ -14,7 +14,7 @@ import {
   recoverCourseApplication,
 } from "../core/course-application.js";
 import { createCourseEdition, loadCourseEdition, materializeCourseEdition } from "../core/course-edition.js";
-import { DEMO_EDITOR_DRAFT_KEY, demoProfile, isDemoCourse, loadDemoCourse } from "../core/demo-course.js";
+import { demoEditorDraftKey, demoProfile, isDemoCourse, loadDemoCourse } from "../core/demo-course.js";
 import { withExclusiveCourseLock } from "../core/course-lock.js";
 import { validateProjectData } from "../core/validator.js";
 import { CourseApplicationCoordinator } from "./course-application-coordinator.js";
@@ -174,7 +174,7 @@ if (editorAccess === "blocked") {
   }
 
   const onlineKeys = onlineContext ? editorOnlineStorageKeys(onlineContext) : null;
-  const localKey = demo ? DEMO_EDITOR_DRAFT_KEY : `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${course.courseId}`;
+  const localKey = demo ? demoEditorDraftKey(course.courseRevision) : `orbit-editor:v${EDITOR_DOCUMENT_SCHEMA_VERSION}:${course.courseId}`;
   const storageKey = onlineKeys?.document ?? (newCourseTemplate ? `${localKey}:${newCourseTemplate}` : localKey);
   const rawEditorStorage = new ProgressStorage(
     storageKey,

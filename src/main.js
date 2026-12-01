@@ -167,6 +167,7 @@ async function startOrbitRuntime() {
       areas: course.areas,
       locations: course.locations,
       onlineContext,
+      demoProgression: demo ? validation.simulation : null,
     });
     const panelResizers = setupPanelResizers({ product: "orbit" });
     const game = new GameApp({

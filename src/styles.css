@@ -683,6 +683,21 @@ body[data-dock-collapsed="true"] .dock-submenu {
   padding-left: 1.2rem;
 }
 
+.academic-diagram {
+  margin: 0.75rem 0;
+}
+
+.academic-diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.65rem;
+}
+
+.academic-diagram figcaption {
+  margin-top: 0.45rem;
+}
+
 .lesson-step-heading {
   padding: 0.2rem 0 0.8rem;
   border-bottom: 1px solid rgba(155, 216, 255, 0.14);

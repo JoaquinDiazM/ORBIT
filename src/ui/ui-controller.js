@@ -64,6 +64,7 @@ export class UIController {
     areas = progression?.areas,
     locations = progression?.locations,
     onlineContext = null,
+    demoProgression = null,
   }) {
     if (!Array.isArray(areas) || !Array.isArray(locations)) {
       throw new TypeError("UIController requiere la cartografía materializada del curso.");
@@ -73,6 +74,11 @@ export class UIController {
     this.areas = areas;
     this.locations = locations;
     this.onlineContext = onlineContext;
+    this.demoNodeIds = demoProgression ? locations.filter(isAcademicLocation).map(({ id }) => id) : null;
+    const includeReference = ({ requirements }) => !demoProgression || meetsRequirements(requirements, demoProgression);
+    this.referenceSymbols = [...SYMBOLS, ...SYMBOL_TERMS].filter(includeReference);
+    this.referenceFormulas = FORMULAS.filter(includeReference);
+    this.referenceFormulaTerms = FORMULA_TERMS.filter(includeReference);
     this.profileCapabilities = getProfileCapabilities(progression.profile);
     this.gameApi = null;
     this.openPanels = [];
@@ -211,9 +217,9 @@ export class UIController {
     });
     this.#updateVisualControls();
     this.#updateSoundControls();
-    this.#updateConceptProgress(this.progression.getSnapshot());
+    this.#updateProgress(this.progression.getSnapshot());
     this.progression.subscribe((event) => {
-      this.#updateConceptProgress(event.snapshot);
+      this.#updateProgress(event.snapshot);
       this.gadgetHub.refresh(event.snapshot);
       this.updateKnowledgePanel();
       this.updateZonesPanel();
@@ -511,12 +517,15 @@ export class UIController {
     this.#updateNavigationReturn(navigationMode, canReturnToPreviousArea);
   }
 
-  #updateConceptProgress(snapshot) {
-    const total = CONCEPTS.length;
-    const acquired = Math.min(total, Math.max(0, snapshot.concepts.size));
-    const percentage = total === 0 ? 0 : Math.round((acquired / total) * 100);
+  #updateProgress(snapshot) {
+    const total = this.demoNodeIds?.length ?? CONCEPTS.length;
+    const completed = this.demoNodeIds
+      ? this.demoNodeIds.filter((id) => snapshot.completedLocationIds.has(id)).length
+      : Math.min(total, snapshot.concepts.size);
+    const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
     const percentageLabel = `${percentage}%`;
-    const accessibleLabel = `${percentageLabel}; ${acquired} de ${total} conceptos adquiridos`;
+    const unit = this.demoNodeIds ? "nodos completados" : "conceptos adquiridos";
+    const accessibleLabel = `${percentageLabel}; ${completed} de ${total} ${unit}`;
 
     this.elements.progress.max = 100;
     this.elements.progress.value = percentage;
@@ -850,7 +859,7 @@ export class UIController {
     this.#renderReferenceIntro(
       body,
       "Convención inicial de magnitudes y operadores. Las letras en negrita representan vectores; las unidades se expresan en SI.",
-      [...SYMBOLS, ...SYMBOL_TERMS],
+      this.referenceSymbols,
       snapshot,
     );
     const table = element("table", { className: "reference-table" });
@@ -861,21 +870,24 @@ export class UIController {
     }
     head.append(headRow);
     const tbody = element("tbody");
-    for (const entry of SYMBOLS) {
+    for (const entry of this.referenceSymbols) {
       if (!this.#isReferenceUnlocked(entry, snapshot)) continue;
       const row = element("tr");
       const symbolCell = element("td");
-      symbolCell.append(this.#renderInlineMath(entry.tex, entry.symbol));
+      symbolCell.append(this.#renderInlineMath(entry.tex ?? entry.notation, entry.symbol ?? entry.term));
       const nameCell = element("td");
-      nameCell.append(element("strong", { text: entry.name }));
-      nameCell.append(element("span", { className: "reference-category", text: entry.category }));
-      if (entry.note) nameCell.append(element("span", { className: "reference-note", text: entry.note }));
-      row.append(symbolCell, nameCell, element("td", { text: entry.unit }));
+      nameCell.append(element("strong", { text: entry.name ?? entry.term }));
+      nameCell.append(element("span", { className: "reference-category", text: entry.category ?? entry.kind }));
+      const note = entry.note ?? entry.statement;
+      if (note) nameCell.append(element("span", { className: "reference-note", text: note }));
+      if (entry.source) {
+        nameCell.append(element("small", { className: "reference-note", text: `${entry.source.label}, ${entry.source.locator}` }));
+      }
+      row.append(symbolCell, nameCell, element("td", { text: entry.unit ?? "—" }));
       tbody.append(row);
     }
     table.append(head, tbody);
     body.append(table);
-    this.#renderReferenceTerms(body, "Magnitudes y operadores", SYMBOL_TERMS, snapshot);
   }
 
   #renderConstantReference(body, snapshot) {
@@ -914,14 +926,19 @@ export class UIController {
   }
 
   #renderFormulaReference(body, snapshot) {
+    const entries = [...this.referenceFormulas, ...this.referenceFormulaTerms];
+    if (entries.length === 0) {
+      appendTextParagraph(body, "Las figuras y explicaciones de esta demo están en los nodos de la Red de aprendizaje.");
+      return;
+    }
     this.#renderReferenceIntro(
       body,
       "El formulario crece al completar lugares y recorridos de aprendizaje. Cada identidad declara las condiciones bajo las que puede aplicarse.",
-      [...FORMULAS, ...FORMULA_TERMS],
+      entries,
       snapshot,
     );
     const list = element("div", { className: "reference-card-list" });
-    for (const entry of FORMULAS) {
+    for (const entry of this.referenceFormulas) {
       const unlocked = this.#isReferenceUnlocked(entry, snapshot);
       const card = element("article", {
         className: `reference-card ${unlocked ? "unlocked" : "locked"}`,
@@ -939,14 +956,7 @@ export class UIController {
       } else appendTextParagraph(card, this.#referenceUnlockHint(entry, snapshot));
       list.append(card);
     }
-    body.append(list);
-    this.#renderReferenceTerms(body, "Campos y teoremas", FORMULA_TERMS, snapshot);
-  }
-
-  #renderReferenceTerms(body, heading, entries, snapshot) {
-    body.append(element("h3", { text: heading }));
-    const list = element("div", { className: "reference-card-list" });
-    for (const entry of entries) {
+    for (const entry of this.referenceFormulaTerms) {
       const unlocked = this.#isReferenceUnlocked(entry, snapshot);
       const card = element("article", {
         className: `reference-card ${unlocked ? "unlocked" : "locked"}`,

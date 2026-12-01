@@ -103,9 +103,8 @@ En `equation.tex` y `promptPrefix` escribe TeX sin delimitadores. Dentro de una 
 una barra invertida se escribe duplicada: `"\\nabla f"`. La vista usa KaTeX local con MathML.
 
 Los ejercicios admiten alternativas, respuesta numérica con unidad/tolerancia, expresiones,
-secuencias guiadas/binarias y confirmaciones. Las figuras son componentes registrados de campos
-vectoriales y tres cargas; no pueden añadirse scripts ni paquetes a la fuente. Los NPC conservan
-su cierre no evaluativo.
+secuencias guiadas/binarias y confirmaciones. Las figuras registradas incluyen campos
+vectoriales, tres cargas y diagramas locales. Los NPC conservan su cierre no evaluativo.
 
 No se admite HTML, código ejecutable, figuras desconocidas ni enlaces con esquemas ejecutables.
 El compilador localiza errores de estructura, tipos y límites. La fuente de un nodo tiene un
@@ -147,6 +146,11 @@ una expresión construida para coincidir solo en los puntos de prueba puede dar 
 Toda ecuación incluye una descripción visible. KaTeX genera salida visual y MathML con
 `trust: false`; no se admiten HTML ni comandos que requieran confianza. Las expresiones se
 compilan con la configuración de producción durante las pruebas.
+
+Para incluir un diagrama local, elige **Figura local** en las plantillas de Squid. El bloque
+`orbit:section` de la plantilla incluye `figure.id`, `figure.alt` y `figure.caption`. Conserva
+el ID registrado, describe en `alt` lo que hay que reconocer en la imagen y explica en el pie
+el contexto o las escalas. Las figuras salen en el preview y se empaquetan con ORBIT.
 
 Las figuras de campos 2D deben usar dominio, escala y muestreo comparables cuando se pide
 comparar campos. La presentación `point-charge-field` usa una alternativa y un descriptor con:
