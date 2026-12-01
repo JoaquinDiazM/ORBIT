@@ -38,7 +38,7 @@ test("las notas empaquetadas corresponden a la versión instalada", async () => 
   assert.throws(() => installedReleaseNotes(changelog, "99.8.7"), /99\.8\.7/);
 });
 
-test("Primer recorrido abre una edición propia con las siete zonas alcanzables", async () => {
+test("Primer recorrido abre una edición propia con ocho zonas y 23 nodos académicos alcanzables", async () => {
   const source = JSON.parse(await readFile(new URL("../desktop/content/primer-recorrido.orbit.json", import.meta.url)));
   const edition = await createCourseEdition({ ...source, courseId: DEMO_COURSE_ID }, {
     courseId: DEMO_COURSE_ID, appliedAt: source.updatedAt,
@@ -49,9 +49,12 @@ test("Primer recorrido abre una edición propia con las siete zonas alcanzables"
   } });
   assert.equal(course.courseId, DEMO_COURSE_ID);
   assert.equal(course.acceptsUnversionedProgress, false);
-  assert.equal(course.areas.length, 7);
-  assert.equal(course.locations.length, 15);
-  assert.equal(course.validation.simulation.unlockedAreas.size, 7);
+  assert.equal(course.areas.length, 8);
+  assert.equal(course.learningNetworkRootId, "new-node-0021");
+  assert.equal(course.welcomeLocationId, "base-camp");
+  assert.equal(course.editorDocument.learningNetwork.connections.length, 26);
+  assert.equal(course.validation.simulation.unlockedAreas.size, 8);
+  assert.equal(course.validation.simulation.completedLearningLocations.size, 23);
   assert.equal(demoProfile("teacher"), "teacher");
   assert.equal(demoProfile("debug"), "student");
 });
@@ -87,7 +90,7 @@ test("el reinicio quita el avance de ambos perfiles de la demo y se puede reinte
 });
 
 test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance local", async () => {
-  const source = JSON.parse(await readFile(new URL("../desktop/content/primer-recorrido.orbit.json", import.meta.url)));
+  const source = JSON.parse(await readFile(new URL("./fixtures/demo-1.3.6.orbit.json", import.meta.url)));
   const edition = await createCourseEdition({ ...source, courseId: DEMO_COURSE_ID }, {
     courseId: DEMO_COURSE_ID, appliedAt: source.updatedAt,
   });

@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-075 — Reemplazar la demo offline con el nuevo mapamundi
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `contenido`
 - Versión objetivo: `1.4.0`
 
@@ -335,6 +335,12 @@ la pista de buscar primero Leyes de Newton dentro de Campamento Base.
   El reemplazo `Probar-ORBIT-140.cmd` usa Node.js ya instalado para iniciar las dos fases de ensayo.
   Se comprobó la invocación desde PowerShell `Restricted` y la transición con servicios simulados.
   La revisión esperada del curso y el archivo de importación se conservan.
+- Aprobación humana. JoaquinDiazM confirmó **Aplicar** con revisión
+  `sha256:8f903038588362aedd472c26416fb328076785120a71411a5124973ba026a0f9`, fuente y build
+  verificados, reinicio de los tres perfiles de ensayo, respaldo de la fuente anterior y conservación
+  del borrador Docente y las preferencias personales de Bowerbird. Consideró el recorrido suficiente
+  para el release. Se cotejó esa fuente con la exportación de Squid e incorporó la exportación exacta
+  al paquete de ORBIT Offline con su ID `primer-recorrido`.
 
 ### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
 
@@ -369,6 +375,39 @@ actualización de la 1.4.0 por decisión de JoaquinDiazM.
 - Pruebas automáticas: se comprobaron el desbloqueo, las ecuaciones, la cuadrícula única de Fórmulas y la tabla de Símbolos. `npm run check` pasó junto con UPD-075.
 - Preflight del entorno: mismo checkout verificado que UPD-075.
 - Revisión manual humana: JoaquinDiazM aprobó Formulario en el chat.
+
+### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
+
+- Estado: `propuesto`
+- Tipo: `feature`
+- Versión objetivo: `1.4.1`
+
+#### Solicitud original
+
+Incorporar **Sacred Ibis** al menú de herramientas de ORBIT Editor para administrar
+Fórmulas, Símbolos y Constantes de Formulario, con soporte para varios mapamundis.
+Primera actualización de la cohorte 1.4.1.
+
+#### Especificación elaborada por el agente
+
+- Cada edición de curso o mapamundi tiene su propio Formulario. Sacred Ibis permite crear,
+  editar, ordenar y quitar entradas de las tres categorías, revisar su vista como estudiante
+  e incluirlas en la exportación, importación y publicación del curso.
+- Los documentos anteriores con el Formulario integrado de Electromagnetismo conservan sus
+  entradas y requisitos. Dos mapamundis pueden definir el mismo símbolo para magnitudes
+  diferentes sin compartir catálogo ni afectar el avance.
+- Criterio de aceptación propuesto. Editar entradas de las tres categorías de un mapamundi,
+  exportar e importar el curso, y comprobar que el juego presenta sus cambios al aplicar o
+  publicar la edición, tanto online como en una copia offline.
+
+#### Preguntas bloqueantes
+
+- Confirmar si cada entrada puede estar disponible desde el inicio o desbloquearse al
+  completar un nodo. Se recomienda admitir ambas opciones desde la primera versión.
+
+#### Implementación y revisión
+
+- Resultado: propuesta registrada. Pendiente de definición y autorización.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 
