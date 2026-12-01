@@ -125,14 +125,12 @@ test("arrastre se confirma al soltar, cancelar restaura, teclado persiste y dest
   assert.equal(panel.styles.has("--resized-panel-width"), false);
   assert.equal(handle.attributes.get("aria-hidden"), "true");
   assert.equal(handle.tabIndex, -1);
-  const toolbar = panel.children.find((node) => node.className === "panel-width-toolbar");
-  const reset = toolbar.children.find((node) => node.tag === "button");
-  assert.equal(reset.attributes.get("aria-hidden"), "true");
-  assert.equal(reset.disabled, true);
+  assert.equal(panel.children.some((node) => node.tag === "button"), false);
+  assert.ok(panel.children.find((node) => node.className === "panel-width-status"));
+  assert.equal(handle.attributes.get("aria-keyshortcuts"), "ArrowLeft ArrowRight Home");
   window.innerWidth = 1440;
   window.dispatch("resize");
   assert.equal(handle.tabIndex, 0);
-  assert.equal(reset.disabled, false);
   controller.destroy();
   assert.equal(handle.handlers.size, 0);
   assert.equal(window.handlers.size, 0);

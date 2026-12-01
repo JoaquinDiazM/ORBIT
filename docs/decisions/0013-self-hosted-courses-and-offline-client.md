@@ -74,13 +74,20 @@ con un costo equivalente a N=2^15, r=8, p=3 y sal aleatoria de al menos 16 bytes
 
 ### Progreso y funcionamiento sin conexión
 
-El servidor almacena únicamente finalizaciones por cuenta/curso/revisión; Owl muestra avance
-y finalización. El motor deriva conceptos, recompensas y apertura. No sincronizar posiciones,
+El servidor almacena como avance académico únicamente finalizaciones por cuenta/curso/revisión.
+Owl muestra avance y finalización. El motor deriva conceptos, recompensas y apertura. No sincronizar posiciones,
 respuestas, intentos, preferencias personales ni concesiones de Debug. Las escrituras son
 idempotentes y no permiten que un curso o una cuenta sobrescriban otros.
 UPD-036 guarda los IDs de las etapas superadas de las lecciones en el dispositivo, con la
 cuenta, curso, revisión y generación del progreso local. La sincronización y Owl conservan
 el contrato de finalizaciones de nodos.
+
+UPD-074 guarda los IDs de cursos ya abiertos por cada cuenta. Una solicitud autenticada y
+ligada a la revisión publicada registra la primera entrada al mapa en una transacción y
+devuelve, si corresponde, el personaje de bienvenida de Inicio. Cambiar de dispositivo,
+revisión o matrícula conserva la marca por cuenta y curso. Para instalaciones anteriores se
+reconoce una visita por el guardado local existente o por finalizaciones del servidor. Estudiar
+una copia de un curso offline no repite la bienvenida. La demo local usa su guardado por perfil.
 
 Después de un acceso válido, el estudiante puede preparar este dispositivo para estudiar sin
 conexión. La copia de curso, el progreso y su identidad se aíslan por servidor/cuenta/curso.

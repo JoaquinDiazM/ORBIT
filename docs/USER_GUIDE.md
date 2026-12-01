@@ -63,8 +63,8 @@ perfil o reiniciarlo actualiza el indicador desde su propio avance, sin crear un
 ## Movimiento
 
 En escritorio puedes ampliar las ventanas derechas arrastrando su borde izquierdo. Con teclado,
-enfoca ese borde con Tab y usa las flechas izquierda/derecha; Shift aumenta el paso. Inicio o
-**Restaurar ancho** recupera el tamaño predeterminado. El ancho se recuerda por producto y se
+enfoca ese borde con Tab y usa las flechas izquierda/derecha. Shift aumenta el paso e Inicio
+recupera el tamaño predeterminado. El ancho se recuerda por producto y se
 ajusta al espacio disponible; en móvil se conserva la ventana compacta.
 
 - `WASD` o flechas: mover al personaje libremente.
@@ -119,7 +119,7 @@ las conexiones: la red controla elegibilidad académica, no la trayectoria físi
 En el menú lateral, **Ajustes → Visual** abre el panel que configura las guías de la Red de
 aprendizaje que se superponen sobre el mapamundi:
 
-- **Oculta:** muestra únicamente la conexión que produjo el último desbloqueo de esta sesión. Si todavía no ocurrió uno, no dibuja conexiones.
+- **Oculta:** esconde todas las conexiones del mapa, incluso las recién desbloqueadas.
 - **Directo** (inicial): muestra todas las conexiones elegibles dentro de un mismo hexágono o entre dos hexágonos que comparten frontera.
 - **Total:** muestra todas las conexiones elegibles entre lugares visibles, aunque sus hexágonos no sean vecinos.
 

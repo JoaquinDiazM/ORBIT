@@ -677,6 +677,7 @@ export function simulateFullProgression({ areas = AREAS, locations = LOCATIONS }
 export function validateProjectData({
   areas = AREAS,
   locations = LOCATIONS,
+  learningNetworkRootId = WORLD_CONFIG.learningRootLocationId,
   allowContentSubset = false,
   dynamicEdition = false,
 } = {}) {
@@ -721,11 +722,11 @@ export function validateProjectData({
     errors.push(`Debe existir exactamente una zona inicial; se encontraron ${initialAreas.length}.`);
   }
   const learningRoot = locations.find(
-    (location) => location.id === WORLD_CONFIG.learningRootLocationId,
+    (location) => location.id === learningNetworkRootId,
   );
   if (!learningRoot || !isLearningLocation(learningRoot)) {
     errors.push(
-      `La raíz académica ${WORLD_CONFIG.learningRootLocationId} no existe o no es lesson/mission.`,
+      `La raíz académica ${learningNetworkRootId} no existe o no es lesson/mission.`,
     );
   }
 
@@ -864,10 +865,10 @@ export function validateProjectData({
     .map((location) => location.id);
   if (
     learningRoots.length !== 1 ||
-    learningRoots[0] !== WORLD_CONFIG.learningRootLocationId
+    learningRoots[0] !== learningNetworkRootId
   ) {
     errors.push(
-      `La Red de aprendizaje debe tener como única raíz ${WORLD_CONFIG.learningRootLocationId}; raíces detectadas: ${learningRoots.join(", ") || "ninguna"}.`,
+      `La Red de aprendizaje debe tener como única raíz ${learningNetworkRootId}; raíces detectadas: ${learningRoots.join(", ") || "ninguna"}.`,
     );
   }
 
@@ -898,8 +899,8 @@ export function validateProjectData({
   }
 
   const reachableLearningLocations = new Set();
-  const learningQueue = learningLocationIds.has(WORLD_CONFIG.learningRootLocationId)
-    ? [WORLD_CONFIG.learningRootLocationId]
+  const learningQueue = learningLocationIds.has(learningNetworkRootId)
+    ? [learningNetworkRootId]
     : [];
   while (learningQueue.length > 0) {
     const locationId = learningQueue.shift();
@@ -912,7 +913,7 @@ export function validateProjectData({
     .filter((locationId) => !reachableLearningLocations.has(locationId));
   if (disconnectedLearningLocations.length > 0) {
     errors.push(
-      `La Red de aprendizaje no alcanza desde ${WORLD_CONFIG.learningRootLocationId}: ${disconnectedLearningLocations.join(", ")}.`,
+      `La Red de aprendizaje no alcanza desde ${learningNetworkRootId}: ${disconnectedLearningLocations.join(", ")}.`,
     );
   }
 
@@ -981,7 +982,7 @@ export function validateProjectData({
       !simulation.completedLearningLocations.has(location.id)
     ) {
       errors.push(
-        `El nodo académico ${location.id} no puede completarse desde ${WORLD_CONFIG.learningRootLocationId}. Revisa la red y la apertura territorial.`,
+        `El nodo académico ${location.id} no puede completarse desde ${learningNetworkRootId}. Revisa la red y la apertura territorial.`,
       );
     }
     if (

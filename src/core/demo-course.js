@@ -56,5 +56,12 @@ export async function loadDemoCourse({ useLocalInventory = false, storage, ...op
       locations.push(location);
     }
   }
-  return { ...course, locations, retainedLocationIds };
+  const initialAreaId = course.areas.find(({ initial }) => initial)?.id;
+  const selected = records.get(local.document.welcomeLocationId);
+  const welcomeLocationId = selected?.lifecycle === "active" && selected.areaId === initialAreaId
+    && local.areas.some((area) => area.initial && area.id === initialAreaId)
+    && locations.some((location) => location.id === selected.id
+      && location.kind === "npc" && location.areaId === initialAreaId)
+    ? selected.id : null;
+  return { ...course, locations, retainedLocationIds, welcomeLocationId };
 }

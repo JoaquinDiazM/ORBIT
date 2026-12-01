@@ -33,7 +33,7 @@ export const EDITOR_BASE_DATA_VERSION = "0.7.0";
 export const DOUBLE_RING_TEMPLATE = "double-ring";
 export const SINGLE_RING_TEMPLATE = "single-ring";
 export const EDITOR_LOCATION_SAFE_MARGIN = 28;
-export const EDITOR_LEARNING_NETWORK_ROOT_ID = "vector-workshop";
+export const EDITOR_LEARNING_NETWORK_ROOT_ID = WORLD_CONFIG.learningRootLocationId;
 export const EDITOR_LEARNING_LOCATION_KINDS = LEARNING_LOCATION_KINDS;
 export const EDITOR_LOCATION_LIFECYCLES = Object.freeze(["active", "inventory", "deleted"]);
 export const EDITOR_LOCATION_PROVENANCES = Object.freeze(["canonical", "editor-created"]);
@@ -1380,6 +1380,10 @@ function sanitizeLearningNetwork(candidate, records, errors) {
   }
 
   const recordById = new Map(records.map((record) => [record.id, record]));
+  const rootId = candidate.rootId;
+  if (rootId !== undefined && (typeof rootId !== "string" || !isEditorLearningLocation(recordById.get(rootId)))) {
+    errors.push(issue("invalid-learning-network-root", "La raíz debe identificar una lección o misión del curso.", "learningNetwork.rootId"));
+  }
   const academicIdsInCatalogOrder = activeAcademicRecordIds(records);
   const academicIds = new Set(academicIdsInCatalogOrder);
   const nodeSet = new Set();
@@ -1427,7 +1431,11 @@ function sanitizeLearningNetwork(candidate, records, errors) {
     }
   }
   const canonicalNodeIds = academicIdsInCatalogOrder.filter((nodeId) => nodeSet.has(nodeId));
-  return { nodeIds: canonicalNodeIds, connections: connections.sort(compareConnections) };
+  return {
+    ...(rootId !== undefined ? { rootId } : {}),
+    nodeIds: canonicalNodeIds,
+    connections: connections.sort(compareConnections),
+  };
 }
 
 function rebaseLearningNetworkFromBaseline(
@@ -1585,6 +1593,7 @@ function materializeEditorDocument(document, context) {
   return {
     areas,
     locations,
+    learningNetworkRootId: document.learningNetwork.rootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID,
     tierLabels: structuredClone(document.tierLabels),
   };
 }
@@ -1731,9 +1740,9 @@ function validateDraftStructure(document, context) {
 function validatePublishableDocument(document, context, { allowExcessAreaRelations = false } = {}) {
   const errors = [];
   const warnings = [];
+  const initialAreaId = document.initialAreaId ?? context.worldConfig.spawnAreaId;
   const free = context.worldTemplate === FREE_WORLD_TEMPLATE;
   if (document.initialAreaId !== undefined || free || document.removedAreaIds?.length) {
-    const initialAreaId = document.initialAreaId ?? context.worldConfig.spawnAreaId;
     const disconnected = disconnectedFreeAreas(document.areas, initialAreaId);
     if (disconnected.length) {
       errors.push(issue(free ? "disconnected-free-areas" : "disconnected-areas",
@@ -1748,7 +1757,15 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
         `Asigna una zona a ${location.title} desde Spider → Mover.`, "locations"));
     }
   }
+  const welcomeLocationId = document.welcomeLocationId;
+  if (welcomeLocationId !== undefined && !document.locations.some((location) =>
+    location.id === welcomeLocationId && location.kind === "npc"
+    && location.lifecycle === "active" && location.areaId === initialAreaId,
+  )) {
+    errors.push(issue("invalid-welcome-location", "Elige un personaje activo de Inicio como bienvenida o desactívala.", "welcomeLocationId"));
+  }
   if (errors.length > 0) return { errors, warnings };
+  const rootId = document.learningNetwork.rootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID;
 
   const academicIds = activeAcademicRecordIds(document.locations);
   const academicIdSet = new Set(academicIds);
@@ -1796,16 +1813,16 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
     }
   }
   const rootRecord = document.locations.find(
-    ({ id }) => id === EDITOR_LEARNING_NETWORK_ROOT_ID,
+    ({ id }) => id === rootId,
   );
   if (
     rootRecord?.lifecycle !== "active"
-    || !nodeIds.has(EDITOR_LEARNING_NETWORK_ROOT_ID)
+    || !nodeIds.has(rootId)
   ) {
     errors.push(
       issue(
         "missing-learning-network-root",
-        "La raíz " + EDITOR_LEARNING_NETWORK_ROOT_ID + " debe estar activa y pertenecer a la red.",
+        "La raíz " + rootId + " debe estar activa y pertenecer a la red.",
         "learningNetwork.nodeIds",
       ),
     );
@@ -1813,7 +1830,7 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
   for (const id of academicIds) {
     if (!nodeIds.has(id)) continue;
     const predecessorCount = incoming.get(id) ?? 0;
-    if (id === EDITOR_LEARNING_NETWORK_ROOT_ID && predecessorCount !== 0) {
+    if (id === rootId && predecessorCount !== 0) {
       errors.push(
         issue(
           "invalid-learning-network-root",
@@ -1821,7 +1838,7 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
           "learningNetwork.connections",
         ),
       );
-    } else if (id !== EDITOR_LEARNING_NETWORK_ROOT_ID && predecessorCount === 0) {
+    } else if (id !== rootId && predecessorCount === 0) {
       errors.push(
         issue(
           "missing-learning-predecessor",
@@ -1833,8 +1850,8 @@ function validatePublishableDocument(document, context, { allowExcessAreaRelatio
   }
 
   const reachable = new Set();
-  const pending = nodeIds.has(EDITOR_LEARNING_NETWORK_ROOT_ID)
-    ? [EDITOR_LEARNING_NETWORK_ROOT_ID]
+  const pending = nodeIds.has(rootId)
+    ? [rootId]
     : [];
   while (pending.length > 0) {
     const id = pending.shift();
@@ -2054,6 +2071,11 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     warnings,
     { rejectUnknown, removedAreaIds },
   );
+  const welcomeLocationId = working.welcomeLocationId;
+  if (welcomeLocationId !== undefined && (typeof welcomeLocationId !== "string"
+    || !locations.some(({ id, kind }) => id === welcomeLocationId && kind === "npc"))) {
+    errors.push(issue("invalid-welcome-location", "La bienvenida debe identificar un personaje del curso.", "welcomeLocationId"));
+  }
   const nextLocationSequence = sanitizeNextLocationSequence(
     working.nextLocationSequence,
     locations,
@@ -2087,6 +2109,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     baseDataVersion: context.baseDataVersion,
     ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
     ...(initialAreaId !== undefined ? { initialAreaId } : {}),
+    ...(welcomeLocationId !== undefined ? { welcomeLocationId } : {}),
     ...(removedAreaIds.length ? { removedAreaIds } : {}),
     areas,
     tierLabels,

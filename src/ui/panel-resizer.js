@@ -65,25 +65,12 @@ export function setupPanelResizers({
     separator.setAttribute("aria-orientation", "vertical");
     separator.setAttribute("aria-label", "Ancho de la ventana");
     separator.setAttribute("aria-controls", panel.id);
-    const toolbar = document.createElement("div");
-    toolbar.className = "panel-width-toolbar";
-    const help = document.createElement("span");
-    help.id = `${panel.id}-width-help`;
-    help.textContent = "Ancho: arrastra el borde izquierdo o enfócalo y usa ←/→. Inicio restaura.";
-    separator.setAttribute("aria-describedby", help.id);
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "panel-width-reset";
-    reset.textContent = "Restaurar ancho";
+    separator.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home");
     const status = document.createElement("span");
     status.className = "panel-width-status";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
-    toolbar.append(help, reset, status);
-    panel.append(separator);
-    const header = panel.querySelector(".panel-header");
-    if (header) header.after(toolbar);
-    else panel.prepend(toolbar);
+    panel.append(separator, status);
     panel.classList.add("resizable-right-panel");
     let desired = preferences.get(panel.id);
     let gesture = null;
@@ -104,9 +91,6 @@ export function setupPanelResizers({
       const compact = window.innerWidth <= 760;
       separator.setAttribute("aria-hidden", String(compact));
       separator.tabIndex = compact ? -1 : 0;
-      toolbar.setAttribute("aria-hidden", String(compact));
-      reset.setAttribute("aria-hidden", String(compact));
-      reset.disabled = compact;
       if (compact) {
         panel.style.removeProperty("--resized-panel-width");
         return;
@@ -180,7 +164,6 @@ export function setupPanelResizers({
         : clampPanelWidth(width + (event.key === "ArrowLeft" ? step : -step), bounds());
       commit(candidate, previous);
     };
-    const restore = () => { cancel(); commit(null, desired); };
     for (const [name, handler] of [
       ["pointerdown", down], ["pointermove", move], ["pointerup", up],
       ["pointercancel", cancel], ["lostpointercapture", cancel], ["keydown", keydown],
@@ -188,12 +171,10 @@ export function setupPanelResizers({
       separator.addEventListener(name, handler);
       disposers.push(() => separator.removeEventListener(name, handler));
     }
-    reset.addEventListener("click", restore);
     disposers.push(() => {
       cancel();
-      reset.removeEventListener("click", restore);
       separator.remove();
-      toolbar.remove();
+      status.remove();
       panel.classList.remove("resizable-right-panel");
       panel.style.removeProperty("--resized-panel-width");
     });

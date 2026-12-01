@@ -516,6 +516,54 @@ test("la cuenta administradora publica solo la frase de mapa durante mantenimien
   assert.equal((await edit()).result.error.code, "revision-conflict");
 });
 
+test("la bienvenida se reclama una sola vez por cuenta y curso, incluso en dos sesiones", async (t) => {
+  const setup = await fixture(t);
+  const runtime = await setup.start();
+  const { admin, teacher, student, teacherId, studentId } = await provision(runtime);
+  const { editorDocument } = await materializeCourseEdition(TEMPLATE);
+  const editor = new EditorModel({ baseDocument: editorDocument, storage: { load: () => null, save() {} } });
+  assert.ok(editor.setWelcomeLocation("base-camp").ok);
+  const document = editor.getSnapshot().document;
+  const createCourse = async (title) => {
+    const created = await admin.request("/admin/courses", { method: "POST", body: {
+      title, teacherIds: [teacherId], document,
+    } });
+    assert.equal(created.status, 201, JSON.stringify(created.result));
+    return created.result.course;
+  };
+  const first = await createCourse("Bienvenida uno");
+  const second = await createCourse("Bienvenida dos");
+  const enter = (account, course, options = {}) => account.request(`/courses/${course.id}/entry`, {
+    method: "POST", body: { revision: course.revision, hasPriorProgress: false, ...options },
+  });
+  const enroll = (course) => teacher.request(`/courses/${course.id}/students/${studentId}`, { method: "PUT", body: {} });
+  const open = (course) => teacher.request(`/courses/${course.id}/maintenance`, { method: "PUT", body: { enabled: false } });
+  assert.equal((await enter(student, first)).status, 403);
+  assert.equal((await enroll(first)).status, 200);
+  assert.equal((await enter(student, first)).status, 423);
+  assert.equal((await open(first)).status, 200);
+  assert.equal((await enter(student, first, { revision: "obsolete" })).status, 409);
+  const otherSession = client(runtime);
+  await otherSession.login("student-one");
+  const claims = await Promise.all([enter(student, first), enter(otherSession, first)]);
+  assert.ok(claims.every(({ status }) => status === 200));
+  assert.equal(claims.filter(({ result }) => result.welcomeLocationId === "base-camp").length, 1);
+  assert.equal(claims.filter(({ result }) => result.welcomeLocationId === null).length, 1);
+  const progress = await student.request(`/courses/${first.id}/progress`);
+  assert.deepEqual(progress.result.completedLocations, []);
+  assert.equal((await enroll(second)).status, 200);
+  assert.equal((await open(second)).status, 200);
+  assert.equal((await enter(student, second)).result.welcomeLocationId, "base-camp");
+  assert.equal((await enter(teacher, first, { hasPriorProgress: true })).result.welcomeLocationId, null);
+  assert.equal((await enter(teacher, first)).result.welcomeLocationId, null);
+  await runtime.close();
+  const restarted = await setup.start();
+  const newSession = client(restarted);
+  await newSession.login("student-one");
+  assert.equal((await enter(newSession, first)).result.welcomeLocationId, null);
+  assert.equal((await enter(newSession, second)).result.welcomeLocationId, null);
+});
+
 test("CLI exige configuración explícita y secretos fuera de argumentos", async (t) => {
   assert.equal(parseServerArguments(["--help"]).command, "help");
   assert.throws(() => parseServerArguments(["init", "--data", "x", "--password", "secret"]), /Argumento/);

@@ -170,7 +170,7 @@ test("aplica exactamente la matriz de estados y excluye extremos ocultos", () =>
   );
 });
 
-test("hidden muestra únicamente la arista causal del último desbloqueo", () => {
+test("Oculta excluye incluso la arista causal de un desbloqueo", () => {
   const locations = [
     {
       id: "first",
@@ -218,12 +218,10 @@ test("hidden muestra únicamente la arista causal del último desbloqueo", () =>
     unlockSourceLocationId: "last",
   });
 
-  assert.deepEqual(edges.map((edge) => edge.id), ["last->target"]);
-  assert.equal(edges[0].appearance, "muted");
-  assert.equal(edges[0].isNew, true);
+  assert.deepEqual(edges, []);
 });
 
-test("hidden conserva solo la causa directa aunque una cascada revele otros destinos", () => {
+test("Oculta conserva los desbloqueos de la cascada sin mostrar sus conexiones", () => {
   const areas = [
     { id: "origin", q: 0, r: 0, initial: true, order: 0 },
     { id: "branch", q: 0, r: 1, order: 1 },
@@ -266,8 +264,16 @@ test("hidden conserva solo la causa directa aunque una cascada revele otros dest
     unlockSourceLocationId: "branch-node",
   });
 
-  assert.deepEqual(edges.map((edge) => edge.id), ["branch-node->bridge-node"]);
-  assert.equal(edges[0].isNew, true);
+  assert.deepEqual(edges, []);
+  const total = deriveKnowledgeGraphEdges({
+    locations,
+    areas,
+    snapshot: progression.getSnapshot(),
+    visualizationMode: "total",
+    newlyAccessibleLocationIds: result.newlyAccessibleLocationIds,
+    unlockSourceLocationId: "branch-node",
+  });
+  assert.deepEqual(total.filter((edge) => edge.isNew).map((edge) => edge.id), ["branch-node->bridge-node"]);
 });
 
 test("Faraday → Maxwell pasa de gris a amarillo tenue según la progresión", () => {
@@ -316,8 +322,7 @@ test("Faraday → Maxwell pasa de gris a amarillo tenue según la progresión", 
     hiddenBeforeUnlock.some((edge) => edge.id === "faraday-station->maxwell-archive"),
     false,
   );
-  assert.equal(newlyUnlocked?.appearance, "muted");
-  assert.equal(newlyUnlocked?.isNew, true);
+  assert.equal(newlyUnlocked, undefined);
 });
 
 test("direct limita conexiones al mismo hexágono o a una frontera axial", () => {

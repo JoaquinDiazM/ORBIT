@@ -156,6 +156,7 @@ if (editorAccess === "blocked") {
   const validation = validateProjectData({
     areas: course.areas,
     locations: course.locations,
+    learningNetworkRootId: course.learningNetworkRootId,
     allowContentSubset: true,
   });
   if (validation.errors.length > 0) {

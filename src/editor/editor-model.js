@@ -19,6 +19,7 @@ import {
   EDITOR_EDITABLE_LOCATION_KINDS,
   EDITOR_LOCATION_SAFE_MARGIN,
   EDITOR_DOCUMENT_SCHEMA_VERSION,
+  EDITOR_LEARNING_NETWORK_ROOT_ID,
   convertBaseCharacter,
   createEditorDocument,
   createGenericLocationContent,
@@ -465,6 +466,7 @@ export class EditorModel {
       learningNetworkLocationIds: [
         ...this.document.learningNetwork.nodeIds,
       ],
+      learningNetworkRootId: this.document.learningNetwork.rootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID,
       validation: structuredClone(this.validation),
       warnings: structuredClone(this.warnings),
       canUndo: this.history.length > 0,
@@ -528,6 +530,36 @@ export class EditorModel {
     if (candidate.initialAreaId === areaId) return this.#success(false, { areaId });
     candidate.initialAreaId = areaId;
     return this.#commit(candidate, "initial-area-changed", { areaId });
+  }
+
+  setWelcomeLocation(locationId) {
+    const initialAreaId = this.document.initialAreaId ?? this.documentOptions.worldConfig.spawnAreaId;
+    if (locationId !== null && !this.document.locations.some((location) =>
+      location.id === locationId && location.kind === "npc"
+      && location.lifecycle === "active" && location.areaId === initialAreaId,
+    )) {
+      return mutationFailure(this, "invalid-welcome-location", [
+        localIssue("invalid-welcome-location", "Elige un personaje activo de Inicio."),
+      ]);
+    }
+    const candidate = structuredClone(this.document);
+    if (locationId === null) delete candidate.welcomeLocationId;
+    else candidate.welcomeLocationId = locationId;
+    return this.#commit(candidate, "welcome-location-changed", { locationId });
+  }
+
+  setLearningNetworkRoot(locationId) {
+    if (!this.document.learningNetwork.nodeIds.includes(locationId)) {
+      return mutationFailure(this, "invalid-learning-network-root", [
+        localIssue("invalid-learning-network-root", "Selecciona una lección o misión activa de la Red."),
+      ]);
+    }
+    if ((this.document.learningNetwork.rootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID) === locationId) {
+      return this.#success(false, { locationId });
+    }
+    const candidate = structuredClone(this.document);
+    candidate.learningNetwork.rootId = locationId;
+    return this.#commit(candidate, "learning-network-root-changed", { locationId });
   }
 
   moveLayoutArea(areaId, { q, r }) {
@@ -1038,7 +1070,7 @@ export class EditorModel {
     });
   }
 
-  deleteInventoryLocation(locationId) {
+  deleteInventoryLocation(locationId, { fromActive = false } = {}) {
     const current = this.document.locations.find(({ id }) => id === locationId);
     if (!current) {
       return mutationFailure(
@@ -1054,15 +1086,20 @@ export class EditorModel {
         [localIssue("protected-location-delete", `${locationId} está protegido contra el borrado definitivo.`)],
       );
     }
-    if (current.lifecycle !== "inventory") {
+    const expectedLifecycle = fromActive ? "active" : "inventory";
+    if (current.lifecycle !== expectedLifecycle) {
       return mutationFailure(
         this,
-        "location-not-in-inventory",
-        [localIssue("location-not-in-inventory", "La eliminación permanente solo se inicia desde el inventario.")],
+        fromActive ? "location-not-active" : "location-not-in-inventory",
+        [localIssue("location-deletion-unavailable", "El nodo cambió de estado. Vuelve a iniciar el borrado desde Inventario.")],
       );
     }
     const candidate = structuredClone(this.document);
     candidate.locations.find(({ id }) => id === locationId).lifecycle = "deleted";
+    candidate.learningNetwork.nodeIds = candidate.learningNetwork.nodeIds.filter((id) => id !== locationId);
+    candidate.learningNetwork.connections = candidate.learningNetwork.connections.filter(
+      ({ sourceId, targetId }) => sourceId !== locationId && targetId !== locationId,
+    );
     return this.#commit(candidate, "inventory-location-deleted", {
       locationId,
       tombstone: true,

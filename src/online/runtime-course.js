@@ -28,6 +28,21 @@ export function assertServerProgress(progress, { serverId, userId, courseId, rev
   }
 }
 
+export async function claimOnlineCourseWelcome(context, course, hasPriorProgress) {
+  if (context.offline) return null;
+  const response = await context.api.request(`/courses/${encodeURIComponent(course.courseId)}/entry`, {
+    method: "POST",
+    body: { revision: course.courseRevision, hasPriorProgress },
+    signal: AbortSignal.timeout(4000),
+  });
+  assertOnlineResponseIdentity(response, { serverId: context.session.serverId, userId: context.session.user.id });
+  if (response.courseId !== course.courseId || response.revision !== course.courseRevision
+    || (response.welcomeLocationId !== null && response.welcomeLocationId !== course.welcomeLocationId)) {
+    throw onlineProgressError("wrong-online-welcome", "La bienvenida recibida no coincide con el curso abierto.");
+  }
+  return response.welcomeLocationId;
+}
+
 export async function prepareOnlineRuntime(context, {
   storageFactory = (key) => new ProgressStorage(key),
   isActive = () => true,

@@ -30,9 +30,10 @@ Debug quedan fuera. Cada conexión `A → B` significa que `A` debe estar comple
 sea académicamente elegible.
 
 Conceptos y recompensas continúan siendo resultados e inventario. No producen aristas
-adicionales ni abren territorio por una segunda vía. En la ruta actual, `vector-workshop` es la
-única raíz permitida y los otros veinte nodos académicos deben tener al menos un predecesor. Los
-veintiún nodos forman un solo componente alcanzable.
+adicionales ni abren territorio por una segunda vía. UPD-070 permite que el docente declare
+`learningNetwork.rootId` como una lección o misión activa sin predecesores. En ediciones que
+omiten el campo rige `vector-workshop`. Todos los demás nodos tienen al menos un predecesor y
+forman un componente alcanzable desde la raíz elegida.
 
 La elegibilidad académica se calcula sin exigir que la propia zona del nodo ya esté abierta. Así
 se evita el círculo «el nodo necesita su zona y la zona necesita el nodo». Un nodo es elegible
@@ -129,7 +130,7 @@ esos lugares.
 ## Invariantes verificables
 
 - Toda arista tiene extremos `lesson` o `mission` y existe en una única colección explícita.
-- `vector-workshop` es la única raíz académica de la ruta actual.
+- La edición declara una única raíz académica efectiva. La ruta actual conserva `vector-workshop`.
 - Cada otro nodo académico tiene al menos un predecesor y los veintiún nodos son alcanzables.
 - Ninguna zona se abre únicamente por contenido situado detrás de su propia frontera.
 - Toda zona no inicial se abre por adyacencia y elegibilidad académica, no por una lista guardada.

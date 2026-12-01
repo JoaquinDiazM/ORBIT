@@ -175,6 +175,7 @@ export async function createCourseEdition(candidateDocument, {
   const validation = validateProjectData({
     areas: materialized.areas,
     locations: materialized.locations,
+    learningNetworkRootId: materialized.learningNetworkRootId,
     allowContentSubset: true,
   });
   if (validation.errors.length > 0) {
@@ -357,6 +358,7 @@ export async function validateCourseEdition(candidate, options = {}) {
   const validation = validateProjectData({
     areas: materialized.areas,
     locations: materialized.locations,
+    learningNetworkRootId: materialized.learningNetworkRootId,
     allowContentSubset: true,
   });
   errors.push(
@@ -391,6 +393,8 @@ export async function validateCourseEdition(candidate, options = {}) {
     ok: true,
     edition: structuredClone(edition),
     editorDocument: structuredClone(materialized.document),
+    learningNetworkRootId: materialized.learningNetworkRootId,
+    welcomeLocationId: materialized.document.welcomeLocationId ?? null,
     areas: structuredClone(materialized.areas),
     locations: structuredClone(materialized.locations),
     validation,

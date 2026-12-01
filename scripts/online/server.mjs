@@ -403,7 +403,7 @@ export async function createOrbitServer({
         return json(response, 200, { serverId: state.serverId, userId: auth.user.id,
           course: viewCourse(course, auth.user, state), edition: course.edition, compatibility: course.compatibility });
       }
-      const match = /^\/courses\/([a-f0-9-]+)\/(edition|progress|students|maintenance|validate|publish)(?:\/([a-f0-9-]+))?$/.exec(path);
+      const match = /^\/courses\/([a-f0-9-]+)\/(edition|entry|progress|students|maintenance|validate|publish)(?:\/([a-f0-9-]+))?$/.exec(path);
       if (!match) throw apiError(404, "not-found", "No existe esa operación.");
       const [, courseId, action, targetId] = match;
       const course = action === "students" ? requireEnrollmentCourse(state, auth.user, courseId)
@@ -411,6 +411,28 @@ export async function createOrbitServer({
       if (action === "edition" && method === "GET" && !targetId) {
         return json(response, 200, { serverId: state.serverId, userId: auth.user.id,
           course: viewCourse(course, auth.user, state), edition: course.edition, compatibility: course.compatibility });
+      }
+      if (action === "entry" && method === "POST" && !targetId) {
+        exactFields(body, ["revision", "hasPriorProgress"]);
+        if (typeof body.hasPriorProgress !== "boolean") {
+          throw apiError(400, "invalid-input", "La entrada requiere informar si ya hay avance local.");
+        }
+        const checkRevision = (current) => {
+          if (body.revision !== current.edition.revision) {
+            throw apiError(409, "revision-conflict", "La edición cambió. Recarga el curso para entrar.");
+          }
+        };
+        checkRevision(course);
+        const welcomeLocationId = auth.user.enteredCourseIds?.includes(courseId) ? null : await mutate((draft, user) => {
+          const current = authorizeCourse(draft, user, courseId);
+          checkRevision(current);
+          if (user.enteredCourseIds?.includes(courseId)) return null;
+          const completed = studentEnrollment(draft, user.id, courseId)?.completedLocations.length ?? 0;
+          user.enteredCourseIds = [...(user.enteredCourseIds ?? []), courseId];
+          return body.hasPriorProgress || completed > 0 ? null : current.edition.document.welcomeLocationId ?? null;
+        });
+        return json(response, 200, { serverId: state.serverId, userId: auth.user.id,
+          courseId, revision: body.revision, welcomeLocationId });
       }
       if (action === "progress" && !targetId) {
         authorizeCourse(state, auth.user, courseId, { student: true });

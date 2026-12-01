@@ -297,6 +297,47 @@ test("inicializa, persiste y entrega snapshots independientes", () => {
   assert.equal(second.locations[0].offset.x, 0);
 });
 
+test("Spider cambia de raíz sin editar conexiones y Squid borra un nodo activo de forma definitiva", async () => {
+  const storage = new MemoryStorage();
+  const editor = new EditorModel({ storage, worldTemplate: FREE_WORLD_TEMPLATE });
+  const first = "vector-workshop";
+  const next = editor.createLocation({ kind: "mission", areaId: "origin" }).detail.locationId;
+  const side = editor.createLocation({ kind: "lesson", areaId: "origin" }).detail.locationId;
+  assert.ok(editor.connectLocations(first, next).ok);
+  assert.ok(editor.connectLocations(next, side).ok);
+  const before = editor.getSnapshot().document.learningNetwork.connections;
+  assert.ok(editor.setLearningNetworkRoot(next).ok);
+  assert.deepEqual(editor.getSnapshot().document.learningNetwork.connections, before);
+  assert.ok(editor.getSnapshot().validation.errors.some(({ code }) => code === "invalid-learning-network-root"));
+  assert.equal(editor.setLearningNetworkRoot("base-camp").ok, false);
+  assert.equal(editor.deleteInventoryLocation(first, { fromActive: true }).reason, "protected-location-delete");
+  assert.ok(editor.inventoryLocation(first).ok);
+  assert.ok(editor.deleteInventoryLocation(side, { fromActive: true }).ok);
+  assert.ok(editor.undo().ok);
+  assert.equal(editor.getLocationRecord(side).lifecycle, "deleted");
+  const reopened = new EditorModel({ storage, worldTemplate: FREE_WORLD_TEMPLATE });
+  assert.equal(reopened.getSnapshot().learningNetworkRootId, next);
+  const edition = await materializeCourseEdition(await createCourseEdition(reopened.exportDocument()));
+  assert.equal(edition.editorDocument.learningNetwork.rootId, next);
+  assert.deepEqual(edition.locations.find(({ id }) => id === next).requirements.completedLocations, []);
+  assert.ok(edition.locations.every(({ id }) => id !== first && id !== side));
+  assert.ok(edition.editorDocument.learningNetwork.connections.every(({ sourceId, targetId }) =>
+    ![first, side].includes(sourceId) && ![first, side].includes(targetId)));
+});
+
+test("Squid publica una bienvenida de Inicio y deja reparar el borrador si el personaje se retira", async () => {
+  const editor = model();
+  assert.equal(editor.setWelcomeLocation("vector-workshop").ok, false);
+  assert.ok(editor.setWelcomeLocation("base-camp").ok);
+  const course = await materializeCourseEdition(await createCourseEdition(editor.exportDocument()));
+  assert.equal(course.welcomeLocationId, "base-camp");
+  assert.ok(editor.inventoryLocation("base-camp").ok);
+  assert.ok(editor.getSnapshot().validation.errors.some(({ code }) => code === "invalid-welcome-location"));
+  assert.ok(editor.setWelcomeLocation(null).ok);
+  assert.equal(editor.getSnapshot().document.welcomeLocationId, undefined);
+  assert.equal(editor.getSnapshot().validation.valid, true);
+});
+
 test("Squid guarda y deshace una frase propia del personaje ORBIT", () => {
   const storage = new MemoryStorage();
   const editor = model(storage);

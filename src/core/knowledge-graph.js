@@ -98,6 +98,7 @@ export function deriveKnowledgeGraphEdges({
   const mode = TREE_TWO_VISUALIZATION_MODES.includes(visualizationMode)
     ? visualizationMode
     : "hidden";
+  if (mode === "hidden") return [];
   const visibleLocationIds = toSet(snapshot.visibleLocationIds);
   const accessibleLocationIds = toSet(snapshot.accessibleLocationIds);
   const completedLocationIds = toSet(snapshot.completedLocationIds);
@@ -148,7 +149,6 @@ export function deriveKnowledgeGraphEdges({
 
     const isNew =
       newlyAccessibleIds.has(edge.targetId) && edge.sourceId === unlockSourceLocationId;
-    if (mode === "hidden" && !isNew) continue;
     if (mode === "direct" && !isDirectConnection(source, target, areaById)) continue;
 
     edges.push({

@@ -56,6 +56,7 @@ function createTraceContext() {
     "clip",
     "stroke",
     "arc",
+    "ellipse",
     "fillText",
     "setLineDash",
     "translate",
@@ -181,6 +182,9 @@ test("la traza común distingue canonical y todos los motivos publicados", () =>
     ["waves", { areaId: "origin", motifId: "waves", strokes: 7, arcs: 0, texts: 0 }],
     ["triangular-grid", { areaId: "origin", motifId: "triangular-grid", strokes: 2, arcs: 0, texts: 0 }],
     ["gears", { areaId: "origin", motifId: "gears", strokes: 4, arcs: 3, texts: 0 }],
+    ["rosette", { areaId: "origin", motifId: "rosette", strokes: 7, arcs: 0, texts: 0 }],
+    ["fireflies", { areaId: "origin", motifId: "fireflies", strokes: 1, arcs: 8, texts: 0 }],
+    ["orbits", { areaId: "origin", motifId: "orbits", strokes: 3, arcs: 3, texts: 0 }],
   ];
 
   for (const [label, expected] of cases) {
@@ -209,6 +213,8 @@ test("gradiente, alpha y ancho de cada contorno forman un contrato único", () =
     double: { alpha: 0.88, width: 2.75, dash: [], inner: true },
     dotted: { alpha: 0.88, width: 2.75, dash: [0, 10], inner: false },
     corners: { alpha: 0.88, width: 2.75, dash: [], inner: false },
+    "edges-1": { alpha: 0.88, width: 3.875, dash: [], inner: false },
+    "edges-2": { alpha: 0.88, width: 3.875, dash: [], inner: false },
   };
 
   for (const contour of AREA_APPEARANCE_CONTOURS) {
@@ -293,5 +299,55 @@ test("EditorRenderer y CanvasRenderer consumen la misma primitiva sin recetas pr
     assert.match(source, /import \{ drawAreaAppearanceCanvas \}/, label);
     assert.equal(source.match(/drawAreaAppearanceCanvas\(context,/g)?.length, 1, label);
     assert.doesNotMatch(source, /#draw(?:AreaMotif|TerrainPattern|AreaContour)/, label);
+  }
+});
+
+test("Órbitas comparte un foco y la pasada reinicia fuera de la misma arista", () => {
+  function traceAt(motifId, time, reducedMotion = false) {
+    const { context, trace } = createTraceContext();
+    const recipe = drawAreaAppearanceCanvas(context, {
+      area: BASE_AREA, appearance: appearance(BASE_AREA, { motifId }), ...BASE_OPTIONS,
+      timeSeconds: getAreaAppearanceAnimationTime(time, { reducedMotion }),
+    });
+    return { trace, recipe, arcs: trace.filter(([name]) => name === "arc") };
+  }
+  const start = traceAt("orbits", 0);
+  const later = traceAt("orbits", 2);
+  const [focus, satellite, visitor] = start.arcs;
+  assert.deepEqual(focus, later.arcs[0]);
+  assert.notDeepEqual(satellite, later.arcs[1]);
+  assert.notDeepEqual(visitor, later.arcs[2]);
+  const [, centerX, centerY, a, b] = start.trace.find(([name]) => name === "ellipse");
+  assert.ok(Math.abs(centerX + Math.sqrt(a * a - b * b) - focus[1]) < 1e-9);
+  assert.equal(centerY, focus[2]);
+  const east = start.recipe.corners[1].x - start.recipe.center.x;
+  const justBeforeReset = traceAt("orbits", 5.45).arcs[2];
+  const justAfterReset = traceAt("orbits", 5.47).arcs[2];
+  assert.ok(justBeforeReset[1] - visitor[3] > east && justAfterReset[1] - visitor[3] > east);
+  assert.ok(justBeforeReset[2] > 0 && justAfterReset[2] < 0);
+  assert.ok(visitor[1] < east);
+  assert.deepEqual(traceAt("orbits", 9, true).arcs, start.arcs);
+  assert.deepEqual(traceAt("fireflies", 9, true).arcs, traceAt("fireflies", 0).arcs);
+  assert.notDeepEqual(traceAt("fireflies", 3).arcs, traceAt("fireflies", 0).arcs);
+});
+
+test("Aristas 1 y 2 usan tres segmentos sólidos alternos y complementarios", () => {
+  for (const parity of [0, 1]) {
+    const { context, trace } = createTraceContext();
+    const recipe = drawAreaAppearanceCanvas(context, {
+      area: BASE_AREA,
+      appearance: appearance(BASE_AREA, { motifId: "none", contourId: `edges-${parity + 1}` }),
+      ...BASE_OPTIONS,
+    });
+    const path = trace.slice(trace.findLastIndex(([name]) => name === "beginPath"));
+    const vertices = recipe.corners;
+    const expected = [parity, parity + 2, parity + 4].flatMap((index) => {
+      const start = vertices[index];
+      const end = vertices[(index + 1) % 6];
+      return [["moveTo", start.x, start.y], ["lineTo", end.x, end.y]];
+    });
+    assert.deepEqual(path.filter(([name]) => name === "moveTo" || name === "lineTo"), expected);
+    assert.equal(count(path, "closePath"), 0);
+    assert.deepEqual(recipe.contour.lineDash, []);
   }
 });

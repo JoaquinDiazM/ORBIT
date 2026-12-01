@@ -153,6 +153,7 @@ export class ProgressionModel {
     this.listeners = new Set();
     // Online callers reconcile revisions before this constructor can sanitize or save anything.
     const stored = initialState === undefined ? this.storage.load() : initialState;
+    this.hasPriorProgress = stored !== null && stored !== undefined;
     this.persistenceBlocker = hasUnsupportedProgressSchema(stored)
       ? new ProgressSchemaError(stored.schemaVersion)
       : null;

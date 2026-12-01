@@ -28,7 +28,7 @@ import { setupPanelResizers } from "./ui/panel-resizer.js";
 import { resolveOnlineContext } from "./online/access.js";
 import { onlineCourseRole } from "./online/api-client.js";
 import { loadOfflineContext } from "./online/offline-store.js";
-import { prepareOnlineRuntime } from "./online/runtime-course.js";
+import { claimOnlineCourseWelcome, prepareOnlineRuntime } from "./online/runtime-course.js";
 import { acquireOnlineRuntimeLock } from "./online/runtime-lock.js";
 import { OnlineProgressSync } from "./online/progress-sync.js";
 import { showRetainedProgress } from "./online/recovery-view.js";
@@ -107,6 +107,7 @@ async function startOrbitRuntime() {
     const validation = validateProjectData({
       areas: course.areas,
       locations: course.locations,
+      learningNetworkRootId: course.learningNetworkRootId,
       allowContentSubset: true,
     });
     if (validation.errors.length > 0) {
@@ -125,7 +126,7 @@ async function startOrbitRuntime() {
       throw new Error("No se encontró el canvas principal.");
     }
 
-    const progression = onlineRuntime?.progression ?? ProgressionModel.create({
+    const createLocalProgress = () => ProgressionModel.create({
       profile,
       storageKey,
       legacyStorageKeys,
@@ -136,6 +137,9 @@ async function startOrbitRuntime() {
       courseRevision: course.courseRevision,
       acceptsUnversionedProgress: course.acceptsUnversionedProgress,
     });
+    const progression = onlineRuntime?.progression ?? await (
+      navigator.locks?.request(`orbit-course-entry:${storageKey}`, createLocalProgress) ?? createLocalProgress()
+    );
     const bowerbirdPreferences = profile === APP_CONFIG.defaultProfile
       ? new BowerbirdPreferencesModel({
           storageKey: onlineContext ? `orbit-bowerbird:online:v1:${onlineContext.scope}` : createBowerbirdStorageKey({
@@ -201,11 +205,6 @@ async function startOrbitRuntime() {
     ui.bindGameApi(gameApi);
 
     if (debugInitiallyEnabled) ui.openDebugPanel();
-    game.start();
-    requestAnimationFrame(() => {
-      ui.hideLoadingScreen();
-      window.OrbitStartup?.ready();
-    });
 
     const debugApi = Object.freeze({
       help() {
@@ -286,6 +285,27 @@ async function startOrbitRuntime() {
       if (event.persisted) window.location.reload();
     });
 
+    let welcomeLocationId = progression.hasPriorProgress ? null : course.welcomeLocationId;
+    if (onlineContext) {
+      try {
+        welcomeLocationId = await claimOnlineCourseWelcome(onlineContext, course, progression.hasPriorProgress);
+      } catch (error) {
+        if (startupCancelled || disposed) return;
+        if ([401, 403, 409, 423].includes(error.status) || error.code === "wrong-online-welcome") throw error;
+        console.warn("No fue posible consultar la bienvenida del curso.", error);
+        welcomeLocationId = null;
+      }
+    }
+    if (startupCancelled || disposed) return;
+    const welcome = course.locations.find(({ id, kind }) => id === welcomeLocationId && kind === "npc");
+    game.start();
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      ui.hideLoadingScreen();
+      if (welcome && !debugInitiallyEnabled) ui.openLocation(welcome);
+      window.OrbitStartup?.ready();
+    });
+
     console.info(
       `%c${APP_CONFIG.appName} ${APP_CONFIG.version}%c\n${onlineContext ? "Rol autenticado" : "Perfil local"}: ${profile}. Edición ${course.courseRevision} (${course.source}). ${profileCapabilities.canUseDebugger ? "Debugger disponible en window.OrbitDebug." : "Las herramientas de depuración no están disponibles en este perfil."}`,
       "color:#78e3ff;font-weight:700;font-size:14px",
@@ -325,6 +345,7 @@ async function startOrbitRuntime() {
       });
     }
   } catch (error) {
+    disposeRuntime?.();
     if (sessionEnded) window.removeEventListener("orbit-online-session-ended", sessionEnded);
     throw error;
   } finally {

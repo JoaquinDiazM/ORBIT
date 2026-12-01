@@ -45,7 +45,7 @@ export class OrbitApiClient {
     this.session = session ? structuredClone(session) : null;
   }
 
-  async request(path, { method = "GET", body } = {}) {
+  async request(path, { method = "GET", body, signal } = {}) {
     if (typeof path !== "string" || !/^\/(?!\/)/.test(path)
       || path.includes("\\") || path.split(/[/?#]/).includes("..")) {
       throw new TypeError("La ruta API debe ser relativa a /api/orbit.");
@@ -60,6 +60,7 @@ export class OrbitApiClient {
       headers["X-Orbit-Windows-Version"] = launcherVersion;
     }
     const options = { method: verb, credentials: "same-origin", cache: "no-store", headers };
+    if (signal) options.signal = signal;
     if (verb !== "GET") {
       headers["content-type"] = "application/json";
       if (path !== "/login") {

@@ -16,6 +16,7 @@ const edition = await materializeCourseEdition(editionCandidate);
 const result = validateProjectData({
   areas: edition.areas,
   locations: edition.locations,
+  learningNetworkRootId: edition.learningNetworkRootId,
   allowContentSubset: true,
 });
 

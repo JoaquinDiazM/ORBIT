@@ -6,7 +6,7 @@ import {
 } from "../core/area-appearance.js";
 import { EditorServiceMonitor } from "./editor-service-monitor.js";
 import { ContentSourceEditor } from "./content-source-editor.js";
-import { isEditorInventoryLocation } from "./editor-document.js";
+import { isEditorInventoryLocation, isEditorProtectedLocationId } from "./editor-document.js";
 import { freeAreaNeighbors } from "./free-world.js";
 
 const EDITOR_AUTHOR_ORIGIN = "http://127.0.0.1:4173";
@@ -341,7 +341,6 @@ function isAcademicLocation(location) {
 }
 
 const EDITABLE_LOCATION_KINDS = new Set(["lesson", "mission", "npc"]);
-const PROTECTED_LOCATION_IDS = new Set(["vector-workshop", "coulomb-observatory"]);
 
 function normalizeEdgeIds(edge) {
   return {
@@ -366,12 +365,13 @@ function getActiveInventoryLocations(snapshot) {
   return snapshot.locations.filter(isEditorInventoryLocation);
 }
 
-export function getInventoryActionLocation(snapshot, type, locationId) {
+export function getInventoryActionLocation(snapshot, type, locationId, { fromActive = false } = {}) {
   if (type === "inventory") {
     return getActiveInventoryLocations(snapshot).find(({ id }) => id === locationId);
   }
-  if (type === "delete" && !PROTECTED_LOCATION_IDS.has(locationId)) {
-    return getInventoryLocations(snapshot).find(({ id, kind }) =>
+  if (type === "delete" && !isEditorProtectedLocationId(locationId)) {
+    const candidates = fromActive ? getActiveInventoryLocations(snapshot) : getInventoryLocations(snapshot);
+    return candidates.find(({ id, kind }) =>
       id === locationId && EDITABLE_LOCATION_KINDS.has(kind));
   }
   return undefined;
@@ -581,6 +581,8 @@ export class EditorUIController {
       applyLocation: query("#editor-apply-location"),
       networkMembership: query("#editor-network-membership"),
       toggleNetworkLocation: query("#editor-toggle-network-location"),
+      setLearningRoot: query("#editor-set-learning-root"),
+      welcomeLocation: query("#editor-welcome-location"),
       sourceSelect: query("#editor-connection-source"),
       targetSelect: query("#editor-connection-target"),
       addConnection: query("#editor-add-connection"),
@@ -855,6 +857,15 @@ export class EditorUIController {
       this.app.selectLocation(this.elements.sourceSelect.value),
     );
     this.elements.applyLocation.addEventListener("click", () => this.#applyLocationForm());
+    this.elements.setLearningRoot.addEventListener("click", () => {
+      const locationId = this.app.getState().selectedLocationId;
+      this.#report(this.model.setLearningNetworkRoot(locationId), "Raíz de la Red actualizada.");
+    });
+    this.elements.welcomeLocation.addEventListener("change", () => {
+      const locationId = this.elements.welcomeLocation.value || null;
+      this.#report(this.model.setWelcomeLocation(locationId), locationId
+        ? "Personaje de bienvenida actualizado." : "Bienvenida desactivada.");
+    });
     this.elements.toggleNetworkLocation.addEventListener("click", () => {
       const snapshot = this.model.getSnapshot();
       const locationId = this.app.getState().selectedLocationId;
@@ -1846,9 +1857,9 @@ export class EditorUIController {
     }
   }
 
-  #requestInventoryAction(type, locationId) {
+  #requestInventoryAction(type, locationId, { fromActive = false } = {}) {
     if (this.readOnly) return;
-    const location = getInventoryActionLocation(this.model.getSnapshot(), type, locationId);
+    const location = getInventoryActionLocation(this.model.getSnapshot(), type, locationId, { fromActive });
     if (!location) return;
     const impact = this.model.getLocationLifecycleImpact?.(locationId);
     const incidentConnections = getIncidentConnectionLabels(
@@ -1859,6 +1870,7 @@ export class EditorUIController {
     this.pendingInventoryAction = {
       type,
       locationId,
+      fromActive,
       title: location.shortTitle ?? location.title ?? location.id,
       incidentConnections,
       kind: impact?.location?.kind ?? location.kind,
@@ -1896,7 +1908,7 @@ export class EditorUIController {
       action,
       this.model.getLocationLifecycleImpact?.(action.locationId),
     );
-    if (!refreshed.available) {
+    if (!refreshed.available || !getInventoryActionLocation(this.model.getSnapshot(), action.type, action.locationId, action)) {
       this.pendingInventoryAction = null;
       this.inventoryDialogReturnFocus = null;
       this.toast("El nodo cambió o dejó de estar disponible; inicia nuevamente la operación.", "warning");
@@ -1917,7 +1929,7 @@ export class EditorUIController {
     this.pendingInventoryAction = null;
     this.inventoryDialogReturnFocus = null;
     const result = action.type === "delete"
-      ? this.model.deleteInventoryLocation(action.locationId)
+      ? this.model.deleteInventoryLocation(action.locationId, { fromActive: action.fromActive })
       : this.model.inventoryLocation(action.locationId);
     const accepted = this.#report(
       result,
@@ -2251,6 +2263,24 @@ export class EditorUIController {
   }
 
   #renderLocationControls(snapshot, appState) {
+    const initialAreaId = snapshot.areas.find(({ initial }) => initial)?.id;
+    const welcomeCharacters = snapshot.locations.filter(({ kind, areaId }) => kind === "npc" && areaId === initialAreaId);
+    const welcomeId = snapshot.document.welcomeLocationId ?? "";
+    const noWelcome = document.createElement("option");
+    noWelcome.value = "";
+    noWelcome.textContent = "Sin bienvenida";
+    const welcomeOptions = [noWelcome, ...welcomeCharacters.map((entry) => this.#option(entry, welcomeId))];
+    if (welcomeId && !welcomeCharacters.some(({ id }) => id === welcomeId)) {
+      const unavailable = document.createElement("option");
+      unavailable.value = welcomeId;
+      unavailable.textContent = `Personaje fuera de Inicio o retirado · ${welcomeId}`;
+      unavailable.disabled = true;
+      welcomeOptions.push(unavailable);
+    }
+    this.elements.welcomeLocation.replaceChildren(...welcomeOptions);
+    this.elements.welcomeLocation.value = welcomeId;
+    this.elements.welcomeLocation.disabled = this.readOnly;
+
     const selected = snapshot.locations.find(
       (location) => location.id === appState.selectedLocationId,
     ) ?? snapshot.locations[0];
@@ -2316,6 +2346,7 @@ export class EditorUIController {
     const memberIds = new Set(snapshot.learningNetworkLocationIds ?? []);
     const academic = isAcademicLocation(selected);
     const isMember = memberIds.has(selected.id);
+    const isRoot = snapshot.learningNetworkRootId === selected.id;
     this.elements.networkMembership.hidden = isMember;
     this.elements.networkMembership.textContent = isMember ? "" : academic
       ? "Esta lección o misión está fuera de la Red de aprendizaje y no puede conectarse hasta reincorporarla."
@@ -2325,6 +2356,9 @@ export class EditorUIController {
     this.elements.toggleNetworkLocation.textContent = isMember
       ? "Retirar de la red"
       : "Añadir a la red";
+    this.elements.setLearningRoot.hidden = !isMember;
+    this.elements.setLearningRoot.disabled = this.readOnly || isRoot;
+    this.elements.setLearningRoot.textContent = isRoot ? "Raíz de la Red" : "Usar como raíz";
 
     const connectable = snapshot.locations.filter(
       (location) => isAcademicLocation(location) && memberIds.has(location.id),
@@ -2370,7 +2404,7 @@ export class EditorUIController {
       title.textContent = location.shortTitle ?? location.title ?? location.id;
       const meta = document.createElement("small");
       meta.textContent = `${location.kind} · ${location.id}${
-        PROTECTED_LOCATION_IDS.has(location.id) ? " · protegido contra borrado" : ""
+        isEditorProtectedLocationId(location.id) ? " · protegido contra borrado" : ""
       }`;
       copy.append(title, meta);
       const button = document.createElement("button");
@@ -2383,7 +2417,23 @@ export class EditorUIController {
       button.disabled = disabled;
       button.dataset.editorFocusKey = `inventory:${actionLabel}:${location.id}`;
       button.addEventListener("click", action);
-      row.append(copy, button);
+      const actions = document.createElement("div");
+      actions.className = "editor-inventory-entry-actions";
+      actions.append(button);
+      if (actionLabel === "Guardar") {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "editor-danger-button";
+        remove.textContent = "🗑︎";
+        remove.setAttribute("aria-label", `Borrar ${location.shortTitle ?? location.title} (${location.id})`);
+        const protectedLocation = isEditorProtectedLocationId(location.id) || !EDITABLE_LOCATION_KINDS.has(location.kind);
+        remove.disabled = this.readOnly || protectedLocation;
+        remove.title = protectedLocation ? "Nodo protegido contra borrado" : "Borrar nodo";
+        remove.dataset.editorFocusKey = `inventory:Borrar:${location.id}`;
+        remove.addEventListener("click", () => this.#requestInventoryAction("delete", location.id, { fromActive: true }));
+        actions.append(remove);
+      }
+      row.append(copy, actions);
       return row;
     };
 
@@ -2447,7 +2497,7 @@ export class EditorUIController {
         Number.isFinite(selected.offset?.y) ? selected.offset.y : 0,
         { force: inventoryLocationChanged },
       );
-      const protectedLocation = PROTECTED_LOCATION_IDS.has(selected.id) || !EDITABLE_LOCATION_KINDS.has(selected.kind);
+      const protectedLocation = isEditorProtectedLocationId(selected.id) || !EDITABLE_LOCATION_KINDS.has(selected.kind);
       this.elements.deleteLocation.hidden = !EDITABLE_LOCATION_KINDS.has(selected.kind);
       this.elements.deleteLocation.disabled = this.readOnly || protectedLocation;
       this.elements.deleteLocation.title = protectedLocation

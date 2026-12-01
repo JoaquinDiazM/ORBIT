@@ -50,6 +50,8 @@ export async function validateServerState(state) {
     if (!UUID.test(user.id) || normalizeAlias(user.alias) !== user.alias
       || !["admin", "account"].includes(user.role) || !validPasswordRecord(user.password)
       || !Number.isSafeInteger(user.sessionVersion) || user.sessionVersion < 1
+      || (user.enteredCourseIds !== undefined && (!Array.isArray(user.enteredCourseIds)
+        || !unique(user.enteredCourseIds) || user.enteredCourseIds.some((id) => !courses.has(id))))
       || typeof user.disabled !== "boolean" || (user.role === "admin" && user.disabled)) {
       invalid("Cuenta inválida.");
     }

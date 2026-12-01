@@ -494,6 +494,15 @@
   font-size: 0.65rem;
 }
 
+.editor-inventory-entry-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.editor-inventory-entry-actions .editor-danger-button {
+  font-size: 0.9rem;
+}
+
 .editor-inventory-entry[aria-current="true"] {
   border-color: rgba(255, 209, 102, 0.7);
   background: rgba(74, 61, 35, 0.62);

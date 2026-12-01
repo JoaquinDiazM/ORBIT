@@ -141,9 +141,11 @@ El inspector indica si el nodo seleccionado pertenece a ella y ofrece **Retirar 
 conexiones incidentes. Personajes, gadgets y transportes son laterales; Base y Debug conservan
 sus políticas especiales. Todos permanecen fuera de la red y nunca muestran ese control.
 
-Estas operaciones pueden dejar un borrador incompleto mientras se reorganiza. **Validar** debe
-rechazarlo hasta recuperar la raíz única `vector-workshop`, un predecesor para cada otro nodo
-académico activo, ausencia de ciclos y alcanzabilidad territorial completa.
+En **Conectar**, selecciona una lección o misión de la Red y pulsa **Usar como raíz**.
+Taller Vectorial es la raíz de las ediciones anteriores. **Validar** exige que la raíz elegida
+carezca de prerrequisitos, que los demás nodos académicos activos tengan predecesores y que
+todo el recorrido académico y territorial sea alcanzable. La elección guarda el ID elegido.
+Puedes reorganizar las conexiones paso a paso en el borrador.
 
 ### Conectar nodos
 
@@ -210,13 +212,21 @@ académico activo debe conectarse antes de que la validación lo acepte. **Impor
 
 ### Inventario y borrado
 
+En **Modificar**, el selector **Personaje de bienvenida en Inicio** elige un personaje activo
+de Inicio o deja el curso **Sin bienvenida**. La interacción se abre al entrar por primera vez
+al mapa, una vez por cuenta y curso. Conserva sus reglas habituales de confirmación y avance.
+Elige otro personaje o desactiva la bienvenida si retiras el nodo o lo mueves fuera de Inicio.
+En **ORBIT Offline**, la bienvenida se elige entre los personajes de Inicio presentes en la demo
+y se muestra una vez por perfil local. Restablecer el avance de la demo permite repetirla.
+
 **Inventario** filtra por ID, título o tipo y separa tres operaciones:
 
 - **Retirar de la Red** conserva el lugar activo y su posición, pero elimina sus aristas.
 - **Guardar en Inventario** retira el lugar del mapamundi activo y enumera todas las conexiones
   incidentes que se eliminarán. No conserva conexiones suspendidas.
-- **Borrar definitivamente** solo aparece para un lugar ya inventariado, muestra su impacto y
-  exige confirmación. Reserva su ID para impedir que otra entidad lo reutilice.
+- **Borrar definitivamente** está disponible para nodos editables sin protección de borrado.
+  El basurero de la fila activa inicia la confirmación con sus conexiones afectadas. También
+  se puede borrar un nodo guardado. El ID queda reservado.
 
 Al reinsertar, el nodo conserva ID, tipo, nombres y contenido. Escoge una zona o
 haz clic en un hexágono. Una lección o misión vuelve a la Red sin aristas y debe

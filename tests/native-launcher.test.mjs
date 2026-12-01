@@ -99,6 +99,9 @@ test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance 
     storage: new ProgressStorage(DEMO_EDITOR_DRAFT_KEY, storage),
     courseId: DEMO_COURSE_ID,
   });
+  assert.ok(editor.setWelcomeLocation("base-camp").ok);
+  assert.equal((await loadDemoCourse({ ...options, useLocalInventory: true })).welcomeLocationId, "base-camp");
+  assert.equal((await loadDemoCourse(options)).welcomeLocationId, null);
   const gadgets = packaged.locations.find(({ kind }) => kind === "gadget");
   const ids = ["base-camp", gadgets.id, ...["transport", "debug"].map(
     (kind) => packaged.locations.find((node) => node.kind === kind).id,
@@ -107,12 +110,15 @@ test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance 
   const advance = new ProgressStorage(demoProgressKey(profile), storage);
   const progressionOptions = { profile, storage: advance, courseId: packaged.courseId,
     courseRevision: packaged.courseRevision, areas: packaged.areas };
-  const before = new ProgressionModel({ ...progressionOptions, locations: packaged.locations }).getSnapshot().state;
+  const newProfile = new ProgressionModel({ ...progressionOptions, locations: packaged.locations });
+  assert.equal(newProfile.hasPriorProgress, false);
+  const before = newProfile.getSnapshot().state;
   advance.save({ ...before, completedLocations: [gadgets.id] });
 
   for (const id of ids) assert.ok(editor.inventoryLocation(id).ok, id);
   assert.ok(editor.inventoryLocation("vector-workshop").ok);
   const playing = await loadDemoCourse({ ...options, useLocalInventory: true });
+  assert.equal(playing.welcomeLocationId, null);
   assert.deepEqual([...playing.retainedLocationIds].sort(), ids.sort());
   assert.equal(playing.courseRevision, packaged.courseRevision);
   assert.ok(playing.locations.some(({ id }) => id === "vector-workshop"));
@@ -120,6 +126,7 @@ test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance 
   const player = new ProgressionModel({
     ...progressionOptions, locations: playing.locations, retainedLocationIds: playing.retainedLocationIds,
   });
+  assert.equal(player.hasPriorProgress, true);
   assert.equal(player.getSnapshot().visibleLocationIds.has(gadgets.id), false);
   player.setAmbienceVolume(0.25);
   assert.deepEqual(advance.load().completedLocations, [gadgets.id]);

@@ -4,7 +4,7 @@ import { WORLD_CONFIG } from "../data/world.js";
 import { axialToPixel, getWorldBounds, pixelToHex, pointInHex } from "../core/hex.js";
 import { createWorldIndex, getLocationWorldPosition } from "../core/world-graph.js";
 import { Camera2D } from "../game/camera.js";
-import { EDITOR_LOCATION_SAFE_MARGIN, isEditorInventoryLocation } from "./editor-document.js";
+import { EDITOR_LEARNING_NETWORK_ROOT_ID, EDITOR_LOCATION_SAFE_MARGIN, isEditorInventoryLocation } from "./editor-document.js";
 import { getTierLabelLayouts } from "./editor-renderer.js";
 
 const POINTER_NODE_RADIUS_PX = 27;
@@ -126,7 +126,7 @@ export class EditorApp {
 
     const snapshot = this.#snapshot();
     this.selectedLocationId =
-      snapshot.locations.find((location) => location.id === "vector-workshop")?.id ??
+      snapshot.locations.find(({ id }) => id === (snapshot.learningNetworkRootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID))?.id ??
       snapshot.locations[0]?.id ??
       null;
     this.selectedAreaId =
@@ -292,7 +292,7 @@ export class EditorApp {
 
     const previousLocationId = this.selectedLocationId;
     this.selectedLocationId = snapshot.locations.find(
-      (location) => location.id === "vector-workshop",
+      ({ id }) => id === (snapshot.learningNetworkRootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID),
     )?.id ?? snapshot.locations[0]?.id ?? null;
     if (this.hoveredLocationId && !activeIds.has(this.hoveredLocationId)) {
       this.hoveredLocationId = null;

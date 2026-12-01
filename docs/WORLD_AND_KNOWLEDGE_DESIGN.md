@@ -76,7 +76,7 @@ conexiones. Véase [ADR 0012](decisions/0012-direct-world-navigation.md).
 
 El filtro de conexiones es independiente del modo de navegación y no modifica elegibilidad:
 
-- **Oculta:** conserva la conexión causal del último desbloqueo de la sesión.
+- **Oculta:** esconde todas las conexiones del mapa, incluida la del último desbloqueo.
 - **Directo:** muestra las conexiones elegibles dentro de una zona o entre vecinas de la vista.
 - **Total:** muestra las conexiones elegibles entre lugares visibles.
 

@@ -60,6 +60,20 @@ export const AREA_APPEARANCE_PALETTES = freezeCatalog([
     color: "#45283e",
     accent: "#ffc4df",
   },
+  {
+    id: "cobalt-copper",
+    label: "Cobalto y cobre",
+    description: "Azul cobalto oscuro con acento cobre luminoso.",
+    color: "#233568",
+    accent: "#ffb583",
+  },
+  {
+    id: "charcoal-ivory",
+    label: "Carbón y marfil",
+    description: "Gris carbón con acento marfil cálido.",
+    color: "#33363d",
+    accent: "#fff0cd",
+  },
 ]);
 
 export const AREA_APPEARANCE_MOTIFS = freezeCatalog([
@@ -99,6 +113,24 @@ export const AREA_APPEARANCE_MOTIFS = freezeCatalog([
     description: "Tres ruedas dentadas giran en sentidos opuestos. Quedan estáticas con movimiento reducido.",
     animated: true,
   },
+  {
+    id: "rosette",
+    label: "Roseta",
+    description: "Seis pétalos alrededor de un centro fijo.",
+    animated: false,
+  },
+  {
+    id: "fireflies",
+    label: "Luciérnagas",
+    description: "Puntos de luz que se desplazan y cambian de intensidad.",
+    animated: true,
+  },
+  {
+    id: "orbits",
+    label: "Órbitas",
+    description: "Un cuerpo fijo, uno en órbita elíptica y otro en una pasada hiperbólica.",
+    animated: true,
+  },
 ]);
 
 export const AREA_APPEARANCE_CONTOURS = freezeCatalog([
@@ -131,6 +163,16 @@ export const AREA_APPEARANCE_CONTOURS = freezeCatalog([
     id: "corners",
     label: "Esquinas",
     description: "Resalta los seis vértices con trazos cortos.",
+  },
+  {
+    id: "edges-1",
+    label: "Aristas 1",
+    description: "Resalta tres de las seis aristas de forma alternada.",
+  },
+  {
+    id: "edges-2",
+    label: "Aristas 2",
+    description: "Resalta las tres aristas complementarias.",
   },
 ]);
 

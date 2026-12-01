@@ -47,6 +47,73 @@ function cornerMarksPath(context, corners) {
   }
 }
 
+function alternatingEdgesPath(context, corners, start) {
+  context.beginPath();
+  for (let index = start; index < corners.length; index += 2) {
+    const first = corners[index];
+    const last = corners[(index + 1) % corners.length];
+    context.moveTo(first.x, first.y);
+    context.lineTo(last.x, last.y);
+  }
+}
+
+const FIREFLIES = [
+  [-109, -64], [-84, 46], [-45, -23], [-18, 90],
+  [35, -104], [69, 27], [129, -19], [104, 72],
+];
+
+const ORBIT_FOCUS = { x: 20, y: -10 };
+const ORBIT_ELLIPSE = { a: 104, b: 76 };
+const ELLIPSE_CENTER_X = ORBIT_FOCUS.x - Math.sqrt(ORBIT_ELLIPSE.a ** 2 - ORBIT_ELLIPSE.b ** 2);
+const ORBIT_HYPERBOLA = { a: 65, b: 20, limit: 2.15 };
+const HYPERBOLA_CENTER_X = ORBIT_FOCUS.x - Math.hypot(ORBIT_HYPERBOLA.a, ORBIT_HYPERBOLA.b);
+
+function hyperbolaPoint(parameter) {
+  return {
+    x: HYPERBOLA_CENTER_X + ORBIT_HYPERBOLA.a * Math.cosh(parameter),
+    y: ORBIT_FOCUS.y + ORBIT_HYPERBOLA.b * Math.sinh(parameter),
+  };
+}
+
+const HYPERBOLA_PATH = Array.from({ length: 29 }, (_, index) =>
+  hyperbolaPoint(ORBIT_HYPERBOLA.limit * (index / 14 - 1)),
+);
+
+function drawOrbits(context, center, motif) {
+  context.translate(center.x, center.y);
+  context.scale(motif.sizeScale, motif.sizeScale);
+  context.lineWidth = motif.lineWidth / motif.sizeScale;
+  context.beginPath();
+  context.ellipse(ELLIPSE_CENTER_X, ORBIT_FOCUS.y, ORBIT_ELLIPSE.a, ORBIT_ELLIPSE.b, 0, 0, TWO_PI);
+  context.stroke();
+  context.beginPath();
+  context.moveTo(HYPERBOLA_PATH[0].x, HYPERBOLA_PATH[0].y);
+  for (let index = 1; index < HYPERBOLA_PATH.length; index += 1) {
+    const { x, y } = HYPERBOLA_PATH[index];
+    context.lineTo(x, y);
+  }
+  context.stroke();
+
+  const angle = motif.timeSeconds * 0.56 + 2;
+  const phase = motif.timeSeconds / 14 + 0.61;
+  const passage = hyperbolaPoint(ORBIT_HYPERBOLA.limit * (2 * (phase - Math.floor(phase)) - 1));
+  const bodies = [
+    { ...ORBIT_FOCUS, radius: 17 },
+    {
+      x: ELLIPSE_CENTER_X + ORBIT_ELLIPSE.a * Math.cos(angle),
+      y: ORBIT_FOCUS.y + ORBIT_ELLIPSE.b * Math.sin(angle),
+      radius: 8,
+    },
+    { ...passage, radius: 5 },
+  ];
+  context.globalAlpha = motif.alpha * 2.5;
+  for (const { x, y, radius } of bodies) {
+    context.beginPath();
+    context.arc(x, y, radius, 0, TWO_PI);
+    context.fill();
+  }
+}
+
 function gearOutline(teeth, radius) {
   const toothShape = [
     { offset: -0.5, depth: 0.81 },
@@ -184,7 +251,7 @@ export function createAreaAppearanceCanvasRecipe(
     contour: {
       id: contourId,
       strokeStyle: withAlpha(accent, contourId === "canonical" ? 0.48 : 0.88),
-      lineWidth: (contourId === "solid" ? 3.1 : 2.2) * lineScale,
+      lineWidth: (["solid", "edges-1", "edges-2"].includes(contourId) ? 3.1 : 2.2) * lineScale,
       lineDash,
       innerLineWidth: 1.35 * lineScale,
       innerCorners: contourId === "double"
@@ -267,6 +334,34 @@ function drawMotif(context, recipe) {
     }
     case "gears":
       drawGears(context, center, motif);
+      break;
+    case "rosette":
+      for (let petal = 0; petal < 6; petal += 1) {
+        const angle = petal * TWO_PI / 6;
+        const distance = 53 * motif.sizeScale;
+        context.beginPath();
+        context.ellipse(
+          center.x + distance * Math.cos(angle), center.y + distance * Math.sin(angle),
+          70 * motif.sizeScale, 25 * motif.sizeScale, angle, 0, TWO_PI,
+        );
+        context.stroke();
+      }
+      break;
+    case "fireflies":
+      for (const [index, [x, y]] of FIREFLIES.entries()) {
+        const phase = index * 2.4 + motif.timeSeconds * (0.7 + index * 0.035);
+        context.globalAlpha = motif.alpha * (0.7 + 1.6 * (1 + Math.sin(phase)) / 2);
+        context.beginPath();
+        context.arc(
+          center.x + (x + 17 * Math.cos(phase)) * motif.sizeScale,
+          center.y + (y + 13 * Math.sin(phase)) * motif.sizeScale,
+          (index % 2 === 0 ? 6 : 4) * motif.sizeScale, 0, TWO_PI,
+        );
+        context.fill();
+      }
+      break;
+    case "orbits":
+      drawOrbits(context, center, motif);
       break;
     case "canonical-origin":
       for (let radius = 46; radius <= 166; radius += 40) {
@@ -389,6 +484,8 @@ export function drawAreaAppearanceCanvas(context, options) {
   if (recipe.contour.id === "dotted") context.lineCap = "round";
   context.setLineDash(recipe.contour.lineDash);
   if (recipe.contour.id === "corners") cornerMarksPath(context, recipe.corners);
+  else if (recipe.contour.id === "edges-1") alternatingEdgesPath(context, recipe.corners, 0);
+  else if (recipe.contour.id === "edges-2") alternatingEdgesPath(context, recipe.corners, 1);
   else polygonPath(context, recipe.corners);
   context.stroke();
   if (recipe.contour.innerCorners) {
