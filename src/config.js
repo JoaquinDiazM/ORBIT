@@ -3,7 +3,7 @@ export const APP_CONFIG = Object.freeze({
   appExpansion: "Open Roadmap for Building Intuition and Theory",
   activeRoute: "Electromagnetismo",
   activeCourseId: "electromagnetism-applied",
-  version: "1.3.5",
+  version: "1.3.6",
   locale: "es-CL",
   storagePrefix: "orbit-progress",
   legacyStoragePrefixes: Object.freeze(["aea-progress"]),

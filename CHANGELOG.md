@@ -2,6 +2,27 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.3.6] - 2026-11-30
+
+### Añadido
+
+- Spider permite elegir la raíz de la Red de aprendizaje. Squid ofrece un basurero
+  para borrar nodos activos con confirmación y revisión de sus conexiones.
+- Bowerbird añade las paletas Cobalto y cobre y Carbón y marfil, los motivos
+  Roseta, Luciérnagas y Órbitas, y los contornos Aristas 1 y Aristas 2.
+- Squid permite elegir un personaje de Inicio para la primera entrada de cada
+  cuenta al curso. En ORBIT Offline la bienvenida se recuerda por perfil local.
+
+### Corregido
+
+- Oculta esconde todas las conexiones de la Red de aprendizaje, incluidas las nuevas.
+- Las ventanas conservan el borde ajustable por arrastre y teclado sin la barra
+  auxiliar de ancho.
+
+### Verificación
+
+- Cohorte cerrada `UPD-070` a `UPD-074`, aprobada por JoaquinDiazM.
+
 ## [1.3.5] - 2026-11-30
 
 ### Corregido

@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-070 — Elegir la raíz de la Red de aprendizaje
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.6`
 
@@ -322,7 +322,7 @@ fila de nodos activos del Inventario de Squid, para borrar directamente.
 
 ### UPD-071 — Retirar los controles visibles auxiliares de ancho
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `bug`
 - Versión objetivo: `1.3.6`
 
@@ -354,7 +354,7 @@ y el botón **Restaurar ancho**, conservando el borde ajustable de las ventanas.
 
 ### UPD-072 — Ampliar el catálogo de Bowerbird con Órbitas y Aristas
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.6`
 
@@ -401,7 +401,7 @@ otros tres.
 
 ### UPD-073 — Ocultar todas las conexiones en el modo Oculta
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `bug`
 - Versión objetivo: `1.3.6`
 
@@ -433,7 +433,7 @@ entre nodos, incluidas las recién desbloqueadas.
 
 ### UPD-074 — Configurar un personaje de bienvenida
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.3.6`
 
