@@ -314,15 +314,27 @@ la pista de buscar primero Leyes de Newton dentro de Campamento Base.
   que la demo heredaría un indicador basado en conceptos y tarjetas de Electromagnetismo
   con requisitos ausentes en este mapamundi.
 - Autoría y preview aislados. Con la edición base temporal `sha256:4a70a8c2cd2e34bfa80c2a2a09d25274accc655cc9f185e3d20df6bfc5d3fd58`, se guardaron en Squid las fuentes de los 23 nodos de la Red y `base-camp`. Se comprobó la carga de las figuras, el intento incorrecto y su corrección en Newton, el cierre de la bienvenida y las siete decisiones de las tres misiones. El Editor exportó `primer-recorrido.desde-squid.orbit.json`, SHA-256 `b5abc557e63d24921d00d0f9d4b49a13804ddc9edd8113e333df955ce9f64a20`. El cotejo conservó las 26 aristas, todas las zonas, sus apariencias y posiciones, y los registros ajenos al contenido autorizado.
-- Rutas propias: `src/core/`, `src/editor/`, `src/ui/`, `src/main.js`, `src/styles.css`, `public/assets/figures/`, guías y pruebas relacionadas.
+- Rutas propias: `src/core/`, `src/editor/`, `src/ui/`, `src/main.js`, `src/styles.css`, `public/assets/figures/`, helper de autoría, guías y pruebas relacionadas.
 - Resultado: Squid y ORBIT renderizan los 23 diagramas locales con descripción y pie. El HUD de la demo cuenta nodos completados y el catálogo se limita a referencias alcanzables. El borrador de Docente se separa por revisión. La bienvenida se comprobó en ORBIT con `0 de 23` y permanece recordada al reabrir.
 - Pruebas automáticas: `npm run check` en copias aisladas, 739 aprobadas, 5 omitidas y 0 fallos. Se materializó la edición de la demo y se revisó el staging de Windows y Android con las 23 figuras y los 23 nodos alcanzables. Los clientes nativos quedan pendientes de instalación para pruebas.
 - Preflight del entorno: se verificaron respuestas `Cache-Control: no-store`, se cerraron las sesiones de agente y se comprobaron puerto, build y locks. La copia de ensayo se conserva para la revisión humana. En esa copia, los tests de servidor y progreso online usan una edición base fija para mantener su alcance mientras se valida el mapamundi.
-- Revisión manual humana: importar y aplicar en la copia aislada de ensayo con Edge externo y terminal visible. Comprobar bienvenida, Newton, primer desbloqueo y una misión en el recorrido. La integración en el paquete definitivo espera el resultado de **Aplicar**.
+- Revisión manual humana: la primera comprobación falló en enlaces Markdown porque la copia
+  temporal del helper omitía `README_ADMIN.md`. Las 739 pruebas ejecutadas habían pasado.
+  JoaquinDiazM pidió simplificar el ensayo y autorizó aligerar el check editorial.
+- Corrección de revisión. El helper utiliza `npm run check:edition` para comprobar contenido,
+  progresión y build en la copia y al aplicar. Conserva la verificación de revisión, el control
+  de origen y la recuperación. Sirve los diagramas PNG del preview durante mantenimiento.
+  `npm run check` sigue siendo obligatorio para entregar y publicar. La comprobación real del
+  borrador, sin cambios en su digest, pasó en 7 s. La suite completa quedó en 739 aprobadas,
+  5 omitidas y 0 fallos.
+- El nuevo lanzador abre el mismo perfil separado de Edge desde una terminal visible. Al completar
+  **Aplicar** y usar **Detener servidor**, comprueba la revisión `sha256:8f903038…` y arranca la
+  prueba de juego en esa terminal. Se verificó la transición con servicios simulados. Queda
+  pendiente la aplicación humana y comprobar bienvenida, Newton y primer desbloqueo.
 
 ### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.4.0`
 
@@ -352,7 +364,7 @@ actualización de la 1.4.0 por decisión de JoaquinDiazM.
 - Resultado: las fórmulas y términos comparten una cuadrícula única. Los símbolos y operadores disponibles salen en la misma tabla. Constantes conserva su tabla.
 - Pruebas automáticas: se comprobaron el desbloqueo, las ecuaciones, la cuadrícula única de Fórmulas y la tabla de Símbolos. `npm run check` pasó junto con UPD-075.
 - Preflight del entorno: mismo checkout verificado que UPD-075.
-- Revisión manual humana: pendiente en el curso de Electromagnetismo.
+- Revisión manual humana: JoaquinDiazM aprobó Formulario en el chat.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

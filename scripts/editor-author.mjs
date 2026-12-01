@@ -72,12 +72,13 @@ const MIME_TYPES = new Map([
 
 const STATIC_ROOT_FILES = new Set(["editor.html", "index.html"]);
 const STATIC_SOURCE_EXTENSIONS = new Set([".css", ".js"]);
-const STATIC_PUBLIC_EXTENSIONS = new Set([".json", ".ogg", ".svg", ".webmanifest"]);
+const STATIC_PUBLIC_EXTENSIONS = new Set([".json", ".ogg", ".svg", ".png", ".webmanifest"]);
 const STATIC_KATEX_FILES = new Set([
   "node_modules/katex/dist/katex.mjs",
   "node_modules/katex/dist/katex.min.css",
 ]);
 const STATIC_KATEX_FONT_PREFIX = "node_modules/katex/dist/fonts/";
+const EDITION_CHECK_SCRIPT = "check:edition";
 
 function token() {
   return randomBytes(32).toString("hex");
@@ -338,7 +339,7 @@ async function runNpmScript(root, script, runner, env) {
 
 function checkFailureMessage(check) {
   const output = stripVTControlCharacters([check.stdout, check.stderr].filter(Boolean).join("\n")).trim();
-  return `La edición no superó npm run check (código ${check.code}).${output ? `\n${output.slice(-8000)}` : " El proceso no devolvió detalles del fallo."}`;
+  return `La edición no superó npm run ${EDITION_CHECK_SCRIPT} (código ${check.code}).${output ? `\n${output.slice(-8000)}` : " El proceso no devolvió detalles del fallo."}`;
 }
 
 async function assertRepositoryRoot(root) {
@@ -727,7 +728,7 @@ export async function checkEditionForRepository({
     const prepared = await prepareRepositoryEdition(copyRoot, document, expectedPreviousRevision, checkedAt);
     await mkdir(resolve(prepared.paths.target, ".."), { recursive: true });
     await atomicWrite(prepared.paths.target, prepared.targetText);
-    const check = await runNpmScript(copyRoot, "check", runner, {
+    const check = await runNpmScript(copyRoot, EDITION_CHECK_SCRIPT, runner, {
       npm_config_cache: resolve(copyRoot, ".npm-cache"),
       npm_config_update_notifier: "false",
     });
@@ -795,7 +796,7 @@ export async function applyEditionToRepository({
       paths.journal,
       `${JSON.stringify({ ...journal, status: "source-installed" }, null, 2)}\n`,
     );
-    const check = await runNpmScript(repositoryRoot, "check", runner);
+    const check = await runNpmScript(repositoryRoot, EDITION_CHECK_SCRIPT, runner);
     if (check.code !== 0) {
       throw new EditorAuthorError(
         "repository-check-failed",

@@ -110,7 +110,7 @@ test("el botón comprueba sin Validar previo; los sondeos conservan el éxito si
   await f.click("editor-retry-service");
   assert.equal(f.checks(), 1);
   assert.equal(f.control("#editor-application-plan").hidden, false);
-  assert.match(f.control("#editor-repository-check-status").textContent, /npm run check superado/);
+  assert.match(f.control("#editor-repository-check-status").textContent, /Comprobación editorial superada/);
   assert.equal(f.control("#editor-confirm-application").disabled, false);
   assert.equal(f.control("#editor-apply-course").disabled, true);
   f.control("#editor-confirm-application").checked = true;

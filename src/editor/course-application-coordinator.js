@@ -260,7 +260,7 @@ export class CourseApplicationCoordinator {
           || session.currentRevision !== plan.currentRevision
         ) {
           throw new CourseApplicationCoordinatorError(
-            "repository-check-required", "Usa «Volver a comprobar servicio» para ejecutar npm run check sobre este borrador antes de confirmar.",
+            "repository-check-required", "Usa «Volver a comprobar servicio» para verificar el contenido y el build de este borrador antes de confirmar.",
           );
         }
 

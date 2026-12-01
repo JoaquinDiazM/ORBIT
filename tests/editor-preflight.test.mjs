@@ -34,7 +34,7 @@ async function fixture(context) {
 
 test("Comprobar prueba el candidato en copia y conserva fuente, build y datos locales", async (context) => {
   const { root, edition, serialized, document } = await fixture(context);
-  for (const directory of ["dist", ".git", ".orbit-editor-backups", ".codex", ".pnpm-store"]) {
+  for (const directory of ["dist", ".git", ".orbit-editor-backups", ".codex", ".pnpm-store", "docs", "tests"]) {
     await mkdir(resolve(root, directory));
     await writeFile(resolve(root, directory, "keep.txt"), "Conservar");
   }
@@ -43,9 +43,9 @@ test("Comprobar prueba el candidato en copia y conserva fuente, build y datos lo
     runner: async ({ cwd, args, env }) => {
       copyRoot = cwd;
       assert.notEqual(cwd, root);
-      assert.equal(args.at(-1), "check");
+      assert.equal(args.at(-1), "check:edition");
       assert.equal(env.npm_config_cache, resolve(cwd, ".npm-cache"));
-      for (const directory of ["dist", ".git", ".orbit-editor", ".orbit-editor-backups", ".codex", ".pnpm-store"]) {
+      for (const directory of ["dist", ".git", ".orbit-editor", ".orbit-editor-backups", ".codex", ".pnpm-store", "docs", "tests"]) {
         await assert.rejects(access(resolve(cwd, directory)), { code: "ENOENT" });
       }
       const applied = await materializeCourseEdition(JSON.parse(await readFile(resolve(cwd, SOURCE), "utf8")));
@@ -86,9 +86,11 @@ test("un fallo stdout se explica antes de Aplicar y retira la copia incluso al f
 
 test("un cambio concurrente en el repositorio invalida la comprobación verde", async (context) => {
   const { root, edition, document } = await fixture(context);
+  const buildInput = resolve(root, "index.html");
+  await writeFile(buildInput, "Entrada original");
   await assert.rejects(checkEditionForRepository({ root, document, expectedPreviousRevision: edition.revision,
     runner: async () => {
-      await writeFile(resolve(root, "README.md"), "Edición concurrente");
+      await writeFile(buildInput, "Edición concurrente");
       return { code: 0, stdout: "ok", stderr: "" };
     },
   }), { code: "repository-changed-during-check" });

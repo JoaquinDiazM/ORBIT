@@ -38,6 +38,7 @@ reinicia VS Code para actualizar el `PATH` de su terminal.
 | `npm run offline` | Sirve `dist/` ya construido en el origen local para preparar o importar un borrador, sin cuentas. |
 | `npm run package` | Construye la distribución portable del servidor y sus archivos de verificación. |
 | `npm run check` | Ejecuta validate, test, repo-check y build; es obligatorio antes de entregar. |
+| `npm run check:edition` | Valida y construye la edición para el flujo local de Aplicar. |
 
 ## Origen de desarrollo y mantenimiento local
 
@@ -88,7 +89,7 @@ coincidente y exclusión por checkout. Un journal pendiente también bloquea ORB
 
 Aplicar no exige un checkout limpio ni consulta o muta Git. Conserva los demás cambios locales,
 respalda la fuente reemplazada en `.orbit-editor-backups/`, escribe la edición canónica y
-ejecuta check/build. Journal y respaldo permiten finalizar o revertir la transacción y el reset
+ejecuta `npm run check:edition`. Journal y respaldo permiten finalizar o revertir la transacción y el reset
 específico de los tres progresos. El documento Docente y las preferencias Bowerbird personales
 se conservan. No borres journals, locks, respaldos ni datos del navegador para forzar una
 aplicación; sigue el diagnóstico y la recuperación documentada en Editor.

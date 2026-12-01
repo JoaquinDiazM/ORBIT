@@ -373,11 +373,11 @@ el servicio al recuperar foco, al volver desde segundo plano y mediante reintent
 origen no responde. El plan ya validado se conserva si el borrador no cambió; no es necesario
 repetir la validación. **Volver a comprobar servicio** fuerza un sondeo inmediato y muestra el
 origen y el código del fallo si el servicio sigue sin poder identificarse. En mantenimiento,
-además valida el borrador y ejecuta `npm run check` sobre una copia temporal con ese contenido.
-La comprobación puede tardar alrededor de un minuto; mientras se ejecuta muestra su estado y
-mantiene bloqueada la aplicación. Los sondeos automáticos no ejecutan esa suite.
+ejecuta `npm run check:edition` sobre una copia temporal del candidato. La comprobación valida la
+edición y genera su build. Mientras se ejecuta muestra su estado y mantiene bloqueada la
+aplicación. `npm run check` sigue siendo la verificación completa para entregas y publicaciones.
 
-La copia excluye Git, sesiones, respaldos y cachés existentes. Su build y caché npm se retiran al
+La copia contiene los insumos del validador y el build. Su build y caché npm se retiran al
 terminar, también si falla; fuente, dist y progreso canónicos permanecen intactos. Un fallo muestra
 el diagnóstico de las pruebas, incluidas sus salidas stdout y stderr. El resultado aprobado queda
 ligado al borrador y a la sesión actual: editar, perder la conexión o reiniciar el helper exige
@@ -415,9 +415,9 @@ En **Resumen**, el flujo seguro es:
 4. Leer el alcance del reinicio y activar la confirmación accesible en línea. Una edición posterior
    invalida el plan y su comprobación; hay que revisar y comprobar de nuevo.
 5. Elegir **Aplicar**. El helper verifica que la revisión anterior coincida, escribe de forma
-   atómica `public/data/courses/electromagnetism-applied.edition.json`, ejecuta
-   nuevamente `npm run check` y prepara el build. Después el navegador instala la edición y reinicia los tres
-   perfiles; el helper cierra el journal solo al completar ambas partes.
+   atómica `public/data/courses/electromagnetism-applied.edition.json` y ejecuta
+   `npm run check:edition` sobre la revisión instalada. Después el navegador instala la edición
+   y reinicia los tres perfiles. El helper cierra el journal al completar ambas partes.
 
 Los rechazos de sesión, revisión o bloqueo aparecen junto al control y también como
 alerta temporal; una respuesta positiva ya no puede quedar visualmente como un botón inerte.

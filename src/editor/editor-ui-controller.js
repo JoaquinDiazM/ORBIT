@@ -1193,14 +1193,14 @@ export class EditorUIController {
       if (result?.mode === "editor-author" && result.authorReady && !this.pendingResolution && !this.reloadRequired) {
         this.repositoryChecking = true;
         this.#renderApplicationState();
-        this.#setApplicationStatus("Validando el plan y ejecutando npm run check sobre una copia temporal del borrador…", "info");
+        this.#setApplicationStatus("Validando el contenido y construyendo una copia temporal del borrador…", "info");
         const checked = await this.applicationCoordinator.check(this.model.getSnapshot().document);
         if (this.destroyed || generation !== this.applicationGeneration) return;
         this.applicationPlan = checked.plan;
         this.#setApplicationStatus(
           checked.plan.changed
-            ? "Comprobación completa superada. Revisa el plan y confirma esta revisión para aplicar."
-            : "Comprobación completa superada. La edición coincide con la revisión activa; no hay cambios que aplicar.",
+            ? "Comprobación editorial superada. Revisa el plan y confirma esta revisión para aplicar."
+            : "Comprobación editorial superada. La edición coincide con la revisión activa.",
           "success",
         );
       } else if (this.pendingResolution || this.reloadRequired) {
@@ -1490,7 +1490,7 @@ export class EditorUIController {
         return;
       }
       this.#setApplicationStatus(
-        "Aplicando fuente, ejecutando `npm run check`, construyendo dist y reiniciando el progreso local…",
+        "Aplicando la fuente, verificando el build y reiniciando el progreso local…",
         "warning",
       );
       const result = await this.applicationCoordinator.apply(candidate);
@@ -1508,7 +1508,7 @@ export class EditorUIController {
         revision: result.edition.revision,
         digest: result.edition.digest,
         build: result.repository.checkPassed
-          ? "Fuente y dist verificados por npm run check (incluye build)."
+          ? "Fuente y build verificados."
           : "Fuente y navegador aplicados; el helper no informó evidencia completa del check.",
         profiles: confirmedPlan.impact.resetProfiles.map(profileLabel).join(", "),
         preserved: [
@@ -1620,12 +1620,12 @@ export class EditorUIController {
     const checkReady = hasCurrentRepositoryCheck(this.applicationPlan, coordinator.repositoryCheck);
     if (!checkReady) this.elements.confirmApplication.checked = false;
     this.elements.repositoryCheckStatus.textContent = this.repositoryChecking
-      ? "Comprobación completa en curso sobre una copia temporal; espera el resultado."
+      ? "Comprobación editorial en curso sobre una copia temporal."
       : checkReady
-        ? `npm run check superado para este borrador (${coordinator.repositoryCheck.checkedAt}). Aplicar volverá a comprobarlo antes de integrar.`
+        ? `Comprobación editorial superada para este borrador (${coordinator.repositoryCheck.checkedAt}). Aplicar verificará la edición instalada.`
         : this.repositoryCheckError
           ? `Comprobación fallida: ${this.repositoryCheckError}`
-          : "Comprobación completa pendiente. «Volver a comprobar servicio» valida el plan y ejecuta npm run check en una copia temporal; no aplica el borrador ni reinicia perfiles.";
+          : "Comprobación editorial pendiente. «Volver a comprobar servicio» verifica el contenido y el build en una copia temporal.";
     this.elements.repositoryCheckStatus.dataset.level = this.repositoryCheckError ? "error" : checkReady ? "success" : "warning";
     this.elements.currentRevision.textContent = coordinator.currentEdition.revision;
     this.elements.currentSource.textContent = courseSourceLabel(this.courseEdition?.source);

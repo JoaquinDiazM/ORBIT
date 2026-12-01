@@ -83,7 +83,7 @@ async function materializeFixtureBuild(root) {
 function successfulRunner(calls = []) {
   return async (request) => {
     calls.push(request);
-    if (request.args?.some((argument) => ["check", "build"].includes(argument))) {
+    if (request.args?.some((argument) => ["check:edition", "build"].includes(argument))) {
       await materializeFixtureBuild(request.cwd);
     }
     return { code: 0, stdout: "ok", stderr: "" };
@@ -197,7 +197,7 @@ test("el helper aplica sin consultar Git y exige finalize tras la fase navegador
   assert.equal(result.ok, true);
   assert.equal(result.protocol.next, "apply-browser-transaction");
   assert.equal(JSON.parse(await readFile(target, "utf8")).revision, result.edition.revision);
-  assert.equal(calls.some((call) => call.args?.includes("check")), true);
+  assert.equal(calls.some((call) => call.args?.includes("check:edition")), true);
   assert.equal(calls.some((call) => call.command === "git"), false);
   const journal = JSON.parse(
     await readFile(resolve(root, ".orbit-editor", "repository-transaction.json"), "utf8"),
@@ -519,7 +519,7 @@ test("el recorrido editorial completo sincroniza fuente, dist y navegador con re
       .requirements.completedLocations.includes("vector-workshop"),
     true,
   );
-  const checks = runnerCalls.filter((call) => call.args?.includes("check"));
+  const checks = runnerCalls.filter((call) => call.args?.includes("check:edition"));
   assert.equal(checks.length, 3);
   assert.equal(checks.filter((call) => call.cwd === root).length, 2);
   assert.equal(checks.filter((call) => call.cwd !== root).length, 1);
@@ -569,9 +569,9 @@ test("si check falla, el helper revierte la fuente antes de responder", async (t
   const root = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
   const runner = async ({ args }) => ({
-    code: args?.includes("check") ? 1 : 0,
+    code: args?.includes("check:edition") ? 1 : 0,
     stdout: "",
-    stderr: args?.includes("check") ? "check failed" : "",
+    stderr: args?.includes("check:edition") ? "edition check failed" : "",
   });
   const target = resolve(
     root,
@@ -1094,11 +1094,11 @@ test("GET session durante check es observacional y no recupera el journal activo
   const checkStarted = deferred();
   const releaseCheck = deferred();
   const runner = async ({ args, cwd }) => {
-    if (args?.includes("check")) {
+    if (args?.includes("check:edition")) {
       checkStarted.resolve();
       await releaseCheck.promise;
     }
-    if (args?.some((argument) => ["check", "build"].includes(argument))) {
+    if (args?.some((argument) => ["check:edition", "build"].includes(argument))) {
       await materializeFixtureBuild(cwd);
     }
     return { code: 0, stdout: "ok", stderr: "" };
@@ -1478,6 +1478,7 @@ test("el helper sirve solo la aplicación estática y excluye archivos del check
     ["src/core/hex.js", "export const coreAsset = true;\n"],
     ["public/data/courses/course.json", "{\"course\":true}\n"],
     ["public/favicon.svg", "<svg></svg>\n"],
+    ["public/assets/figures/example.png", "PNG fixture"],
   ]);
   for (const [relativePath, content] of allowedFiles) {
     const path = resolve(root, relativePath);
@@ -1514,10 +1515,12 @@ test("el helper sirve solo la aplicación estática y excluye archivos del check
     ["/src/core/hex.js", allowedFiles.get("src/core/hex.js")],
     ["/public/data/courses/course.json", allowedFiles.get("public/data/courses/course.json")],
     ["/public/favicon.svg", allowedFiles.get("public/favicon.svg")],
+    ["/public/assets/figures/example.png", allowedFiles.get("public/assets/figures/example.png")],
   ]) {
     const response = await fetch(`${author.origin}${path}`);
     assert.equal(response.status, 200, path);
     assert.equal(await response.text(), expected, path);
+    if (path.endsWith(".png")) assert.equal(response.headers.get("content-type"), "image/png");
   }
 
   for (const { method, path, expectedLocation } of [
