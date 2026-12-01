@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-075 — Reemplazar la demo offline con el nuevo mapamundi
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `contenido`
 - Versión objetivo: `1.4.0`
 
@@ -344,7 +344,7 @@ la pista de buscar primero Leyes de Newton dentro de Campamento Base.
 
 ### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.4.0`
 

@@ -2,6 +2,25 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.4.0] - 2026-12-01
+
+### Añadido
+
+- ORBIT Offline incluye el nuevo **Primer recorrido** en Windows y Android. Ocho zonas y 23
+  nodos de física y astronomía reúnen diagramas locales, actividades y tres misiones. La
+  bienvenida orienta hacia Leyes de Newton y el indicador cuenta los nodos completados.
+- Squid admite diagramas locales con texto alternativo y pie en la vista previa y en ORBIT.
+
+### Cambiado
+
+- Formulario muestra una sola cuadrícula de Fórmulas y una tabla de Símbolos. Constantes
+  conserva su tabla.
+- La comprobación editorial valida el curso y construye la edición antes de **Aplicar**.
+
+### Verificación
+
+- Cohorte cerrada con `UPD-075` y `UPD-076`, aprobada por JoaquinDiazM.
+
 ## [1.3.6] - 2026-11-30
 
 ### Añadido
