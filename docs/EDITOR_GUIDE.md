@@ -102,13 +102,14 @@ El autoguardado protege frente a una recarga en el mismo navegador y equipo, per
 
 La interfaz conserva el menú general de ORBIT y añade un menú editorial. Ambos pueden minimizarse por separado; el control para volver a expandirlos permanece disponible y expone su estado mediante texto y atributos accesibles.
 
-El menú editorial contiene tres herramientas:
+El menú editorial reúne estas herramientas.
 
 - **Spider**, para mover nodos y editar conexiones.
 - **Squid**, para crear, modificar e inventariar nodos.
 - **Bee**, para crear, organizar, renombrar y eliminar zonas sin
   mezclarlos.
 - **Bowerbird**, para elegir paleta, motivo y contorno dentro de un catálogo versionado.
+- **Sacred Ibis**, para editar el Formulario de cada mapamundi.
 
 Minimizar un menú no descarta la selección, el borrador ni el historial. En una ventana estrecha, conviene cerrar el panel que no se esté usando para conservar espacio sobre el mapa.
 
@@ -239,6 +240,26 @@ en el mapa incluido, sin perder tu avance. Si reinsertas en una zona que solo
 existe en el borrador de Bee, el nodo reaparece en su posición del mapa incluido.
 Para un curso del servidor, activa **Mantenimiento**, valida el borrador,
 publica el cambio y desactiva **Mantenimiento** para reabrir el acceso.
+
+## Sacred Ibis y Formulario
+
+El Formulario es parte de la edición de cada mapamundi. En **Sacred Ibis** elige un modo
+en la lista superior.
+
+- **Crear** abre una plantilla de fórmula, símbolo o constante. Conserva `@orbit 1` y el
+  bloque `orbit:reference`. Escribe matemáticas en `tex`. Dentro de una cadena JSON,
+  duplica la barra de comandos TeX, como `"\\alpha"`. La tarjeta o tabla debajo de la fuente
+  muestra el mismo formato que verá un estudiante cuando la entrada esté disponible.
+- **Modificar** abre la fuente de una entrada existente y conserva su asignación y estado.
+- **Asignar** ofrece **Desde el inicio** y los nodos académicos activos del mapamundi.
+  La entrada se desbloquea con la completación del nodo elegido. Si lo retiras, la entrada
+  sigue bloqueada hasta que el docente la reasigne, la guarde o la elimine.
+- **Inventario** permite guardar entradas fuera del Formulario, restaurarlas y eliminarlas.
+  Las entradas guardadas conservan su fuente y asignación para recuperarlas más tarde.
+  Los modos que consultan el catálogo admiten búsqueda y **Mostrar todas (A–Z)**.
+
+Exportar, importar y publicar incluyen el catálogo. ORBIT lee el catálogo de la edición
+activa o de la edición que el curso tenga guardada para jugar offline.
 
 ## Bee: organización libre de zonas
 

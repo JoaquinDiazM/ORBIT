@@ -6,6 +6,7 @@ import {
 } from "../core/area-appearance.js";
 import { EditorServiceMonitor } from "./editor-service-monitor.js";
 import { ContentSourceEditor } from "./content-source-editor.js";
+import { SacredIbisPanel } from "./sacred-ibis-panel.js";
 import { isEditorInventoryLocation, isEditorProtectedLocationId } from "./editor-document.js";
 import { freeAreaNeighbors } from "./free-world.js";
 
@@ -475,7 +476,8 @@ export class EditorUIController {
     this.applicationCoordinator = applicationCoordinator;
     this.localServiceClient = localServiceClient;
     this.courseEdition = courseEdition;
-    this.courseWarnings = structuredClone(courseWarnings);
+    this.courseWarnings = structuredClone(courseWarnings.filter(({ code, message }) =>
+      code !== "project-data-warning" || !message.startsWith("La referencia ")));
     this.readOnly = Boolean(model.getSnapshot().readOnly);
     this.currentView = this.readOnly ? "bowerbird" : "spider";
     this.toastTimer = null;
@@ -521,6 +523,7 @@ export class EditorUIController {
       squidPanel: query("#editor-squid-panel"),
       beePanel: query("#editor-bee-panel"),
       bowerbirdPanel: query("#editor-bowerbird-panel"),
+      sacredIbisPanel: query("#editor-sacred-ibis-panel"),
       overviewPanel: query("#editor-overview-panel"),
       warningSummary: query("#editor-warning-summary"),
       warningList: query("#editor-warning-list"),
@@ -570,6 +573,7 @@ export class EditorUIController {
       squidButton: query("#editor-open-squid"),
       beeButton: query("#editor-open-bee"),
       bowerbirdButton: query("#editor-open-bowerbird"),
+      sacredIbisButton: query("#editor-open-sacred-ibis"),
       spiderMode: query("#editor-spider-mode"),
       squidMode: query("#editor-squid-mode"),
       locationSelect: query("#editor-location-select"),
@@ -665,6 +669,7 @@ export class EditorUIController {
       button: query("#editor-edit-location-content"),
       toast: (...args) => this.toast(...args),
     });
+    this.sacredIbis = null;
     if (this.readOnly) this.#applyReadOnlyControls();
     this.elements.courseApplication.hidden = !this.applicationCoordinator;
     this.elements.shutdownButton.hidden = true;
@@ -676,8 +681,9 @@ export class EditorUIController {
       : null;
 
     this.#bindEvents();
-    this.unsubscribeModel = this.model.subscribe(() => {
+    this.unsubscribeModel = this.model.subscribe((event) => {
       this.#invalidateApplicationPlan("El borrador cambió; vuelve a validar su impacto.");
+      if (this.currentView === "sacred-ibis") this.sacredIbis?.refresh(event.snapshot);
       this.render();
     });
     this.unsubscribeBowerbird = this.bowerbird.subscribe(() => this.render());
@@ -766,6 +772,7 @@ export class EditorUIController {
     on("#editor-open-squid", "click", () => this.showView("squid"));
     on("#editor-open-bee", "click", () => this.showView("bee"));
     on("#editor-open-bowerbird", "click", () => this.showView("bowerbird"));
+    on("#editor-open-sacred-ibis", "click", () => this.showView("sacred-ibis"));
     on("#editor-open-overview", "click", () => this.showView("overview"));
     on("#editor-open-help", "click", () => this.showView("help"));
     on("#editor-close-inspector", "click", () => {
@@ -2053,7 +2060,14 @@ export class EditorUIController {
       if (view === "squid" && isSpiderMode) this.app.setSpiderMode("create");
       if (view === "spider" && !isSpiderMode) this.app.setSpiderMode("move");
       this.app.setActiveTool("spider");
-    } else if (["bee", "bowerbird"].includes(view)) this.app.setActiveTool(view);
+    } else if (["bee", "bowerbird", "sacred-ibis"].includes(view)) {
+      this.app.clearPendingPlacement?.();
+      this.app.setActiveTool(view);
+    }
+    if (view === "sacred-ibis") {
+      this.sacredIbis ??= new SacredIbisPanel(this.elements.sacredIbisPanel, this.model, this.readOnly);
+      this.sacredIbis.refresh(this.model.getSnapshot());
+    }
     this.render();
     if (
       view === "overview"
@@ -2113,6 +2127,7 @@ export class EditorUIController {
       "aria-pressed",
       String(appState.activeTool === "bowerbird"),
     );
+    this.elements.sacredIbisButton.setAttribute("aria-pressed", String(appState.activeTool === "sacred-ibis"));
     const spiderModeLabel = {
       move: "mover",
       connect: "conectar",
@@ -2121,7 +2136,9 @@ export class EditorUIController {
       inventory: "inventario",
     }[appState.spiderMode] ?? "mover";
     const nodeToolLabel = squidActive ? "Squid" : "Spider";
-    const activeMode = appState.activeTool === "bowerbird"
+    const activeMode = appState.activeTool === "sacred-ibis"
+      ? this.readOnly ? "Sacred Ibis · consulta" : "Sacred Ibis"
+      : appState.activeTool === "bowerbird"
       ? this.readOnly ? "Bowerbird · personal" : "Bowerbird"
       : appState.activeTool === "bee"
         ? this.readOnly ? "Bee · consulta" : "Bee"
@@ -2177,6 +2194,11 @@ export class EditorUIController {
         panel: this.elements.bowerbirdPanel,
         title: "Bowerbird",
         eyebrow: "Apariencia · zonas",
+      },
+      "sacred-ibis": {
+        panel: this.elements.sacredIbisPanel,
+        title: "Sacred Ibis",
+        eyebrow: "Formulario · autoría e inventario",
       },
       overview: {
         panel: this.elements.overviewPanel,

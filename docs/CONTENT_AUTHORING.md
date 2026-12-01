@@ -96,16 +96,14 @@ La [guía de investigación](RESEARCH_REFERENCES.md) reúne fuentes de consulta 
 
 ## Biblioteca de referencia
 
-Símbolos, constantes, fórmulas y glosario tienen IDs y requisitos propios en
-`src/data/reference/`. Su disponibilidad se deriva del progreso; no guardes listas de entradas
-desbloqueadas. `source` es opcional y sigue el criterio de trazabilidad anterior.
+**Formulario** reúne las fórmulas, símbolos y constantes de la edición activa. El editor
+del catálogo es [Sacred Ibis](EDITOR_GUIDE.md#sacred-ibis-y-formulario). Cada entrada tiene
+su propio ID. Su disponibilidad se deriva del progreso del curso, con un nodo asignado
+o acceso desde Inicio. El campo opcional `source` dentro del bloque de la entrada sigue
+el criterio de trazabilidad anterior.
 
-Los paneles **Símbolos**, **Constantes**, **Formulario** y **Glosario** mantienen la consulta de
-entradas habilitadas o sus condiciones de desbloqueo. Cuando una fórmula, propiedad o colección
-con fuente se desbloquea, la interfaz comunica su procedencia una vez y de forma agrupada; no
-repite un cuadro bibliográfico por tarjeta. Estos contratos no territoriales pueden combinar
-requisitos de conceptos, lugares completados, recompensas y zonas: todos los elementos de cada
-categoría y todas las categorías declaradas son obligatorios.
+El Formulario de Electromagnetismo conserva las entradas y requisitos heredados de
+`src/data/reference/`. Esos requisitos se mantienen hasta que se cambie la asignación.
 
 ## Comprobaciones y entrega
 

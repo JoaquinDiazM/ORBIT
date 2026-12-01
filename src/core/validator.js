@@ -677,6 +677,7 @@ export function simulateFullProgression({ areas = AREAS, locations = LOCATIONS }
 export function validateProjectData({
   areas = AREAS,
   locations = LOCATIONS,
+  referenceCollections = REFERENCE_COLLECTIONS,
   learningNetworkRootId = WORLD_CONFIG.learningRootLocationId,
   allowContentSubset = false,
   dynamicEdition = false,
@@ -711,7 +712,7 @@ export function validateProjectData({
   for (const duplicate of duplicateValues(CONCEPTS.map((concept) => concept.id))) {
     errors.push(`ID de concepto duplicado: ${duplicate}`);
   }
-  for (const [collectionId, entries] of Object.entries(REFERENCE_COLLECTIONS)) {
+  for (const [collectionId, entries] of Object.entries(referenceCollections)) {
     for (const duplicate of duplicateValues(entries.map((entry) => entry.id))) {
       errors.push(`ID de referencia duplicado en ${collectionId}: ${duplicate}`);
     }
@@ -917,8 +918,12 @@ export function validateProjectData({
     );
   }
 
-  for (const [collectionId, entries] of Object.entries(REFERENCE_COLLECTIONS)) {
+  for (const [collectionId, entries] of Object.entries(referenceCollections)) {
     for (const entry of entries) {
+      if (entry.assignmentUnavailable) {
+        warnings.push(`La referencia ${collectionId}:${entry.id} está asignada a un nodo que no se puede completar: ${entry.requirements.completedLocations[0]}.`);
+        continue;
+      }
       const requirements = normalizeRequirements(entry.requirements);
       for (const conceptId of requirements.concepts) {
         if (!knownConceptIds.has(conceptId)) {

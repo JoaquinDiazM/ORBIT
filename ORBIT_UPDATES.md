@@ -265,14 +265,15 @@ Sin propuestas pendientes de clasificar.
 ## Cohorte inmediata
 
 - Versión: `1.4.1`
-- Estado de la cohorte: `abierta`
+- Estado de la cohorte: `cerrada`
 - IDs: `UPD-077`
+- Cierre confirmado por JoaquinDiazM: 2026-12-01.
 
 ## Actualizaciones activas
 
 ### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
 
-- Estado: `propuesto`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.4.1`
 
@@ -280,28 +281,110 @@ Sin propuestas pendientes de clasificar.
 
 Incorporar **Sacred Ibis** al menú de herramientas de ORBIT Editor para administrar
 Fórmulas, Símbolos y Constantes de Formulario, con soporte para varios mapamundis.
-Primera actualización de la cohorte 1.4.1.
+La ventana ofrece el selector superior **Crear**, **Modificar**, **Asignar** e **Inventario**.
+Crear usa las plantillas y la previsualización. Asignar decide el desbloqueo de cada
+entrada. Inventario permite guardar o eliminar. La cohorte 1.4.1 queda cerrada con este punto.
 
 #### Especificación elaborada por el agente
 
-- Cada edición de curso o mapamundi tiene su propio Formulario. Sacred Ibis permite crear,
-  editar, ordenar y quitar entradas de las tres categorías, revisar su vista como estudiante
-  e incluirlas en la exportación, importación y publicación del curso.
+- **Crear** ofrece un selector de plantilla para Fórmula, Constante o Símbolo. Reutiliza
+  el editor y compilador de texto y la presentación de Formulario para previsualizar
+  la entrada mientras se trabaja en ella.
+- **Modificar** vuelve a abrir una entrada en el mismo editor y conserva su identidad,
+  asignación y estado. La herramienta usa un icono del ibis sagrado.
+- **Asignar** permite asociar una entrada a un solo nodo del mapamundi que pueda completarse.
+  En ORBIT la entrada se desbloquea al completar ese nodo. Una entrada activa sin asignación
+  está disponible desde el inicio. Cambiar o quitar la asignación recalcula su disponibilidad
+  a partir del progreso del curso.
+- **Inventario** permite guardar y eliminar. Las entradas guardadas pueden recuperarse para
+  volver a usarlas. Las guardadas y eliminadas quedan fuera de Formulario y del conteo de
+  desbloqueos en ORBIT, aunque se complete el nodo al que estaban asignadas. El validador
+  excluye esas entradas de los avisos de desbloqueo y mantiene los diagnósticos de las entradas
+  activas que tienen una asignación inválida.
+- **Asignar** e **Inventario** incluyen búsqueda y **Mostrar todas**. La lista completa
+  se ordena alfabéticamente e indica en cada fila si es Fórmula, Constante o Símbolo.
+- Cada edición incluye el Formulario de su curso o mapamundi en la exportación, importación
+  y publicación. La disponibilidad se deriva de la asignación y del progreso de ese curso.
 - Los documentos anteriores con el Formulario integrado de Electromagnetismo conservan sus
   entradas y requisitos. Dos mapamundis pueden definir el mismo símbolo para magnitudes
   diferentes sin compartir catálogo ni afectar el avance.
-- Criterio de aceptación propuesto. Editar entradas de las tres categorías de un mapamundi,
-  exportar e importar el curso, y comprobar que el juego presenta sus cambios al aplicar o
-  publicar la edición, tanto online como en una copia offline.
+- Criterio de aceptación. Crear una entrada de cada tipo desde su plantilla y cotejar el preview
+  con ORBIT. Buscar y mostrar todas por orden alfabético. Probar una entrada desde Inicio,
+  otra antes y después de completar el nodo, y el efecto de guardar y eliminar. Exportar,
+  importar y comprobar esos resultados en un curso publicado y su copia offline.
 
 #### Preguntas bloqueantes
 
-- Confirmar si cada entrada puede estar disponible desde el inicio o desbloquearse al
-  completar un nodo. Se recomienda admitir ambas opciones desde la primera versión.
+- Ninguna de alcance para registrar la ficha. El usuario confirmó ambos modos de desbloqueo.
 
 #### Implementación y revisión
 
-- Resultado: propuesta registrada. Pendiente de definición y autorización.
+- Base revisada: `e274f202896b8d0cb5cb5e10bfefe4bafa6f8948`, igual a `origin/main` tras `git fetch origin`.
+- Rutas propias: `ORBIT_UPDATES.md`, `docs/CONTENT_AUTHORING.md`, `docs/EDITOR_GUIDE.md`, `editor.html`, `scripts/validate-content.mjs`, `src/core/`, `src/editor/`, `src/main.js`, `src/ui/` y las pruebas de Sacred Ibis, dock y copia offline en `tests/`.
+- Resultado: Sacred Ibis implementado con los cuatro modos y un catálogo por edición. Las 57 entradas heredadas de Electromagnetismo conservan sus requisitos. La disponibilidad se deriva de los completados existentes del curso. Autorización registrada el 2026-12-01.
+- Pruebas automáticas: `npm run check` salió con código 0 en una copia temporal aislada. 745 pruebas correctas, 5 omitidas y 0 fallidas. Cobertura de las plantillas, requisitos heredados, guardado, asignación por nodo, filtros, inventario, exportación e importación de la edición y copia offline con almacenamiento inyectado.
+- Preflight del entorno: fuente, `dist` y `build-info.json` coinciden. El sondeo HTTP devolvió `200` y `Cache-Control: no-store`. El puerto 4173 quedó libre y no hay lock, journal ni tombstone de autoría. `tmp/` preexistente quedó fuera de la comprobación aislada.
+- Revisión manual humana: pendiente en Edge externo con `npm.cmd run dev` en un terminal visible de VS Code. Recorrer los cuatro modos en un borrador de prueba, verificar la previsualización, la persistencia de las asignaciones y el ciclo de exportación e importación.
+
+### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
+
+- Estado: `autorizado`
+- Tipo: `feature`
+- Versión objetivo: `1.4.2`
+
+#### Solicitud original
+
+Añadir dos motivos estáticos al catálogo de Bowerbird. Uno muestra una constelación
+diferente de la existente y el otro una red espacial curvada, tomando como referencia
+visual la imagen adjunta en el chat.
+
+#### Especificación elaborada por el agente
+
+- La nueva constelación tiene una disposición de estrellas y conexiones reconociblemente
+  distinta de **Constelación estática**. El segundo motivo dibuja una cuadrícula geométrica
+  curvada hacia una depresión visible, adaptada al hexágono y a su paleta.
+- Los dos motivos se pueden seleccionar y previsualizar en Bowerbird. Al volver a abrir
+  el mapa, los motivos se conservan y permanecen estáticos con cualquier ajuste de animación.
+- La imagen se usa únicamente como referencia visual para el trazado propio.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Resultado: autorizado por JoaquinDiazM el 2026-12-01 para después de publicar y archivar la 1.4.1.
+
+### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
+
+- Estado: `autorizado`
+- Tipo: `feature`
+- Versión objetivo: `1.4.2`
+
+#### Solicitud original
+
+Dejar desactivadas por defecto las animaciones de los motivos móviles en ORBIT Editor
+para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
+
+#### Especificación elaborada por el agente
+
+- Al iniciar ORBIT Editor con la preferencia inicial, el mapa y el preview muestran
+  una pose estática de los motivos animados. Bowerbird ofrece un control para activarlos
+  y volver a desactivarlos en la sesión.
+- La preferencia se guarda localmente en el Editor y se aplica solo a sus vistas. La opción
+  del sistema de movimiento reducido conserva prioridad. El ajuste queda fuera de la
+  edición exportada y de la ejecución de ORBIT normal.
+- Criterio de aceptación. Probar un motivo móvil, como Engranajes, al abrir el Editor,
+  al activar y al desactivar la opción. Comprobar que la animación del motivo se detiene
+  efectivamente y que el motivo sigue siendo visible.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Resultado: autorizado por JoaquinDiazM el 2026-12-01 para después de publicar y archivar la 1.4.1.
 
 ### UPD-047 — Reabrir cursos guardados sin conexión en Windows
 

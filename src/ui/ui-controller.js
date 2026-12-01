@@ -1,13 +1,7 @@
 import { APP_CONFIG } from "../config.js";
 import { CONCEPTS, REWARDS, getConcept, getReward, parseRewardKey } from "../data/knowledge.js";
-import {
-  CONSTANTS,
-  FORMULAS,
-  GLOSSARY,
-  REFERENCE_COLLECTIONS,
-  REFERENCE_VIEWS,
-  SYMBOLS,
-} from "../data/reference/index.js";
+import { REFERENCE_COLLECTIONS, REFERENCE_VIEWS } from "../data/reference/index.js";
+import { isFormulaTerm } from "../core/course-references.js";
 import { getLocationSteps } from "../core/location-steps.js";
 import {
   getProfileCapabilities,
@@ -15,14 +9,11 @@ import {
 } from "../core/profile-policy.js";
 import { describeMissingRequirements, meetsRequirements } from "../core/requirements.js";
 import { StoragePersistenceError } from "../core/storage.js";
-import { createEquationFigure, renderMath } from "./math-renderer.js";
+import { createFormulaReferenceCard, createReferenceTable } from "./reference-view.js";
 import { playLocationCompletionCue } from "./audio-policy.js";
 import { GadgetHub } from "./gadget-hub.js";
 import { ContentView } from "./content-view.js";
 import { createLearningEdgeLegend } from "./learning-edge-legend.js";
-
-const FORMULA_TERMS = GLOSSARY.filter(({ id, kind }) => id === "conservative-field" || kind === "Teorema");
-const SYMBOL_TERMS = GLOSSARY.filter((entry) => !FORMULA_TERMS.includes(entry));
 
 function element(tagName, options = {}) {
   const node = document.createElement(tagName);
@@ -65,6 +56,7 @@ export class UIController {
     locations = progression?.locations,
     onlineContext = null,
     demoProgression = null,
+    referenceCollections = REFERENCE_COLLECTIONS,
   }) {
     if (!Array.isArray(areas) || !Array.isArray(locations)) {
       throw new TypeError("UIController requiere la cartografía materializada del curso.");
@@ -75,10 +67,11 @@ export class UIController {
     this.locations = locations;
     this.onlineContext = onlineContext;
     this.demoNodeIds = demoProgression ? locations.filter(isAcademicLocation).map(({ id }) => id) : null;
-    const includeReference = ({ requirements }) => !demoProgression || meetsRequirements(requirements, demoProgression);
-    this.referenceSymbols = [...SYMBOLS, ...SYMBOL_TERMS].filter(includeReference);
-    this.referenceFormulas = FORMULAS.filter(includeReference);
-    this.referenceFormulaTerms = FORMULA_TERMS.filter(includeReference);
+    this.referenceCollections = referenceCollections;
+    this.referenceSymbols = [...referenceCollections.symbols, ...referenceCollections.glossary.filter((entry) => !isFormulaTerm(entry))];
+    this.referenceConstants = referenceCollections.constants;
+    this.referenceFormulas = referenceCollections.formulas;
+    this.referenceFormulaTerms = referenceCollections.glossary.filter(isFormulaTerm);
     this.profileCapabilities = getProfileCapabilities(progression.profile);
     this.gameApi = null;
     this.openPanels = [];
@@ -607,7 +600,7 @@ export class UIController {
 
   #newlyUnlockedCitationLabels(before, after) {
     const labels = new Set();
-    for (const entries of Object.values(REFERENCE_COLLECTIONS)) {
+    for (const entries of Object.values(this.referenceCollections)) {
       for (const entry of entries) {
         if (!entry.source) continue;
         const wasUnlocked = this.#isReferenceUnlocked(entry, before);
@@ -825,7 +818,7 @@ export class UIController {
   }
 
   #isReferenceUnlocked(entry, snapshot) {
-    return meetsRequirements(entry.requirements, this.#requirementContext(snapshot));
+    return !entry.assignmentUnavailable && meetsRequirements(entry.requirements, this.#requirementContext(snapshot));
   }
 
   #referenceSummary(entries, snapshot) {
@@ -846,141 +839,48 @@ export class UIController {
     parent.append(intro);
   }
 
-  #renderInlineMath(tex, label) {
-    const node = element("span", {
-      className: "inline-math",
-      attributes: { "aria-label": label },
-    });
-    renderMath(node, tex, { displayMode: false });
-    return node;
-  }
-
   #renderSymbolReference(body, snapshot) {
     this.#renderReferenceIntro(
       body,
-      "Convención inicial de magnitudes y operadores. Las letras en negrita representan vectores; las unidades se expresan en SI.",
+      "Símbolos y unidades que se usan en este curso.",
       this.referenceSymbols,
       snapshot,
     );
-    const table = element("table", { className: "reference-table" });
-    const head = element("thead");
-    const headRow = element("tr");
-    for (const label of ["Símbolo", "Magnitud", "Unidad SI"]) {
-      headRow.append(element("th", { text: label, attributes: { scope: "col" } }));
-    }
-    head.append(headRow);
-    const tbody = element("tbody");
-    for (const entry of this.referenceSymbols) {
-      if (!this.#isReferenceUnlocked(entry, snapshot)) continue;
-      const row = element("tr");
-      const symbolCell = element("td");
-      symbolCell.append(this.#renderInlineMath(entry.tex ?? entry.notation, entry.symbol ?? entry.term));
-      const nameCell = element("td");
-      nameCell.append(element("strong", { text: entry.name ?? entry.term }));
-      nameCell.append(element("span", { className: "reference-category", text: entry.category ?? entry.kind }));
-      const note = entry.note ?? entry.statement;
-      if (note) nameCell.append(element("span", { className: "reference-note", text: note }));
-      if (entry.source) {
-        nameCell.append(element("small", { className: "reference-note", text: `${entry.source.label}, ${entry.source.locator}` }));
-      }
-      row.append(symbolCell, nameCell, element("td", { text: entry.unit ?? "—" }));
-      tbody.append(row);
-    }
-    table.append(head, tbody);
-    body.append(table);
+    body.append(createReferenceTable("symbol", this.referenceSymbols.filter((entry) => this.#isReferenceUnlocked(entry, snapshot))));
   }
 
   #renderConstantReference(body, snapshot) {
     this.#renderReferenceIntro(
       body,
-      "Valores de consulta en SI. El símbolo ≈ identifica cifras redondeadas; las evaluaciones pueden declarar su propio redondeo.",
-      CONSTANTS,
+      "Valores de consulta en SI. El símbolo ≈ identifica cifras redondeadas.",
+      this.referenceConstants,
       snapshot,
     );
-    const table = element("table", { className: "reference-table constants-table" });
-    const head = element("thead");
-    const headRow = element("tr");
-    for (const label of ["Símbolo", "Constante", "Valor", "Unidad SI"]) {
-      headRow.append(element("th", { text: label, attributes: { scope: "col" } }));
-    }
-    head.append(headRow);
-    const tbody = element("tbody");
-    for (const entry of CONSTANTS) {
-      if (!this.#isReferenceUnlocked(entry, snapshot)) continue;
-      const row = element("tr");
-      const symbolCell = element("td");
-      symbolCell.append(this.#renderInlineMath(entry.tex, entry.symbol));
-      const nameCell = element("td");
-      nameCell.append(element("strong", { text: entry.name }));
-      if (entry.note) nameCell.append(element("span", { className: "reference-note", text: entry.note }));
-      row.append(
-        symbolCell,
-        nameCell,
-        element("td", { text: entry.value }),
-        element("td", { text: entry.unit }),
-      );
-      tbody.append(row);
-    }
-    table.append(head, tbody);
-    body.append(table);
+    body.append(createReferenceTable("constant", this.referenceConstants.filter((entry) => this.#isReferenceUnlocked(entry, snapshot))));
   }
 
   #renderFormulaReference(body, snapshot) {
     const entries = [...this.referenceFormulas, ...this.referenceFormulaTerms];
-    if (entries.length === 0) {
-      appendTextParagraph(body, "Las figuras y explicaciones de esta demo están en los nodos de la Red de aprendizaje.");
-      return;
-    }
     this.#renderReferenceIntro(
       body,
       "El formulario crece al completar lugares y recorridos de aprendizaje. Cada identidad declara las condiciones bajo las que puede aplicarse.",
       entries,
       snapshot,
     );
+    if (!entries.length) return;
     const list = element("div", { className: "reference-card-list" });
-    for (const entry of this.referenceFormulas) {
+    for (const entry of entries) {
       const unlocked = this.#isReferenceUnlocked(entry, snapshot);
-      const card = element("article", {
-        className: `reference-card ${unlocked ? "unlocked" : "locked"}`,
-      });
-      card.append(element("h3", { text: unlocked ? entry.title : "Fórmula bloqueada" }));
-      card.append(
-        element("span", {
-          className: "state-chip",
-          text: unlocked ? "disponible" : "bloqueada",
-        }),
-      );
-      if (unlocked) {
-        card.append(createEquationFigure(entry.equation));
-        appendTextParagraph(card, `Condiciones: ${entry.conditions}`);
-      } else appendTextParagraph(card, this.#referenceUnlockHint(entry, snapshot));
-      list.append(card);
-    }
-    for (const entry of this.referenceFormulaTerms) {
-      const unlocked = this.#isReferenceUnlocked(entry, snapshot);
-      const card = element("article", {
-        className: `reference-card ${unlocked ? "unlocked" : "locked"}`,
-      });
-      card.append(element("h3", { text: unlocked ? entry.term : "Entrada bloqueada" }));
-      card.append(
-        element("span", {
-          className: "state-chip",
-          text: unlocked ? entry.kind : "bloqueada",
-        }),
-      );
-      if (unlocked) {
-        appendTextParagraph(card, entry.statement);
-        card.append(this.#renderInlineMath(entry.notation, `Notación de ${entry.term}`));
-        if (entry.source) {
-          card.append(element("small", { text: `${entry.source.label}, ${entry.source.locator}` }));
-        }
-      } else appendTextParagraph(card, this.#referenceUnlockHint(entry, snapshot));
-      list.append(card);
+      list.append(createFormulaReferenceCard(entry, {
+        unlocked,
+        unlockHint: unlocked ? undefined : this.#referenceUnlockHint(entry, snapshot),
+      }));
     }
     body.append(list);
   }
 
   #referenceUnlockHint(entry, snapshot) {
+    if (entry.assignmentUnavailable) return "El nodo asignado no está disponible.";
     const missing = describeMissingRequirements(
       entry.requirements,
       this.#requirementContext(snapshot),

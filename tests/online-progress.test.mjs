@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ProgressionModel } from "../src/core/progression.js";
 import { ProgressStorage } from "../src/core/storage.js";
-import { materializeCourseEdition } from "../src/core/course-edition.js";
+import { createCourseEdition, materializeCourseEdition } from "../src/core/course-edition.js";
+import { referenceTemplate } from "../src/core/course-references.js";
 import { reconcileCompletedLocations } from "../src/core/course-progress-compatibility.js";
 import { OnlineProgressSync } from "../src/online/progress-sync.js";
 import { onlineCourseRole } from "../src/online/api-client.js";
@@ -27,13 +28,13 @@ function memory() {
   return { values, storageFactory: (key) => new ProgressStorage(key, storage) };
 }
 
-function setup({ userId = "student-a", generation = "epoch-a", completedLocations = [], store = memory() } = {}) {
-  const course = { id: "course-a", title: "Curso A", revision: edition.revision, maintenance: false };
+function setup({ userId = "student-a", generation = "epoch-a", completedLocations = [], store = memory(), courseEdition = edition } = {}) {
+  const course = { id: "course-a", title: "Curso A", revision: courseEdition.revision, maintenance: false };
   const session = {
     serverId: "server-a", csrfToken: "never-persist-this-csrf-token",
     user: { id: userId, alias: userId, role: "student", courseIds: [course.id] }, courses: [course],
   };
-  const state = { progress: { serverId: session.serverId, userId, courseId: course.id, generation, revision: edition.revision, completedLocations }, session, compatibility: [] };
+  const state = { progress: { serverId: session.serverId, userId, courseId: course.id, generation, revision: courseEdition.revision, completedLocations }, session, compatibility: [] };
   const calls = [];
   const statuses = [];
   const api = {
@@ -42,7 +43,7 @@ function setup({ userId = "student-a", generation = "epoch-a", completedLocation
     async request(path, options = {}) {
       calls.push({ path, ...structuredClone(options) });
       if (path === "/session") return structuredClone(state.session);
-      if (path.endsWith("/edition")) return { serverId: session.serverId, userId, course, edition, compatibility: state.compatibility };
+      if (path.endsWith("/edition")) return { serverId: session.serverId, userId, course, edition: courseEdition, compatibility: state.compatibility };
       if (path.endsWith("/progress")) {
         if (options.method === "PUT") {
           const reconciled = reconcileCompletedLocations({
@@ -204,6 +205,28 @@ test("offline recupera curso y finalizaciones pendientes sin llamar a la API ni 
   assert.equal(runtime.progression.isLocationCompleted("vector-workshop"), true);
   assert.equal(runtime.course.source, "offline-account-cache");
   assert.equal(runtime.progression.profile, "student");
+});
+
+test("la copia offline usa el Formulario de la edición que recibió del servidor", async () => {
+  const courseEdition = await createCourseEdition({
+    ...edition.document,
+    referenceEntries: [{
+      id: "reference-demo-symbol",
+      kind: "symbol",
+      lifecycle: "active",
+      source: referenceTemplate("symbol"),
+      unlockLocationId: "vector-workshop",
+    }],
+  });
+  const env = setup({ courseEdition });
+  const online = await prepareOnlineRuntime(env.context, env);
+  const cached = await loadOfflineContext({ serverId: "server-a", target: "orbit", api: { request() { throw new Error("No debe acceder a red"); } } }, env);
+  const offline = await prepareOnlineRuntime(cached, env);
+  assert.deepEqual(offline.course.referenceCollections, online.course.referenceCollections);
+  assert.deepEqual(offline.course.referenceCollections.formulas, []);
+  assert.deepEqual(offline.course.referenceCollections.symbols.map(({ id, requirements }) => [id, requirements]), [
+    ["reference-demo-symbol", { completedLocations: ["vector-workshop"] }],
+  ]);
 });
 
 test("docentes y administradores recuperan sus cursos sin capacidades ni sincronización docente", async () => {

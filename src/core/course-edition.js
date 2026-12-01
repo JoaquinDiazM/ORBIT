@@ -176,6 +176,7 @@ export async function createCourseEdition(candidateDocument, {
     areas: materialized.areas,
     locations: materialized.locations,
     learningNetworkRootId: materialized.learningNetworkRootId,
+    referenceCollections: materialized.referenceCollections,
     allowContentSubset: true,
   });
   if (validation.errors.length > 0) {
@@ -359,6 +360,7 @@ export async function validateCourseEdition(candidate, options = {}) {
     areas: materialized.areas,
     locations: materialized.locations,
     learningNetworkRootId: materialized.learningNetworkRootId,
+    referenceCollections: materialized.referenceCollections,
     allowContentSubset: true,
   });
   errors.push(
@@ -397,6 +399,7 @@ export async function validateCourseEdition(candidate, options = {}) {
     welcomeLocationId: materialized.document.welcomeLocationId ?? null,
     areas: structuredClone(materialized.areas),
     locations: structuredClone(materialized.locations),
+    referenceCollections: structuredClone(materialized.referenceCollections),
     validation,
     errors: [],
     warnings: structuredClone(warnings),

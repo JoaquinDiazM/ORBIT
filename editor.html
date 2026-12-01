@@ -150,6 +150,12 @@
           aria-controls="editor-inspector"
           aria-pressed="false"
         >Bowerbird</button>
+        <button
+          id="editor-open-sacred-ibis"
+          class="dock-button editor-tool-button"
+          data-editor-icon="sacred-ibis" title="Sacred Ibis"
+          type="button" aria-controls="editor-inspector" aria-pressed="false"
+        >Sacred Ibis</button>
       </nav>
 
       <aside
@@ -387,6 +393,56 @@
             </section>
           </section>
 
+          <section id="editor-sacred-ibis-panel" class="editor-form-stack sacred-ibis-panel" hidden>
+            <label>Modo
+              <select data-ibis="mode">
+                <option value="create">Crear</option>
+                <option value="modify">Modificar</option>
+                <option value="assign">Asignar</option>
+                <option value="inventory">Inventario</option>
+              </select>
+            </label>
+            <label data-ibis="template-control">Plantilla
+              <select data-ibis="kind">
+                <option value="formula">Fórmula</option>
+                <option value="constant">Constante</option>
+                <option value="symbol">Símbolo</option>
+              </select>
+            </label>
+            <div class="editor-form-stack" data-ibis="catalog" hidden>
+              <label>Buscar entradas
+                <input data-ibis="query" type="search" placeholder="Nombre, símbolo o tipo" />
+              </label>
+              <button data-ibis="show-all" type="button">Mostrar todas (A–Z)</button>
+              <label>Entradas
+                <select data-ibis="entries" size="5"></select>
+              </label>
+              <p class="editor-preset-description" data-ibis="empty" hidden>No hay entradas que coincidan.</p>
+            </div>
+            <div class="editor-form-stack" data-ibis="editor">
+              <label>Fuente de la entrada
+                <textarea data-ibis="source" rows="10" spellcheck="false" autocapitalize="off"></textarea>
+              </label>
+              <p data-ibis="diagnostic" class="editor-preset-description" role="status"></p>
+              <div data-ibis="preview" class="sacred-ibis-preview" role="region" aria-label="Previsualización de Formulario"></div>
+              <button data-ibis="save-source" type="button">Crear entrada</button>
+            </div>
+            <div class="editor-form-stack" data-ibis="assignment" hidden>
+              <label>Nodo de desbloqueo
+                <select data-ibis="node"></select>
+              </label>
+              <p class="editor-preset-description">La entrada se desbloquea al completar el nodo asignado.</p>
+              <button data-ibis="save-node" type="button">Guardar asignación</button>
+            </div>
+            <div class="editor-form-stack" data-ibis="inventory" hidden>
+              <p data-ibis="entry-status" class="editor-preset-description"></p>
+              <div class="editor-inventory-entry-actions">
+                <button data-ibis="toggle-entry" type="button">Guardar en inventario</button>
+                <button data-ibis="delete-entry" type="button" class="editor-danger-button">Eliminar entrada</button>
+              </div>
+            </div>
+            <p data-ibis="result" class="editor-preset-description" role="status"></p>
+          </section>
           <section id="editor-bowerbird-panel" aria-labelledby="editor-bowerbird-heading" hidden>
             <h3 id="editor-bowerbird-heading">Personalizar zonas</h3>
             <p class="editor-intro">Elige presets compatibles para cambiar la paleta, el motivo y el contorno sin alterar el contenido ni la geometría.</p>
@@ -420,6 +476,7 @@
               <div><dt>Squid</dt><dd>Crea, modifica e inventaría nodos.</dd></div>
               <div><dt>Bee</dt><dd>Crea, mueve, renombra y elimina zonas conectadas.</dd></div>
               <div><dt>Bowerbird</dt><dd>Configura presets visuales por zona sin modificar geometría ni progreso.</dd></div>
+              <div><dt>Sacred Ibis</dt><dd>Crea, modifica, asigna e inventaría las entradas de Formulario del curso.</dd></div>
               <div><dt>Publicación</dt><dd>Valida y aplica el borrador con el helper durante mantenimiento, o exporta su JSON para revisión.</dd></div>
             </dl>
             <section id="editor-warning-summary" class="editor-warning-summary" aria-labelledby="editor-warning-heading" hidden>

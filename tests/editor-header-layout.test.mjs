@@ -76,8 +76,9 @@ test("el dock editorial mantiene iconos y nombres en sus dos tamaños", async ()
   assert.match(editor, /id="editor-open-bowerbird"[^>]*data-editor-icon="bowerbird"[^>]*>Bowerbird<\/button>/);
   assert.match(editor, /id="editor-open-spider"[^>]*data-editor-icon="spider"[^>]*>Spider<\/button>/);
   assert.match(editor, /id="editor-open-squid"[^>]*data-editor-icon="squid"[^>]*>Squid<\/button>/);
+  assert.match(editor, /id="editor-open-sacred-ibis"[^>]*data-editor-icon="sacred-ibis"[^>]*>Sacred Ibis<\/button>/);
   const iconNames = [...editor.matchAll(/data-editor-icon="([^"]+)"/g)].map(([, name]) => name);
-  assert.equal(new Set(iconNames).size, 11);
+  assert.equal(new Set(iconNames).size, 12);
   for (const name of [...iconNames, "owl", "publish"]) {
     assert.match(declarationsFor(css, `[data-editor-icon="${name}"]`), /--editor-icon:\s*url\("data:image\/svg\+xml,/);
   }

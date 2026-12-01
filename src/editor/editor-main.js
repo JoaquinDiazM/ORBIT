@@ -157,6 +157,7 @@ if (editorAccess === "blocked") {
     areas: course.areas,
     locations: course.locations,
     learningNetworkRootId: course.learningNetworkRootId,
+    referenceCollections: course.referenceCollections,
     allowContentSubset: true,
   });
   if (validation.errors.length > 0) {

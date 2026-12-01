@@ -8,6 +8,7 @@ import {
 } from "../core/area-appearance.js";
 import { LOCATIONS } from "../data/locations.js";
 import { AREAS, WORLD_CONFIG } from "../data/world.js";
+import { getReferenceRecords } from "../core/course-references.js";
 import { freeAreaId, freeAreaNeighbors } from "./free-world.js";
 import {
   compileContentSource,
@@ -910,6 +911,35 @@ export class EditorModel {
     const candidate = structuredClone(this.document);
     candidate.locations.find(({ id }) => id === locationId).contentSource = source;
     return this.#commit(candidate, "location-content-updated", { locationId });
+  }
+
+  createReferenceEntry(kind, source) {
+    const candidate = structuredClone(this.document);
+    const id = `reference-${crypto.randomUUID()}`;
+    candidate.referenceEntries = getReferenceRecords(candidate);
+    candidate.referenceEntries.push({ id, kind, source, lifecycle: "active" });
+    return this.#commit(candidate, "reference-entry-created", { referenceId: id });
+  }
+
+  updateReferenceEntry(id, { source, lifecycle, unlockLocationId } = {}) {
+    const candidate = structuredClone(this.document);
+    candidate.referenceEntries = getReferenceRecords(candidate);
+    const entry = candidate.referenceEntries.find((record) => record.id === id && record.lifecycle !== "deleted");
+    if (!entry) {
+      return mutationFailure(this, "unknown-reference-entry", [
+        localIssue("unknown-reference-entry", "La entrada ya no está disponible para editar."),
+      ]);
+    }
+    if (unlockLocationId != null && !this.locations.some((location) =>
+      location.id === unlockLocationId && isEditorLearningLocation(location))) {
+      return mutationFailure(this, "invalid-reference-assignment", [
+        localIssue("invalid-reference-assignment", "Selecciona una lección o misión activa del mapa."),
+      ]);
+    }
+    if (source !== undefined) entry.source = source;
+    if (lifecycle !== undefined) entry.lifecycle = lifecycle;
+    if (unlockLocationId !== undefined) entry.unlockLocationId = unlockLocationId;
+    return this.#commit(candidate, "reference-entry-updated", { referenceId: id });
   }
 
   createLocation({ kind, areaId, offset = { x: 0, y: 0 }, title, shortTitle } = {}) {

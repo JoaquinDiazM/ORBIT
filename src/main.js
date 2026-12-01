@@ -108,6 +108,7 @@ async function startOrbitRuntime() {
       areas: course.areas,
       locations: course.locations,
       learningNetworkRootId: course.learningNetworkRootId,
+      referenceCollections: course.referenceCollections,
       allowContentSubset: true,
     });
     if (validation.errors.length > 0) {
@@ -167,6 +168,7 @@ async function startOrbitRuntime() {
       areas: course.areas,
       locations: course.locations,
       onlineContext,
+      referenceCollections: course.referenceCollections,
       demoProgression: demo ? validation.simulation : null,
     });
     const panelResizers = setupPanelResizers({ product: "orbit" });

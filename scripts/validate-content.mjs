@@ -17,6 +17,7 @@ const result = validateProjectData({
   areas: edition.areas,
   locations: edition.locations,
   learningNetworkRootId: edition.learningNetworkRootId,
+  referenceCollections: edition.referenceCollections,
   allowContentSubset: true,
 });
 

@@ -385,6 +385,66 @@ export function extractLocationContent(location) {
 
 function block(type, value) { return `\`\`\`orbit:${type}\n${JSON.stringify(value, null, 2)}\n\`\`\``; }
 
+const REFERENCE_TEXT_FIELDS = {
+  formula: { required: ["title", "conditions"], optional: ["category"], math: [] },
+  constant: { required: ["symbol", "tex", "name", "value", "unit"], optional: ["note"], math: ["tex"] },
+  symbol: { required: ["symbol", "tex", "name", "unit"], optional: ["category", "note"], math: ["tex"] },
+  glossary: { required: ["term", "kind", "statement", "notation"], optional: [], math: ["notation"] },
+};
+
+export function serializeReferenceSource(entry) {
+  return `@orbit ${CONTENT_SOURCE_VERSION}\n\n${block("reference", entry)}\n`;
+}
+
+export function compileReferenceSource(source, format) {
+  const locations = new WeakMap();
+  try {
+    const shape = Object.hasOwn(REFERENCE_TEXT_FIELDS, format) && REFERENCE_TEXT_FIELDS[format];
+    if (!shape) fail("Tipo de entrada de Formulario desconocido.");
+    if (typeof source !== "string" || source.length > CONTENT_SOURCE_LIMITS.maxString
+      || new TextEncoder().encode(source).length > CONTENT_SOURCE_LIMITS.maxString) {
+      fail("La fuente de la entrada excede el tamaño máximo o no es texto.", null, "content-limit");
+    }
+    const lines = source.replace(/\r\n?/g, "\n").trimEnd().split("\n");
+    if (lines[0] !== `@orbit ${CONTENT_SOURCE_VERSION}`) fail("La primera línea debe ser @orbit 1.");
+    const start = lines.findIndex((line, index) => index > 0 && line.trim());
+    if (lines[start] !== "```orbit:reference" || lines.at(-1) !== "```") {
+      fail("La fuente debe contener un bloque orbit:reference cerrado.", { line: Math.max(2, start + 1) });
+    }
+    const entry = parseJson(lines.slice(start + 1, -1).join("\n"), start + 2, locations);
+    const at = (object, key) => locations.get(object)?.fields?.get(key) ?? locations.get(object);
+    function checkFields(object, required, optional = [], nested = []) {
+      if (!record(object)) fail("Se esperaba un objeto JSON.", { line: start + 2 });
+      for (const key of Object.keys(object)) {
+        if (![...required, ...optional, ...nested].includes(key)) fail(`Campo no admitido: ${key}.`, at(object, key));
+      }
+      for (const key of required) {
+        if (typeof object[key] !== "string" || !object[key].trim()) fail(`Completa el campo '${key}'.`, at(object, key));
+      }
+      for (const key of [...required, ...optional]) {
+        if (own(object, key)) safeText(object[key], at(object, key));
+      }
+    }
+    checkFields(entry, shape.required, shape.optional, format === "formula" ? ["equation", "source"] : ["source"]);
+    for (const key of shape.math) validateTex(entry[key], false, at(entry, key));
+    if (format === "formula") {
+      checkFields(entry.equation, ["tex", "caption"]);
+      validateTex(entry.equation.tex, true, at(entry.equation, "tex"));
+    }
+    if (own(entry, "source")) {
+      checkFields(entry.source, ["label", "locator"], ["citationKey", "url", "usage", "license", "rightsUrl"]);
+      for (const key of ["url", "rightsUrl"]) {
+        if (!own(entry.source, key)) continue;
+        if (URL.parse(entry.source[key])?.protocol !== "https:") fail("La URL de la fuente debe usar HTTPS.", at(entry.source, key));
+      }
+    }
+    return { ok: true, entry, diagnostics: [] };
+  } catch (error) {
+    return { ok: false, entry: null, diagnostics: [error instanceof SourceError
+      ? error.diagnostic : { line: 1, column: 1, message: "No fue posible validar la entrada.", code: "invalid-content" }] };
+  }
+}
+
 export function serializeContentSource(content) {
   validateContent(content, { allowSystemAction: true });
   const metadata = Object.fromEntries(Object.entries(content).filter(([key]) => !["sections", "steps", "exercise"].includes(key)));

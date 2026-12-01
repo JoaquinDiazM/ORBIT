@@ -26,7 +26,7 @@ export function hasReachedBeeDragThreshold(
 }
 
 export function canUseEditorTool(tool, { readOnly = false } = {}) {
-  if (!["spider", "bee", "bowerbird"].includes(tool)) return false;
+  if (!["spider", "bee", "bowerbird", "sacred-ibis"].includes(tool)) return false;
   return true;
 }
 

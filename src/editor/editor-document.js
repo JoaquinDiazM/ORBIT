@@ -5,6 +5,7 @@ import {
 } from "../core/knowledge-graph.js";
 import { axialDistance, axialKey, pointInHex } from "../core/hex.js";
 import { normalizeRequirements } from "../core/requirements.js";
+import { materializeReferenceCollections, sanitizeReferenceRecords } from "../core/course-references.js";
 import { normalizeMapInvitation } from "../core/map-invitations.js";
 import { validateProjectData } from "../core/validator.js";
 import {
@@ -428,6 +429,7 @@ export function createEditorDocument(options = {}) {
     courseId: context.courseId,
     baseDataVersion: context.baseDataVersion,
     ...(worldTemplate !== DOUBLE_RING_TEMPLATE ? { worldTemplate } : {}),
+    ...(worldTemplate === FREE_WORLD_TEMPLATE ? { referenceEntries: [] } : {}),
     areas: context.baseAreas.map(canonicalAreaRecord),
     tierLabels: defaultTierLabels(worldTemplate),
     locations: context.baseLocations.map((location) => {
@@ -1593,6 +1595,7 @@ function materializeEditorDocument(document, context) {
   return {
     areas,
     locations,
+    referenceCollections: materializeReferenceCollections(document, locations),
     learningNetworkRootId: document.learningNetwork.rootId ?? EDITOR_LEARNING_NETWORK_ROOT_ID,
     tierLabels: structuredClone(document.tierLabels),
   };
@@ -2100,6 +2103,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     locations,
     errors,
   );
+  const referenceEntries = sanitizeReferenceRecords(working.referenceEntries, { courseId: context.courseId, errors });
   const document = {
     kind: EDITOR_DOCUMENT_KIND,
     schemaVersion: EDITOR_DOCUMENT_SCHEMA_VERSION,
@@ -2111,6 +2115,7 @@ export function sanitizeEditorDraft(candidate, options = {}) {
     ...(initialAreaId !== undefined ? { initialAreaId } : {}),
     ...(welcomeLocationId !== undefined ? { welcomeLocationId } : {}),
     ...(removedAreaIds.length ? { removedAreaIds } : {}),
+    ...(referenceEntries !== undefined ? { referenceEntries } : {}),
     areas,
     tierLabels,
     locations,
