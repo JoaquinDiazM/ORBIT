@@ -4829,7 +4829,7 @@ la pista de buscar primero Leyes de Newton dentro de Campamento Base.
 
 #### Especificación elaborada por el agente
 
-- El [plan de la demo](docs/PLAN_DEMO_OFFLINE_1.4.0.md) define fenómeno, figura y actividad
+- El [plan de la demo](PLAN_DEMO_OFFLINE_1.4.0.md) define fenómeno, figura y actividad
   de salida para cada nodo. Conserva ocho zonas, 23 nodos académicos, 26 aristas, raíz,
   coordenadas, apariencias e inventario. La bienvenida da la pista de la zona inicial.
 - Alcance de motor propuesto para autorización. Añadir figuras locales registradas con
