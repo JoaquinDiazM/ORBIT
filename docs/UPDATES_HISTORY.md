@@ -4800,3 +4800,124 @@ automáticamente la primera vez que se entra a ORBIT con una cuenta nueva.
 - Pruebas automáticas: curso y perfil aislados, dos sesiones concurrentes, persistencia
   tras reiniciar el servidor, personaje retirado, guardado previo y ausencia de premios.
 - Revisión humana: aprobación anticipada en el chat.
+
+## ORBIT 1.4.0 — 2026-12-01
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-075`, `UPD-076`
+- Commit de release: `dd86c9d7ab20f604a50c8e75d1fa3129ab2d1343`
+- Verificación del release: [GitHub Releases](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.4.0), [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46636796889), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46636796844), [instalador firmado y transición de Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46636796886) y [validación de Pages](https://github.com/JoaquinDiazM/ORBIT/actions/runs/46636791705).
+- Pruebas automáticas del release: 739 aprobadas, 5 omitidas y 0 fallos. Se cotejaron los seis adjuntos. El servidor verificó los 540 archivos de su manifiesto. El APK conserva el certificado de la 1.3.6 y contiene la demo aprobada con sus 23 figuras. El binario y los metadatos de Windows se verificaron con la misma clave pública del actualizador de la 1.3.6. El flujo de Pages pasó al reintentar la comprobación sobre el mismo commit.
+
+### UPD-075 — Reemplazar la demo offline con el nuevo mapamundi
+
+- Estado: `publicado`
+- Versión publicada: `1.4.0`
+- Fecha: 2026-12-01.
+- Commit de release: `dd86c9d7ab20f604a50c8e75d1fa3129ab2d1343`
+- Resultado: Primer recorrido incluye el mapamundi aprobado, con ocho zonas, 23 nodos y diagramas locales en Windows y Android.
+- Tipo: `contenido`
+- Versión objetivo: `1.4.0`
+
+#### Solicitud original
+
+Planificar el contenido de la plantilla adjunta para convertirla en la experiencia de
+prueba de ORBIT Offline. Privilegiar intuiciones, esquemas y actividades visuales sobre
+demostraciones extensas. Mantener el mapa y sus conexiones salvo mejora pedagógica
+justificada. Cambiar la bienvenida de ORBIT para explicar el propósito, los controles y
+la pista de buscar primero Leyes de Newton dentro de Campamento Base.
+
+#### Especificación elaborada por el agente
+
+- El [plan de la demo](docs/PLAN_DEMO_OFFLINE_1.4.0.md) define fenómeno, figura y actividad
+  de salida para cada nodo. Conserva ocho zonas, 23 nodos académicos, 26 aristas, raíz,
+  coordenadas, apariencias e inventario. La bienvenida da la pista de la zona inicial.
+- Alcance de motor propuesto para autorización. Añadir figuras locales registradas con
+  descripción accesible y preview compartido entre Squid y ORBIT. Medir avance por nodos
+  completados y filtrar las tarjetas heredadas que la demo no puede desbloquear. Aplicar
+  ambos ajustes de progreso y catálogo a la demo.
+- Criterios de aceptación. Completar los 23 nodos con figuras y actividades que funcionen
+  sin red en Windows y Android. Poder abrir las ocho zonas, resolver las tres misiones y
+  llegar al 100 %. Verificar la bienvenida con un perfil nuevo y la actualización desde
+  la demo anterior, incluido el borrador local de Docente y los cursos guardados.
+- Autoría en Squid, compilación y preview según `AGENTS.md`. Validación y aplicación
+  canónicas a cargo de JoaquinDiazM en la copia de ensayo de la demo.
+- Fuera de alcance. Otros personajes, gadgets, transportes y nuevas simulaciones
+  parametrizables. Los cursos online conservan su experiencia y su progreso.
+
+#### Preguntas bloqueantes
+
+- Ninguna. JoaquinDiazM autorizó el plan y cerró la cohorte con UPD-075 y UPD-076.
+
+#### Implementación y revisión
+
+- Base revisada: `c327a97` y exportación `orbit-editor-2026-12-01.json`. La validación y simulación de
+  solo lectura alcanzaron las ocho zonas y los 23 nodos sin alterar el grafo. Se detectó
+  que la demo heredaría un indicador basado en conceptos y tarjetas de Electromagnetismo
+  con requisitos ausentes en este mapamundi.
+- Autoría y preview aislados. Con la edición base temporal `sha256:4a70a8c2cd2e34bfa80c2a2a09d25274accc655cc9f185e3d20df6bfc5d3fd58`, se guardaron en Squid las fuentes de los 23 nodos de la Red y `base-camp`. Se comprobó la carga de las figuras, el intento incorrecto y su corrección en Newton, el cierre de la bienvenida y las siete decisiones de las tres misiones. El Editor exportó `primer-recorrido.desde-squid.orbit.json`, SHA-256 `b5abc557e63d24921d00d0f9d4b49a13804ddc9edd8113e333df955ce9f64a20`. El cotejo conservó las 26 aristas, todas las zonas, sus apariencias y posiciones, y los registros ajenos al contenido autorizado.
+- Rutas propias: `src/core/`, `src/editor/`, `src/ui/`, `src/main.js`, `src/styles.css`, `public/assets/figures/`, helper de autoría, guías y pruebas relacionadas.
+- Resultado: Squid y ORBIT renderizan los 23 diagramas locales con descripción y pie. El HUD de la demo cuenta nodos completados y el catálogo se limita a referencias alcanzables. El borrador de Docente se separa por revisión. La bienvenida se comprobó en ORBIT con `0 de 23` y permanece recordada al reabrir.
+- Pruebas automáticas: `npm run check` en copias aisladas, 739 aprobadas, 5 omitidas y 0 fallos. Se materializó la edición de la demo y se revisó el staging de Windows y Android con las 23 figuras y los 23 nodos alcanzables. Los clientes nativos quedan pendientes de instalación para pruebas.
+- Preflight del entorno: se verificaron respuestas `Cache-Control: no-store`, se cerraron las sesiones de agente y se comprobaron puerto, build y locks. La copia de ensayo se conserva para la revisión humana. En esa copia, los tests de servidor y progreso online usan una edición base fija para mantener su alcance mientras se valida el mapamundi.
+- Revisión manual humana: la primera comprobación falló en enlaces Markdown porque la copia
+  temporal del helper omitía `README_ADMIN.md`. Las 739 pruebas ejecutadas habían pasado.
+  JoaquinDiazM pidió simplificar el ensayo y autorizó aligerar el check editorial.
+- Corrección de revisión. El helper utiliza `npm run check:edition` para comprobar contenido,
+  progresión y build en la copia y al aplicar. Conserva la verificación de revisión, el control
+  de origen y la recuperación. Sirve los diagramas PNG del preview durante mantenimiento.
+  `npm run check` sigue siendo obligatorio para entregar y publicar. La comprobación real del
+  borrador, sin cambios en su digest, pasó en 7 s. La suite completa quedó en 739 aprobadas,
+  5 omitidas y 0 fallos.
+- El nuevo lanzador abre el mismo perfil separado de Edge desde una terminal visible. Al completar
+  **Aplicar** y usar **Detener servidor**, comprueba la revisión `sha256:8f903038…` y arranca la
+  prueba de juego en esa terminal. Se verificó la transición con servicios simulados. Queda
+  pendiente la aplicación humana y comprobar bienvenida, Newton y primer desbloqueo.
+- La directiva de la sesión de PowerShell del usuario bloqueó el lanzador `.ps1` antes de arrancar.
+  El reemplazo `Probar-ORBIT-140.cmd` usa Node.js ya instalado para iniciar las dos fases de ensayo.
+  Se comprobó la invocación desde PowerShell `Restricted` y la transición con servicios simulados.
+  La revisión esperada del curso y el archivo de importación se conservan.
+- Aprobación humana. JoaquinDiazM confirmó **Aplicar** con revisión
+  `sha256:8f903038588362aedd472c26416fb328076785120a71411a5124973ba026a0f9`, fuente y build
+  verificados, reinicio de los tres perfiles de ensayo, respaldo de la fuente anterior y conservación
+  del borrador Docente y las preferencias personales de Bowerbird. Consideró el recorrido suficiente
+  para el release. Se cotejó esa fuente con la exportación de Squid e incorporó la exportación exacta
+  al paquete de ORBIT Offline con su ID `primer-recorrido`.
+
+### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
+
+- Estado: `publicado`
+- Versión publicada: `1.4.0`
+- Fecha: 2026-12-01.
+- Commit de release: `dd86c9d7ab20f604a50c8e75d1fa3129ab2d1343`
+- Resultado: Fórmulas se presenta en una sola cuadrícula, Símbolos en una sola tabla y Constantes conserva su tabla.
+- Tipo: `feature`
+- Versión objetivo: `1.4.0`
+
+#### Solicitud original
+
+Quitar «Campos y teoremas» de Fórmulas y «Magnitudes y operadores» de Símbolos.
+Presentar únicamente Fórmulas en tarjetas. Mostrar Símbolos y Constantes como listas
+simples, con la presentación actual de Constantes como referencia. Segunda y última
+actualización de la 1.4.0 por decisión de JoaquinDiazM.
+
+#### Especificación elaborada por el agente
+
+- Criterios de aceptación. Fórmulas usa una sola cuadrícula y todos sus cuadros quedan en ella.
+  Símbolos usa una sola tabla con las magnitudes y operadores disponibles. Constantes conserva
+  su tabla y los requisitos de desbloqueo siguen siendo derivados.
+- El cambio es de presentación. Los catálogos, IDs, reglas y progreso guardado siguen usando
+  las fuentes actuales.
+
+#### Preguntas bloqueantes
+
+- Ninguna. El cambio fue solicitado directamente y el usuario confirmó el cierre con dos IDs.
+
+#### Implementación y revisión
+
+- Base revisada: `c327a97`.
+- Rutas propias: `src/ui/ui-controller.js` y `tests/ui-panels.test.mjs`.
+- Resultado: las fórmulas y términos comparten una cuadrícula única. Los símbolos y operadores disponibles salen en la misma tabla. Constantes conserva su tabla.
+- Pruebas automáticas: se comprobaron el desbloqueo, las ecuaciones, la cuadrícula única de Fórmulas y la tabla de Símbolos. `npm run check` pasó junto con UPD-075.
+- Preflight del entorno: mismo checkout verificado que UPD-075.
+- Revisión manual humana: JoaquinDiazM aprobó Formulario en el chat.
