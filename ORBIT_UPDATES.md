@@ -331,6 +331,10 @@ la pista de buscar primero Leyes de Newton dentro de Campamento Base.
   **Aplicar** y usar **Detener servidor**, comprueba la revisión `sha256:8f903038…` y arranca la
   prueba de juego en esa terminal. Se verificó la transición con servicios simulados. Queda
   pendiente la aplicación humana y comprobar bienvenida, Newton y primer desbloqueo.
+- La directiva de la sesión de PowerShell del usuario bloqueó el lanzador `.ps1` antes de arrancar.
+  El reemplazo `Probar-ORBIT-140.cmd` usa Node.js ya instalado para iniciar las dos fases de ensayo.
+  Se comprobó la invocación desde PowerShell `Restricted` y la transición con servicios simulados.
+  La revisión esperada del curso y el archivo de importación se conservan.
 
 ### UPD-076 — Simplificar Fórmulas y Símbolos en Formulario
 
