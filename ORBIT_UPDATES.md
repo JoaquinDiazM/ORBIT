@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.4.1`
 
@@ -331,7 +331,7 @@ Formulario de **Primer recorrido** con fórmulas, constantes y símbolos asignad
 - Exportación para revisión: `tmp/primer-recorrido-sacred-ibis-2026-12-05.orbit.json`, SHA-256 `69535698fec9825205d2c847c01939eb0574dda3d2bfa37014b36430383f1f8c`. La edición candidata es `sha256:2806677f546efae692cc00aed6fa99f3fa607cd3b513c86c6afc9fd151810a67`. Se entregó una copia temporal que sirve ese paquete para la prueba humana antes de integrar el archivo a la fuente del lanzador.
 - Pruebas automáticas: `npm run check` salió con código 0 en la copia aislada con el catálogo exportado. 746 correctas, 5 omitidas y 0 fallidas. Se comprobó que todos los nodos asignados son alcanzables. La migración de Estudiante y Docente conserva el avance y las preferencias cuando la revisión anterior coincide con el documento actual sin Formulario. Una edición que además cambia el mapa conserva su tratamiento anterior.
 - Preflight del entorno: la autoría usó el navegador integrado con sesión separada del perfil de Edge. La pestaña se cerró. Fuente exportada, build y revisión empaquetada coinciden. Se verificó `200` y `Cache-Control: no-store` para ORBIT, Editor, KaTeX y la edición. El puerto 4173 quedó libre, sin procesos de autoría, lock, journal ni tombstone. Se conserva la copia temporal para que el desarrollador revise el paquete.
-- Revisión manual humana: Sacred Ibis aprobado. Queda pendiente abrir el candidato de Primer recorrido en Edge externo desde un terminal visible de VS Code y verificar el desbloqueo en Formulario antes y después de completar Leyes de Newton y Gravedad.
+- Revisión manual humana: Sacred Ibis y el Formulario candidato de Primer recorrido fueron aprobados por JoaquinDiazM el 2026-12-05. Se integra la exportación exacta revisada en el paquete offline.
 
 ### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
 

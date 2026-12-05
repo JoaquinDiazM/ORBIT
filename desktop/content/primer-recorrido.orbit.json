@@ -30,6 +30,85 @@
     "waves",
     "wireless-communications"
   ],
+  "referenceEntries": [
+    {
+      "id": "reference-a9dfadac-9ec7-4327-962c-db166f640b0e",
+      "kind": "formula",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"title\": \"Segunda ley de Newton\",\n  \"equation\": {\n    \"tex\": \"\\\\mathbf{F}_{\\\\mathrm{neta}}=m\\\\mathbf{a}\",\n    \"caption\": \"La aceleración apunta en la dirección de la fuerza neta. Con el mismo empuje neto, un trineo más masivo acelera menos.\"\n  },\n  \"conditions\": \"Aplica a un cuerpo de masa constante, observado desde un marco inercial, en el régimen de la mecánica clásica.\",\n  \"source\": {\n    \"label\": \"NASA Glenn Research Center\",\n    \"locator\": \"Newton’s Second Law: Force\",\n    \"url\": \"https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0021"
+    },
+    {
+      "id": "reference-fb4933ae-9291-4534-aca3-c337886eedd1",
+      "kind": "formula",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"title\": \"Aceleración gravitatoria exterior\",\n  \"equation\": {\n    \"tex\": \"g=\\\\frac{GM}{r^2}\",\n    \"caption\": \"Al duplicar la distancia al centro, la aceleración gravitatoria se reduce a la cuarta parte.\"\n  },\n  \"conditions\": \"Magnitud de la aceleración debida a un cuerpo esférico de masa M. La distancia r se mide desde su centro y la posición está en el exterior. El vector apunta al centro.\",\n  \"source\": {\n    \"label\": \"NASA · Basics of Space Flight\",\n    \"locator\": \"Capítulo 3 · Gravity & Mechanics\",\n    \"url\": \"https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0003"
+    },
+    {
+      "id": "reference-8cb2cd9e-a35e-4c19-8f92-63354a59cc93",
+      "kind": "formula",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"title\": \"Longitud de onda y frecuencia en el vacío\",\n  \"equation\": {\n    \"tex\": \"c=\\\\lambda\\\\nu\",\n    \"caption\": \"En el vacío, aumentar la frecuencia acorta la longitud de onda.\"\n  },\n  \"conditions\": \"Para una componente electromagnética de frecuencia ν que se propaga en el vacío, donde su rapidez es c.\",\n  \"source\": {\n    \"label\": \"NASA · Basics of Space Flight\",\n    \"locator\": \"Capítulo 6 · Electromagnetics\",\n    \"url\": \"https://science.nasa.gov/learn/basics-of-space-flight/chapter6-2/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0010"
+    },
+    {
+      "id": "reference-1074c3a0-7ec0-41f4-b90a-7dfa6a06d3fb",
+      "kind": "formula",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"title\": \"Desplazamiento de Wien\",\n  \"equation\": {\n    \"tex\": \"\\\\lambda_{\\\\mathrm{max}}T=b_{\\\\lambda}\",\n    \"caption\": \"Cuanto más caliente está el emisor ideal, menor es la longitud de onda de su máximo.\"\n  },\n  \"conditions\": \"Cuerpo negro ideal. El máximo corresponde a la radiancia espectral por unidad de longitud de onda. T se expresa en kelvin.\",\n  \"source\": {\n    \"label\": \"NIST · CODATA 2022\",\n    \"locator\": \"Wien wavelength displacement law constant\",\n    \"url\": \"https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0012"
+    },
+    {
+      "id": "reference-222b833a-c61e-4d3d-a5ff-4d48095a39d9",
+      "kind": "constant",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Constante de gravitación universal\",\n  \"symbol\": \"G\",\n  \"tex\": \"G\",\n  \"value\": \"6,674 30(15) × 10⁻¹¹\",\n  \"unit\": \"m³ kg⁻¹ s⁻²\",\n  \"note\": \"Las cifras entre paréntesis indican la incertidumbre estándar de las últimas cifras.\",\n  \"source\": {\n    \"label\": \"NIST · CODATA 2022\",\n    \"locator\": \"Newtonian constant of gravitation\",\n    \"url\": \"https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0003"
+    },
+    {
+      "id": "reference-24c44e26-01a0-4c30-a091-d29400bcba06",
+      "kind": "constant",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Rapidez de la luz en el vacío\",\n  \"symbol\": \"c\",\n  \"tex\": \"c\",\n  \"value\": \"299 792 458\",\n  \"unit\": \"m s⁻¹\",\n  \"note\": \"Valor exacto en el Sistema Internacional.\",\n  \"source\": {\n    \"label\": \"NIST · CODATA 2022\",\n    \"locator\": \"Speed of light in vacuum\",\n    \"url\": \"https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0007"
+    },
+    {
+      "id": "reference-a889a625-816c-40b0-ae8d-0dea81343808",
+      "kind": "constant",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Constante de desplazamiento de Wien\",\n  \"symbol\": \"bλ\",\n  \"tex\": \"b_{\\\\lambda}\",\n  \"value\": \"≈ 2,897 772 × 10⁻³\",\n  \"unit\": \"m K\",\n  \"note\": \"Se usa con el máximo de radiancia espectral por longitud de onda.\",\n  \"source\": {\n    \"label\": \"NIST · CODATA 2022\",\n    \"locator\": \"Wien wavelength displacement law constant\",\n    \"url\": \"https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0012"
+    },
+    {
+      "id": "reference-908fa75b-dff3-4e65-bf57-8b453e5e66b4",
+      "kind": "symbol",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Aceleración\",\n  \"symbol\": \"a\",\n  \"tex\": \"\\\\mathbf a\",\n  \"unit\": \"m s⁻²\",\n  \"category\": \"Mecánica\",\n  \"note\": \"Cambio de la velocidad por unidad de tiempo. Puede cambiar la rapidez, la dirección o ambas.\",\n  \"source\": {\n    \"label\": \"NASA Glenn Research Center\",\n    \"locator\": \"Newton’s Second Law: Force\",\n    \"url\": \"https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0021"
+    },
+    {
+      "id": "reference-1e8185f3-ed7f-4a72-aad6-25dd017c1567",
+      "kind": "symbol",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Longitud de onda\",\n  \"symbol\": \"λ\",\n  \"tex\": \"\\\\lambda\",\n  \"unit\": \"m\",\n  \"category\": \"Ondas\",\n  \"note\": \"Distancia entre dos crestas consecutivas en un perfil periódico.\",\n  \"source\": {\n    \"label\": \"NASA · Basics of Space Flight\",\n    \"locator\": \"Capítulo 6 · Electromagnetics\",\n    \"url\": \"https://science.nasa.gov/learn/basics-of-space-flight/chapter6-2/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0010"
+    },
+    {
+      "id": "reference-51708604-336c-48fe-a899-b4ce4192fdc8",
+      "kind": "symbol",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Frecuencia\",\n  \"symbol\": \"ν\",\n  \"tex\": \"\\\\nu\",\n  \"unit\": \"Hz\",\n  \"category\": \"Ondas\",\n  \"note\": \"Número de ciclos por segundo medido en un punto fijo.\",\n  \"source\": {\n    \"label\": \"NASA · Basics of Space Flight\",\n    \"locator\": \"Capítulo 6 · Electromagnetics\",\n    \"url\": \"https://science.nasa.gov/learn/basics-of-space-flight/chapter6-2/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0010"
+    },
+    {
+      "id": "reference-93cd9764-f910-44e5-a86a-aad1d69d4ce4",
+      "kind": "symbol",
+      "lifecycle": "active",
+      "source": "@orbit 1\n\n```orbit:reference\n{\n  \"name\": \"Excentricidad orbital\",\n  \"symbol\": \"e\",\n  \"tex\": \"e\",\n  \"unit\": \"1\",\n  \"category\": \"Órbitas\",\n  \"note\": \"Mide cuánto se aparta una órbita elíptica de la forma circular. Una circunferencia tiene e = 0.\",\n  \"source\": {\n    \"label\": \"NASA Science\",\n    \"locator\": \"Orbits and Kepler’s Laws\",\n    \"url\": \"https://science.nasa.gov/solar-system/orbits-and-keplers-laws/\"\n  }\n}\n```\n",
+      "unlockLocationId": "new-node-0015"
+    }
+  ],
   "areas": [
     {
       "id": "origin",
@@ -1061,5 +1140,5 @@
       }
     ]
   },
-  "updatedAt": "2026-12-01T03:41:13.702Z"
+  "updatedAt": "2026-12-05T22:33:18.417Z"
 }
