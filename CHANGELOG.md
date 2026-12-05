@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.4.1] - 2026-12-05
+
+### Añadido
+
+- **Sacred Ibis** permite crear, modificar, asignar e inventariar fórmulas, símbolos y
+  constantes en ORBIT Editor. Cada mapamundi publica su propio Formulario y admite entradas
+  disponibles desde Inicio o al completar un nodo.
+- **Primer recorrido** incorpora 4 fórmulas, 3 constantes y 4 símbolos distribuidos en seis
+  nodos. El avance guardado se conserva al instalar este catálogo sobre la misma edición.
+
+### Verificación
+
+- Cohorte cerrada con `UPD-077`, aprobada por JoaquinDiazM.
+
 ## [1.4.0] - 2026-12-01
 
 ### Añadido

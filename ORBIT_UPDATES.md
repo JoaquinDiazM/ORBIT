@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.4.1`
 
