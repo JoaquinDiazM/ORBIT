@@ -4921,3 +4921,77 @@ actualización de la 1.4.0 por decisión de JoaquinDiazM.
 - Pruebas automáticas: se comprobaron el desbloqueo, las ecuaciones, la cuadrícula única de Fórmulas y la tabla de Símbolos. `npm run check` pasó junto con UPD-075.
 - Preflight del entorno: mismo checkout verificado que UPD-075.
 - Revisión manual humana: JoaquinDiazM aprobó Formulario en el chat.
+
+## ORBIT 1.4.1 — 2026-12-05
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-077`
+- Commit de release: `0328c887089a94483427cff095355f58ac68e24d`
+- Verificación del release: [GitHub Releases](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.4.1), [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47582098088), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47582097971), [instalador firmado y transición de Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47582098055) y [validación de Pages](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47582092050).
+- Pruebas automáticas del release: 746 correctas, 5 omitidas y 0 fallidas. Se cotejaron los seis adjuntos y los 546 archivos del servidor. El APK contiene la revisión aprobada de Primer recorrido con las 11 entradas de Formulario.
+
+### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
+
+- Estado: `publicado`
+- Versión publicada: `1.4.1`
+- Fecha: 2026-12-05.
+- Commit de release: `0328c887089a94483427cff095355f58ac68e24d`
+- Resultado: Sacred Ibis publicado con el Formulario aprobado de Primer recorrido.
+- Tipo: `feature`
+- Versión objetivo: `1.4.1`
+
+#### Solicitud original
+
+Incorporar **Sacred Ibis** al menú de herramientas de ORBIT Editor para administrar
+Fórmulas, Símbolos y Constantes de Formulario, con soporte para varios mapamundis.
+La ventana ofrece el selector superior **Crear**, **Modificar**, **Asignar** e **Inventario**.
+Crear usa las plantillas y la previsualización. Asignar decide el desbloqueo de cada
+entrada. Inventario permite guardar o eliminar. La cohorte 1.4.1 queda cerrada con este punto.
+El 2026-12-05 JoaquinDiazM aprobó la herramienta y encargó usarla para poblar el
+Formulario de **Primer recorrido** con fórmulas, constantes y símbolos asignados a sus nodos.
+
+#### Especificación elaborada por el agente
+
+- **Crear** ofrece un selector de plantilla para Fórmula, Constante o Símbolo. Reutiliza
+  el editor y compilador de texto y la presentación de Formulario para previsualizar
+  la entrada mientras se trabaja en ella.
+- **Modificar** vuelve a abrir una entrada en el mismo editor y conserva su identidad,
+  asignación y estado. La herramienta usa un icono del ibis sagrado.
+- **Asignar** permite asociar una entrada a un solo nodo del mapamundi que pueda completarse.
+  En ORBIT la entrada se desbloquea al completar ese nodo. Una entrada activa sin asignación
+  está disponible desde el inicio. Cambiar o quitar la asignación recalcula su disponibilidad
+  a partir del progreso del curso.
+- **Inventario** permite guardar y eliminar. Las entradas guardadas pueden recuperarse para
+  volver a usarlas. Las guardadas y eliminadas quedan fuera de Formulario y del conteo de
+  desbloqueos en ORBIT, aunque se complete el nodo al que estaban asignadas. El validador
+  excluye esas entradas de los avisos de desbloqueo y mantiene los diagnósticos de las entradas
+  activas que tienen una asignación inválida.
+- **Asignar** e **Inventario** incluyen búsqueda y **Mostrar todas**. La lista completa
+  se ordena alfabéticamente e indica en cada fila si es Fórmula, Constante o Símbolo.
+- Cada edición incluye el Formulario de su curso o mapamundi en la exportación, importación
+  y publicación. La disponibilidad se deriva de la asignación y del progreso de ese curso.
+- Los documentos anteriores con el Formulario integrado de Electromagnetismo conservan sus
+  entradas y requisitos. Dos mapamundis pueden definir el mismo símbolo para magnitudes
+  diferentes sin compartir catálogo ni afectar el avance.
+- Criterio de aceptación. Crear una entrada de cada tipo desde su plantilla y cotejar el preview
+  con ORBIT. Buscar y mostrar todas por orden alfabético. Probar una entrada desde Inicio,
+  otra antes y después de completar el nodo, y el efecto de guardar y eliminar. Exportar,
+  importar y comprobar esos resultados en un curso publicado y su copia offline.
+- Primer recorrido. Preparar un catálogo breve a partir de sus lecciones actuales, con las
+  tres categorías y desbloqueos vinculados a los nodos que aportan el contexto. La revisión
+  coteja la fuente compilada, el preview, las unidades, las condiciones y los ID de asignación.
+
+#### Preguntas bloqueantes
+
+- Ninguna de alcance para registrar la ficha. El usuario confirmó ambos modos de desbloqueo.
+
+#### Implementación y revisión
+
+- Base revisada: implementación `a03eca2` sobre `origin/main` en `e274f202896b8d0cb5cb5e10bfefe4bafa6f8948`. Primer recorrido parte de la edición `sha256:b8c398cfd2b5db1a0c276d444a7c7182519e1d6650e75db93bed958fe162ccc2`.
+- Rutas propias: `ORBIT_UPDATES.md`, `docs/CONTENT_AUTHORING.md`, `docs/EDITOR_GUIDE.md`, `editor.html`, `scripts/validate-content.mjs`, `src/core/`, `src/editor/`, `src/main.js`, `src/ui/` y pruebas de Sacred Ibis, dock, lanzador y copia offline en `tests/`.
+- Resultado: cuatro modos de Sacred Ibis aprobados por JoaquinDiazM el 2026-12-05. Se prepararon 4 fórmulas, 3 constantes y 4 símbolos para Primer recorrido. El catálogo conserva los 23 nodos académicos, 26 conexiones y 8 zonas de la edición base. Electromagnetismo conserva sus 57 entradas con sus requisitos.
+- Autoría y preview aislados: los 11 bloques `orbit:reference` se escribieron y previsualizaron en **Sacred Ibis → Crear** sobre la copia temporal del paquete. **Asignar** guardó las referencias para Leyes de Newton (`new-node-0021`), Gravedad (`new-node-0003`), Onda electromagnetica (`new-node-0007`), Espectro electromagnético (`new-node-0010`), Cuerpo negro (`new-node-0012`) y Órbitas elípticas (`new-node-0015`). Se verificó el listado alfabético y la consola de la UI. Las fuentes de cada entrada constan en su bloque editorial.
+- Exportación para revisión: `tmp/primer-recorrido-sacred-ibis-2026-12-05.orbit.json`, SHA-256 `69535698fec9825205d2c847c01939eb0574dda3d2bfa37014b36430383f1f8c`. La edición candidata es `sha256:2806677f546efae692cc00aed6fa99f3fa607cd3b513c86c6afc9fd151810a67`. Se entregó una copia temporal que sirve ese paquete para la prueba humana antes de integrar el archivo a la fuente del lanzador.
+- Pruebas automáticas: `npm run check` salió con código 0 en la copia aislada con el catálogo exportado. 746 correctas, 5 omitidas y 0 fallidas. Se comprobó que todos los nodos asignados son alcanzables. La migración de Estudiante y Docente conserva el avance y las preferencias cuando la revisión anterior coincide con el documento actual sin Formulario. Una edición que además cambia el mapa conserva su tratamiento anterior.
+- Preflight del entorno: la autoría usó el navegador integrado con sesión separada del perfil de Edge. La pestaña se cerró. Fuente exportada, build y revisión empaquetada coinciden. Se verificó `200` y `Cache-Control: no-store` para ORBIT, Editor, KaTeX y la edición. El puerto 4173 quedó libre, sin procesos de autoría, lock, journal ni tombstone. Se conserva la copia temporal para que el desarrollador revise el paquete.
+- Revisión manual humana: Sacred Ibis y el Formulario candidato de Primer recorrido fueron aprobados por JoaquinDiazM el 2026-12-05. Se integra la exportación exacta revisada en el paquete offline.

@@ -264,74 +264,11 @@ Sin propuestas pendientes de clasificar.
 
 ## Cohorte inmediata
 
-- Versión: `1.4.1`
-- Estado de la cohorte: `cerrada`
-- IDs: `UPD-077`
-- Cierre confirmado por JoaquinDiazM: 2026-12-01.
+- Versión: `1.4.2`
+- Estado de la cohorte: `abierta`
+- IDs: `UPD-078`, `UPD-079`
 
 ## Actualizaciones activas
-
-### UPD-077 — Editar el Formulario de cada mapamundi con Sacred Ibis
-
-- Estado: `publicando`
-- Tipo: `feature`
-- Versión objetivo: `1.4.1`
-
-#### Solicitud original
-
-Incorporar **Sacred Ibis** al menú de herramientas de ORBIT Editor para administrar
-Fórmulas, Símbolos y Constantes de Formulario, con soporte para varios mapamundis.
-La ventana ofrece el selector superior **Crear**, **Modificar**, **Asignar** e **Inventario**.
-Crear usa las plantillas y la previsualización. Asignar decide el desbloqueo de cada
-entrada. Inventario permite guardar o eliminar. La cohorte 1.4.1 queda cerrada con este punto.
-El 2026-12-05 JoaquinDiazM aprobó la herramienta y encargó usarla para poblar el
-Formulario de **Primer recorrido** con fórmulas, constantes y símbolos asignados a sus nodos.
-
-#### Especificación elaborada por el agente
-
-- **Crear** ofrece un selector de plantilla para Fórmula, Constante o Símbolo. Reutiliza
-  el editor y compilador de texto y la presentación de Formulario para previsualizar
-  la entrada mientras se trabaja en ella.
-- **Modificar** vuelve a abrir una entrada en el mismo editor y conserva su identidad,
-  asignación y estado. La herramienta usa un icono del ibis sagrado.
-- **Asignar** permite asociar una entrada a un solo nodo del mapamundi que pueda completarse.
-  En ORBIT la entrada se desbloquea al completar ese nodo. Una entrada activa sin asignación
-  está disponible desde el inicio. Cambiar o quitar la asignación recalcula su disponibilidad
-  a partir del progreso del curso.
-- **Inventario** permite guardar y eliminar. Las entradas guardadas pueden recuperarse para
-  volver a usarlas. Las guardadas y eliminadas quedan fuera de Formulario y del conteo de
-  desbloqueos en ORBIT, aunque se complete el nodo al que estaban asignadas. El validador
-  excluye esas entradas de los avisos de desbloqueo y mantiene los diagnósticos de las entradas
-  activas que tienen una asignación inválida.
-- **Asignar** e **Inventario** incluyen búsqueda y **Mostrar todas**. La lista completa
-  se ordena alfabéticamente e indica en cada fila si es Fórmula, Constante o Símbolo.
-- Cada edición incluye el Formulario de su curso o mapamundi en la exportación, importación
-  y publicación. La disponibilidad se deriva de la asignación y del progreso de ese curso.
-- Los documentos anteriores con el Formulario integrado de Electromagnetismo conservan sus
-  entradas y requisitos. Dos mapamundis pueden definir el mismo símbolo para magnitudes
-  diferentes sin compartir catálogo ni afectar el avance.
-- Criterio de aceptación. Crear una entrada de cada tipo desde su plantilla y cotejar el preview
-  con ORBIT. Buscar y mostrar todas por orden alfabético. Probar una entrada desde Inicio,
-  otra antes y después de completar el nodo, y el efecto de guardar y eliminar. Exportar,
-  importar y comprobar esos resultados en un curso publicado y su copia offline.
-- Primer recorrido. Preparar un catálogo breve a partir de sus lecciones actuales, con las
-  tres categorías y desbloqueos vinculados a los nodos que aportan el contexto. La revisión
-  coteja la fuente compilada, el preview, las unidades, las condiciones y los ID de asignación.
-
-#### Preguntas bloqueantes
-
-- Ninguna de alcance para registrar la ficha. El usuario confirmó ambos modos de desbloqueo.
-
-#### Implementación y revisión
-
-- Base revisada: implementación `a03eca2` sobre `origin/main` en `e274f202896b8d0cb5cb5e10bfefe4bafa6f8948`. Primer recorrido parte de la edición `sha256:b8c398cfd2b5db1a0c276d444a7c7182519e1d6650e75db93bed958fe162ccc2`.
-- Rutas propias: `ORBIT_UPDATES.md`, `docs/CONTENT_AUTHORING.md`, `docs/EDITOR_GUIDE.md`, `editor.html`, `scripts/validate-content.mjs`, `src/core/`, `src/editor/`, `src/main.js`, `src/ui/` y pruebas de Sacred Ibis, dock, lanzador y copia offline en `tests/`.
-- Resultado: cuatro modos de Sacred Ibis aprobados por JoaquinDiazM el 2026-12-05. Se prepararon 4 fórmulas, 3 constantes y 4 símbolos para Primer recorrido. El catálogo conserva los 23 nodos académicos, 26 conexiones y 8 zonas de la edición base. Electromagnetismo conserva sus 57 entradas con sus requisitos.
-- Autoría y preview aislados: los 11 bloques `orbit:reference` se escribieron y previsualizaron en **Sacred Ibis → Crear** sobre la copia temporal del paquete. **Asignar** guardó las referencias para Leyes de Newton (`new-node-0021`), Gravedad (`new-node-0003`), Onda electromagnetica (`new-node-0007`), Espectro electromagnético (`new-node-0010`), Cuerpo negro (`new-node-0012`) y Órbitas elípticas (`new-node-0015`). Se verificó el listado alfabético y la consola de la UI. Las fuentes de cada entrada constan en su bloque editorial.
-- Exportación para revisión: `tmp/primer-recorrido-sacred-ibis-2026-12-05.orbit.json`, SHA-256 `69535698fec9825205d2c847c01939eb0574dda3d2bfa37014b36430383f1f8c`. La edición candidata es `sha256:2806677f546efae692cc00aed6fa99f3fa607cd3b513c86c6afc9fd151810a67`. Se entregó una copia temporal que sirve ese paquete para la prueba humana antes de integrar el archivo a la fuente del lanzador.
-- Pruebas automáticas: `npm run check` salió con código 0 en la copia aislada con el catálogo exportado. 746 correctas, 5 omitidas y 0 fallidas. Se comprobó que todos los nodos asignados son alcanzables. La migración de Estudiante y Docente conserva el avance y las preferencias cuando la revisión anterior coincide con el documento actual sin Formulario. Una edición que además cambia el mapa conserva su tratamiento anterior.
-- Preflight del entorno: la autoría usó el navegador integrado con sesión separada del perfil de Edge. La pestaña se cerró. Fuente exportada, build y revisión empaquetada coinciden. Se verificó `200` y `Cache-Control: no-store` para ORBIT, Editor, KaTeX y la edición. El puerto 4173 quedó libre, sin procesos de autoría, lock, journal ni tombstone. Se conserva la copia temporal para que el desarrollador revise el paquete.
-- Revisión manual humana: Sacred Ibis y el Formulario candidato de Primer recorrido fueron aprobados por JoaquinDiazM el 2026-12-05. Se integra la exportación exacta revisada en el paquete offline.
 
 ### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
 
@@ -393,7 +330,7 @@ para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
 
 - Resultado: autorizado por JoaquinDiazM el 2026-12-01 para después de publicar y archivar la 1.4.1.
 
-### UPD-047 — Reabrir cursos guardados sin conexión en Windows
+### UPD-047 — Bloquear la entrada cuando un servidor educativo no está disponible
 
 - Estado: `pospuesto`
 - Tipo: `bug`
@@ -403,24 +340,30 @@ para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
 
 Corregir la reapertura sin conexión de cursos guardados en la aplicación
 nativa de Windows. Android ya reabre la copia guardada correctamente.
+JoaquinDiazM cambió el alcance el 2026-12-05. Si el servidor educativo no está
+disponible, el intento de entrada se detiene y se avisa que puede estar en
+reparación, mantenimiento o cerrado. El mantenimiento de un curso dentro de un
+servidor disponible conserva su aviso propio.
 
 #### Especificación elaborada por el agente
 
-- Síntoma: después de preparar una copia, abrir el curso sin red en Windows
-  deja la aplicación en «Conectando con ORBIT…».
-- Criterios propuestos: preparar el curso con red, cerrar la aplicación, cortar
-  la red y volver a abrir el curso desde el cliente Windows. Debe cargar la
-  copia correspondiente a la cuenta, conservar el avance offline y sincronizar
-  Estudiante al reconectar. Si falta una copia utilizable, debe informar el
-  estado y permitir volver al lanzador.
-- Alcance: cliente de Windows y sus copias de cursos. Edge está fuera del alcance.
-  Android sirve de referencia para preservar la separación por cuenta y curso.
+- Conservar localmente la última copia disponible del avance del servidor. Un intento
+  fallido termina con un aviso de servidor no disponible y una vuelta al lanzador.
+  La copia guardada se conserva sin iniciar el curso desde ese intento.
+- Criterios propuestos. Probar el intento con el servidor inaccesible y con una
+  copia previa. Comprobar que la app deja de esperar, muestra el aviso y conserva
+  el avance. Con el servidor disponible y un único curso en mantenimiento debe
+  verse el aviso específico del curso. Con un servidor y curso operativos debe
+  funcionar el acceso normal.
+- El alcance original parte de Windows. Confirmar si el mismo comportamiento debe
+  aplicarse en Android, donde actualmente existe reapertura sin servidor. Primer
+  recorrido incluido en ORBIT Offline tiene un flujo propio.
 - Decisión: la cohorte 1.5.0 está cerrada y se conserva para una reapertura
   futura. Este punto no forma parte del ciclo activo.
 
 #### Preguntas bloqueantes
 
-- Ninguna para registrar el fallo. La autorización se decide en su cohorte.
+- Confirmar si el mismo bloqueo se aplica también en Android.
 
 #### Implementación y revisión
 
@@ -437,19 +380,32 @@ nativa de Windows. Android ya reabre la copia guardada correctamente.
 Mejorar el contenido y la experiencia de **Primer recorrido** para revisar el motor
 de ORBIT. La mejora podrá incluir imágenes estáticas, animaciones, interactividad y
 otras capacidades que se concreten al definir el nuevo recorrido.
+JoaquinDiazM confirmó que es la actualización principal de 1.5.0. El diseño avanzará
+por paquetes y subpaquetes, con decisiones sobre qué puede hacer el estudiante y
+qué puede configurar un docente en el Editor.
 
 #### Especificación elaborada por el agente
 
 - Usar los nodos y las escenas que JoaquinDiazM elija como casos concretos para definir
   cada cambio del contenido y del motor. Por cada caso, describir qué observa o hace el
   estudiante y cómo se verificará en el Editor y en ORBIT Offline.
-- El alcance, la autorización y el orden se deciden en la cohorte 1.5.0. La ficha de
-  reapertura de cursos sin conexión en Windows (UPD-047) conserva su estado.
+- Paquetes de diseño iniciales. Mundo y progresión; figuras y recursos de lección;
+  animación didáctica; controles, simulación y evaluación; autoría y vista previa;
+  distribución y funcionamiento offline. Los paquetes se subdividirán según los casos aprobados.
+- Cada caso deberá indicar los recursos necesarios, los controles disponibles en
+  teclado y pantalla táctil, el resultado observable y si afecta el avance.
+- El alcance, la autorización y el orden se deciden en la cohorte 1.5.0. La ficha
+  sobre el acceso a servidores no disponibles (UPD-047) conserva su estado.
 
 #### Preguntas bloqueantes
 
-- Pendiente de que JoaquinDiazM indique qué nodos o escenas quiere revisar primero y
-  qué experiencia debe ofrecer cada uno. Los cambios del motor se delimitan a partir de esos casos.
+- Elegir un primer nodo o escena y la acción que debe poder realizar el estudiante.
+- Definir si el docente debe importar imágenes propias, construir diagramas a partir
+  de bloques del motor o disponer de ambas opciones.
+- Definir qué controles de tiempo necesita una animación y cómo se usa una interacción
+  en el ejercicio, incluyendo su efecto sobre el avance.
+- Definir qué capacidades deben ser configurables desde el Editor y reutilizables
+  en otros cursos.
 
 #### Implementación y revisión
 
@@ -462,4 +418,4 @@ junto con cada ficha y sus intercambios, en
 [`docs/UPDATES_HISTORY.md`](docs/UPDATES_HISTORY.md). `CHANGELOG.md` mantiene solo el resumen
 orientado a quienes usan ORBIT; los descartes no reciben versión ni entrada de changelog.
 
-La última cohorte publicada y archivada es ORBIT 1.4.0.
+La última cohorte publicada y archivada es ORBIT 1.4.1.
