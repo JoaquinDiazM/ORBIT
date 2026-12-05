@@ -1,5 +1,5 @@
 import { APP_CONFIG } from "../config.js";
-import { loadCourseEdition } from "./course-edition.js";
+import { digestRawEditorDocument, loadCourseEdition } from "./course-edition.js";
 import { ProgressStorage } from "./storage.js";
 import { EDITOR_DOCUMENT_SCHEMA_VERSION, materializeEditorDraft } from "../editor/editor-document.js";
 
@@ -31,6 +31,11 @@ export async function loadDemoCourse({ useLocalInventory = false, storage, ...op
     courseId: DEMO_COURSE_ID,
     sourceUrl: new URL(`../../public/data/courses/${DEMO_COURSE_ID}.edition.json`, import.meta.url),
   });
+  if (course.editorDocument.referenceEntries !== undefined) {
+    // Accept the pre-Formulario edition only if the rest of the document matches.
+    const { referenceEntries, ...previous } = course.editorDocument;
+    course.previousCompatibleRevision = `sha256:${await digestRawEditorDocument(previous)}`;
+  }
   if (!useLocalInventory) return course;
   const draft = new ProgressStorage(demoEditorDraftKey(course.courseRevision), storage).load();
   if (!draft) return course;

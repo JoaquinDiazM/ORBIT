@@ -128,6 +128,7 @@ export class ProgressionModel {
     locations = LOCATIONS,
     courseId = APP_CONFIG.activeCourseId,
     courseRevision = APP_CONFIG.legacyCourseRevision,
+    previousCompatibleRevision = null,
     acceptsUnversionedProgress = true,
     retainedLocationIds = [],
     initialState = undefined,
@@ -152,7 +153,11 @@ export class ProgressionModel {
     this.storage = storage;
     this.listeners = new Set();
     // Online callers reconcile revisions before this constructor can sanitize or save anything.
-    const stored = initialState === undefined ? this.storage.load() : initialState;
+    let stored = initialState === undefined ? this.storage.load() : initialState;
+    if (previousCompatibleRevision && stored?.courseId === courseId
+      && stored.courseRevision === previousCompatibleRevision) {
+      stored = { ...stored, courseRevision };
+    }
     this.hasPriorProgress = stored != null && (courseId !== DEMO_COURSE_ID
       || (stored.courseId === courseId && stored.courseRevision === courseRevision));
     this.persistenceBlocker = hasUnsupportedProgressSchema(stored)
@@ -182,6 +187,7 @@ export class ProgressionModel {
     locations = LOCATIONS,
     courseId = APP_CONFIG.activeCourseId,
     courseRevision = APP_CONFIG.legacyCourseRevision,
+    previousCompatibleRevision = null,
     acceptsUnversionedProgress = true,
   }) {
     return new ProgressionModel({
@@ -191,6 +197,7 @@ export class ProgressionModel {
       locations,
       courseId,
       courseRevision,
+      previousCompatibleRevision,
       acceptsUnversionedProgress,
     });
   }

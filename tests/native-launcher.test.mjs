@@ -4,6 +4,7 @@ import test from "node:test";
 import { APP_CONFIG } from "../src/config.js";
 import { installedReleaseNotes } from "../scripts/stage-native-launcher.mjs";
 import { createCourseEdition } from "../src/core/course-edition.js";
+import { referenceTemplate } from "../src/core/course-references.js";
 import { DEMO_COURSE_ID, demoEditorDraftKey, demoProfile, demoProgressKey, loadDemoCourse } from "../src/core/demo-course.js";
 import { ProgressionModel } from "../src/core/progression.js";
 import { ProgressStorage } from "../src/core/storage.js";
@@ -87,6 +88,43 @@ test("el reinicio quita el avance de ambos perfiles de la demo y se puede reinte
   assert.equal(storage.getItem(teacher.key), null);
   assert.equal(reset.inspect().pending, false);
   for (const entry of [formerBundledProgress, onlineProgress, demoEditor]) assert.deepEqual(entry.load(), retained);
+});
+
+test("Primer recorrido conserva avance al añadir Formulario a la misma edición cartográfica", async () => {
+  const source = JSON.parse(await readFile(new URL("../desktop/content/primer-recorrido.orbit.json", import.meta.url)));
+  const { referenceEntries, ...before } = source;
+  const options = { courseId: DEMO_COURSE_ID };
+  const old = await createCourseEdition(before, options);
+  const currentDocument = {
+    ...before,
+    referenceEntries: [{
+      id: "reference-demo-acceleration", source: referenceTemplate("symbol"), kind: "symbol",
+      unlockLocationId: before.learningNetwork.rootId, lifecycle: "active",
+    }],
+  };
+  const current = await createCourseEdition(currentDocument, options);
+  const course = await loadDemoCourse({ fetchImpl: async () => Response.json(current) });
+  assert.equal(course.previousCompatibleRevision, old.revision);
+  assert.notEqual(course.courseRevision, old.revision);
+  const storage = memoryStorage();
+  for (const profile of ["student", "teacher"]) {
+    const advance = new ProgressStorage(demoProgressKey(profile), storage);
+    const playerOptions = { ...options, storage: advance, profile, areas: course.areas, locations: course.locations };
+    const previous = new ProgressionModel({ ...playerOptions, courseRevision: old.revision });
+    previous.completeLocation(course.learningNetworkRootId);
+    previous.setAmbienceVolume(0.25);
+    const migrated = new ProgressionModel({ ...playerOptions, courseRevision: course.courseRevision,
+      previousCompatibleRevision: course.previousCompatibleRevision });
+    assert.equal(migrated.hasPriorProgress, true);
+    assert.equal(migrated.isLocationCompleted(course.learningNetworkRootId), true);
+    assert.equal(advance.load().courseRevision, current.revision);
+    assert.equal(advance.load().settings.ambienceVolume, 0.25);
+  }
+
+  currentDocument.locations.find(({ id }) => id === currentDocument.learningNetwork.rootId).title += " · revisión";
+  const changed = await createCourseEdition(currentDocument, options);
+  const differentMap = await loadDemoCourse({ fetchImpl: async () => Response.json(changed) });
+  assert.notEqual(differentMap.previousCompatibleRevision, old.revision);
 });
 
 test("ORBIT Offline aplica Inventario al volver del Editor y conserva el avance local", async () => {

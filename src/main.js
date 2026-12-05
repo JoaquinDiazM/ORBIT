@@ -136,6 +136,7 @@ async function startOrbitRuntime() {
       retainedLocationIds: course.retainedLocationIds,
       courseId: course.courseId,
       courseRevision: course.courseRevision,
+      previousCompatibleRevision: course.previousCompatibleRevision,
       acceptsUnversionedProgress: course.acceptsUnversionedProgress,
     });
     const progression = onlineRuntime?.progression ?? await (
