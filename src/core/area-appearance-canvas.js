@@ -62,6 +62,23 @@ const FIREFLIES = [
   [35, -104], [69, 27], [129, -19], [104, 72],
 ];
 
+const SOUTHERN_CROSS = [
+  [-24, -135, 5], [28, 145, 7], [-106, 1, 6], [92, -33, 4], [65, 61, 3],
+];
+
+// Project a rectangular grid over a smooth, off-center depression. The points
+// are reused at every zoom and in both renderers.
+const CURVED_GRID_PATHS = Array.from({ length: 11 }, (_, index) => (index - 5) * 0.22)
+  .flatMap((line) => [false, true].map((vertical) => Array.from({ length: 27 }, (_, step) => {
+    const position = (step - 13) * 0.088;
+    const x = vertical ? line : position;
+    const y = vertical ? position : line;
+    const dx = x + 0.17;
+    const dy = y + 0.06;
+    const depth = Math.exp(-(dx ** 2 / 0.30 + dy ** 2 / 0.29));
+    return [x * (1 + 0.17 * y) - dx * 0.38 * depth, y * 0.94 + 0.50 * depth];
+  })));
+
 const ORBIT_FOCUS = { x: 20, y: -10 };
 const ORBIT_ELLIPSE = { a: 104, b: 76 };
 const ELLIPSE_CENTER_X = ORBIT_FOCUS.x - Math.sqrt(ORBIT_ELLIPSE.a ** 2 - ORBIT_ELLIPSE.b ** 2);
@@ -300,6 +317,35 @@ function drawMotif(context, recipe) {
         context.arc(center.x + x, center.y + y, 4.2 * scale, 0, TWO_PI);
         context.fill();
       }
+      break;
+    }
+    case "southern-cross": {
+      const point = ([x, y]) => [center.x + x * motif.sizeScale, center.y + y * motif.sizeScale];
+      context.beginPath();
+      context.moveTo(...point(SOUTHERN_CROSS[0]));
+      context.lineTo(...point(SOUTHERN_CROSS[1]));
+      context.moveTo(...point(SOUTHERN_CROSS[2]));
+      context.lineTo(...point(SOUTHERN_CROSS[3]));
+      context.stroke();
+      for (const star of SOUTHERN_CROSS) {
+        context.beginPath();
+        context.arc(...point(star), star[2] * scale, 0, TWO_PI);
+        context.fill();
+      }
+      break;
+    }
+    case "curved-space-grid": {
+      const radius = DEFAULT_HEX_SIZE * motif.sizeScale;
+      context.beginPath();
+      for (const line of CURVED_GRID_PATHS) {
+        const [startX, startY] = line[0];
+        context.moveTo(center.x + startX * radius, center.y + startY * radius);
+        for (let index = 1; index < line.length; index += 1) {
+          const [x, y] = line[index];
+          context.lineTo(center.x + x * radius, center.y + y * radius);
+        }
+      }
+      context.stroke();
       break;
     }
     case "waves":

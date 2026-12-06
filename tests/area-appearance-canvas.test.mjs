@@ -185,6 +185,8 @@ test("la traza común distingue canonical y todos los motivos publicados", () =>
     ["rosette", { areaId: "origin", motifId: "rosette", strokes: 7, arcs: 0, texts: 0 }],
     ["fireflies", { areaId: "origin", motifId: "fireflies", strokes: 1, arcs: 8, texts: 0 }],
     ["orbits", { areaId: "origin", motifId: "orbits", strokes: 3, arcs: 3, texts: 0 }],
+    ["southern-cross", { areaId: "origin", motifId: "southern-cross", strokes: 2, arcs: 5, texts: 0 }],
+    ["curved-space-grid", { areaId: "origin", motifId: "curved-space-grid", strokes: 2, arcs: 0, texts: 0 }],
   ];
 
   for (const [label, expected] of cases) {
@@ -203,6 +205,27 @@ test("la traza común distingue canonical y todos los motivos publicados", () =>
     assert.equal(count(trace, "arc"), expected.arcs, label);
     assert.equal(count(trace, "fillText"), expected.texts, label);
   }
+});
+
+test("Cruz del Sur y Red espacial curvada conservan su trazado con cualquier tiempo", () => {
+  const traceAt = (motifId, timeSeconds) => {
+    const { context, trace } = createTraceContext();
+    const resolved = appearance(BASE_AREA, { motifId });
+    assert.equal(isAreaAppearanceCanvasAnimated(BASE_AREA, resolved), false);
+    drawAreaAppearanceCanvas(context, { area: BASE_AREA, appearance: resolved, ...BASE_OPTIONS, timeSeconds });
+    const clip = trace.findIndex(([operation]) => operation === "clip");
+    const restore = trace.findIndex(([operation], index) => index > clip && operation === "restore");
+    return trace.slice(clip, restore);
+  };
+  assert.deepEqual(traceAt("southern-cross", 0), traceAt("southern-cross", 6));
+  assert.notDeepEqual(traceAt("southern-cross", 0), traceAt("constellation", 0));
+  const grid = traceAt("curved-space-grid", 0);
+  assert.deepEqual(grid, traceAt("curved-space-grid", 6));
+  const clip = grid.findIndex(([method]) => method === "clip");
+  const stroke = grid.findIndex(([method], index) => index > clip && method === "stroke");
+  const gridLines = grid.slice(clip, stroke);
+  assert.equal(count(gridLines, "moveTo"), 22);
+  assert.ok(new Set(gridLines.filter(([op]) => op === "lineTo").slice(0, 26).map(([, , y]) => y)).size > 20);
 });
 
 test("gradiente, alpha y ancho de cada contorno forman un contrato único", () => {

@@ -46,7 +46,7 @@ test("el catálogo Bowerbird v1 ofrece presets estables y contrastados", () => {
   assert.equal(AREA_APPEARANCE_MOTIFS.some(({ animated }) => animated), true);
   assert.deepEqual(
     AREA_APPEARANCE_MOTIFS.map(({ id }) => id),
-    ["canonical", "none", "constellation", "waves", "triangular-grid", "gears", "rosette", "fireflies", "orbits"],
+    ["canonical", "none", "constellation", "waves", "triangular-grid", "gears", "rosette", "fireflies", "orbits", "southern-cross", "curved-space-grid"],
   );
   assert.deepEqual(
     AREA_APPEARANCE_CONTOURS.map(({ id }) => id),

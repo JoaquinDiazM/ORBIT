@@ -233,7 +233,10 @@ if (editorAccess === "blocked") {
     publishedAreas: course.areas,
   });
   const renderer = new EditorRenderer(canvas);
-  const app = new EditorApp({ canvas, model, renderer, bowerbird });
+  const app = new EditorApp({
+    canvas, model, renderer, bowerbird,
+    motifAnimationStorage: new ProgressStorage("orbit-editor:motif-animation:v1"),
+  });
   const ui = new EditorUIController({
     model,
     app,

@@ -131,6 +131,18 @@ export const AREA_APPEARANCE_MOTIFS = freezeCatalog([
     description: "Un cuerpo fijo, uno en órbita elíptica y otro en una pasada hiperbólica.",
     animated: true,
   },
+  {
+    id: "southern-cross",
+    label: "Cruz del Sur",
+    description: "Cinco estrellas fijas. Cuatro marcan los brazos de la cruz.",
+    animated: false,
+  },
+  {
+    id: "curved-space-grid",
+    label: "Red espacial curvada",
+    description: "Una cuadrícula fija que se hunde en una depresión.",
+    animated: false,
+  },
 ]);
 
 export const AREA_APPEARANCE_CONTOURS = freezeCatalog([

@@ -105,11 +105,13 @@ function failureMessage(result) {
 }
 
 export class EditorApp {
-  constructor({ canvas, model, renderer, bowerbird = null }) {
+  constructor({ canvas, model, renderer, bowerbird = null, motifAnimationStorage = null }) {
     this.canvas = canvas;
     this.model = model;
     this.renderer = renderer;
     this.bowerbird = bowerbird;
+    this.motifAnimationStorage = motifAnimationStorage;
+    this.motifAnimationEnabled = motifAnimationStorage?.load() === true;
     this.readOnly = Boolean(model.getSnapshot().readOnly);
     this.listeners = new Set();
     this.activeTool = this.readOnly ? "bowerbird" : "spider";
@@ -181,6 +183,7 @@ export class EditorApp {
     this.onMotionPreferenceChanged = (event) => {
       this.reducedMotion = Boolean(event.matches);
       this.requestRender();
+      this.#emit("system-motion-preference-changed");
     };
 
     window.addEventListener("resize", this.onResize);
@@ -252,8 +255,23 @@ export class EditorApp {
         snapshot.learningNetworkTopology ?? snapshot.treeTwoTopology ?? [],
       ),
       readOnly: this.readOnly,
+      motifAnimationEnabled: this.motifAnimationEnabled,
+      reducedMotion: this.reducedMotion,
       appearanceScope: this.bowerbird?.getSnapshot().scope ?? "course",
     };
+  }
+
+  setMotifAnimationEnabled(enabled) {
+    if (this.motifAnimationEnabled === enabled) return;
+    this.motifAnimationEnabled = enabled;
+    let feedback = {};
+    try {
+      this.motifAnimationStorage?.save(enabled);
+    } catch {
+      feedback = { message: "El cambio se aplica en esta sesión. No se pudo guardar la preferencia.", level: "warning" };
+    }
+    this.requestRender();
+    this.#emit("motif-animation-changed", feedback);
   }
 
   setActiveTool(tool) {
@@ -425,6 +443,7 @@ export class EditorApp {
 
   #render(timestamp = 0) {
     const snapshot = this.#snapshot();
+    const animateMotifs = this.motifAnimationEnabled && !this.reducedMotion;
     this.renderer.render({
       camera: this.camera,
       areas: snapshot.areas,
@@ -438,7 +457,7 @@ export class EditorApp {
       hoveredAreaId: this.hoveredAreaId,
       tierLabels: [],
       selectedTierLabel: this.selectedTierLabel,
-      timeSeconds: this.reducedMotion ? 0 : timestamp / 1000,
+      timeSeconds: animateMotifs ? timestamp / 1000 : 0,
       reducedMotion: this.reducedMotion,
       dragPreview: this.gesture?.type === "location"
         && this.gesture.dragging
@@ -463,7 +482,7 @@ export class EditorApp {
     });
     if (
       this.activeTool === "bowerbird"
-      && !this.reducedMotion
+      && animateMotifs
       && snapshot.areas.some((area) =>
         isAreaAppearanceCanvasAnimated(area, area.appearance))
     ) {

@@ -265,14 +265,15 @@ Sin propuestas pendientes de clasificar.
 ## Cohorte inmediata
 
 - Versión: `1.4.2`
-- Estado de la cohorte: `abierta`
+- Estado de la cohorte: `cerrada`
 - IDs: `UPD-078`, `UPD-079`
+- Cierre confirmado por JoaquinDiazM: 2026-12-06.
 
 ## Actualizaciones activas
 
 ### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
 
-- Estado: `autorizado`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 
@@ -290,6 +291,8 @@ visual la imagen adjunta en el chat.
 - Los dos motivos se pueden seleccionar y previsualizar en Bowerbird. Al volver a abrir
   el mapa, los motivos se conservan y permanecen estáticos con cualquier ajuste de animación.
 - La imagen se usa únicamente como referencia visual para el trazado propio.
+- El catálogo visual amplía sus IDs de forma aditiva. El dibujo compartido entre Editor y
+  ORBIT conserva la cartografía, la apertura territorial y el progreso.
 
 #### Preguntas bloqueantes
 
@@ -297,11 +300,16 @@ visual la imagen adjunta en el chat.
 
 #### Implementación y revisión
 
-- Resultado: autorizado por JoaquinDiazM el 2026-12-01 para después de publicar y archivar la 1.4.1.
+- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
+- Rutas propias: `src/core/area-appearance.js`, `src/core/area-appearance-canvas.js`, `docs/EDITOR_GUIDE.md` y sus pruebas de catálogo y dibujo.
+- Resultado: **Cruz del Sur** y **Red espacial curvada** se ofrecen en Bowerbird. Ambas usan el dibujo compartido del Editor y ORBIT. El patrón de la cruz se basa en las estrellas descritas por el [Observatorio Europeo Austral](https://www.eso.org/public/blog/navigating-the-stars/).
+- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobó que ambos motivos tienen un trazado visible y fijo, con IDs aceptados por el catálogo.
+- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
+- Revisión manual humana: pendiente. Elegir los dos motivos en Bowerbird, comprobar sus siluetas, activar la casilla de animación y observar que los motivos siguen fijos. Recargar la página para comprobar que se conserva el motivo elegido.
 
 ### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
 
-- Estado: `autorizado`
+- Estado: `en-revision`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 
@@ -328,7 +336,12 @@ para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
 
 #### Implementación y revisión
 
-- Resultado: autorizado por JoaquinDiazM el 2026-12-01 para después de publicar y archivar la 1.4.1.
+- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
+- Rutas propias: `editor.html`, `src/editor/editor-app.js`, `src/editor/editor-main.js`, `src/editor/editor-ui-controller.js`, `src/editor/editor.css`, `docs/EDITOR_GUIDE.md` y `tests/editor-app-animation.test.mjs`.
+- Resultado: los motivos móviles abren en pose fija. **Animar motivos en el Editor** cambia el estado y lo recuerda por navegador y origen. El sistema conserva prioridad para reducir el movimiento. La casilla se guarda fuera del borrador del curso.
+- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobaron la pose fija al abrir, el inicio y fin de cuadros continuos, el desplazamiento del mapa con la animación apagada, la reapertura y el movimiento reducido.
+- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
+- Revisión manual humana: pendiente. En Edge externo abrir el Editor desde `npm.cmd run dev` en un terminal visible de VS Code. Elegir Engranajes, marcar la opción, recargar, volver a Bowerbird y desmarcarla. Debe recordarse la opción y verse el motivo detenido al apagarla.
 
 ### UPD-047 — Bloquear la entrada cuando un servidor educativo no está disponible
 
@@ -355,15 +368,14 @@ servidor disponible conserva su aviso propio.
   el avance. Con el servidor disponible y un único curso en mantenimiento debe
   verse el aviso específico del curso. Con un servidor y curso operativos debe
   funcionar el acceso normal.
-- El alcance original parte de Windows. Confirmar si el mismo comportamiento debe
-  aplicarse en Android, donde actualmente existe reapertura sin servidor. Primer
-  recorrido incluido en ORBIT Offline tiene un flujo propio.
+- El 2026-12-06 JoaquinDiazM confirmó el mismo bloqueo en Windows y Android. Primer
+  recorrido incluido en ORBIT Offline conserva su flujo propio.
 - Decisión: la cohorte 1.5.0 está cerrada y se conserva para una reapertura
   futura. Este punto no forma parte del ciclo activo.
 
 #### Preguntas bloqueantes
 
-- Confirmar si el mismo bloqueo se aplica también en Android.
+- Ninguna para definir las plataformas. La autorización se decide en la cohorte 1.5.0.
 
 #### Implementación y revisión
 
@@ -383,29 +395,44 @@ otras capacidades que se concreten al definir el nuevo recorrido.
 JoaquinDiazM confirmó que es la actualización principal de 1.5.0. El diseño avanzará
 por paquetes y subpaquetes, con decisiones sobre qué puede hacer el estudiante y
 qué puede configurar un docente en el Editor.
+El 2026-12-06 definió el personaje ORBIT como inicio y pidió ilustrar el movimiento
+recto y diagonal y ofrecer una demostración interactiva 2D de un lanzamiento.
 
 #### Especificación elaborada por el agente
 
 - Usar los nodos y las escenas que JoaquinDiazM elija como casos concretos para definir
   cada cambio del contenido y del motor. Por cada caso, describir qué observa o hace el
   estudiante y cómo se verificará en el Editor y en ORBIT Offline.
-- Paquetes de diseño iniciales. Mundo y progresión; figuras y recursos de lección;
-  animación didáctica; controles, simulación y evaluación; autoría y vista previa;
-  distribución y funcionamiento offline. Los paquetes se subdividirán según los casos aprobados.
-- Cada caso deberá indicar los recursos necesarios, los controles disponibles en
-  teclado y pantalla táctil, el resultado observable y si afecta el avance.
+- **Bienvenida de Primer recorrido.** El personaje ORBIT (`base-camp`) abre el recorrido.
+  Su ventana incluye por lo menos dos ejemplos de movimiento, uno recto y otro diagonal, con
+  las flechas pulsadas y la estela. Incluye una demostración idealizada con ángulo de elevación
+  ajustable con el ratón, un campo de rapidez inicial y un botón **Disparar**. La interacción
+  también debe poder usarse con teclado y toque.
+- **Autoría y recursos.** El docente puede importar imágenes propias. La opción de crear una
+  imagen o esquema dentro del Editor aparece como **Próximamente**. La vista previa compartida
+  valida y muestra la figura. Los recursos de una edición exportada deben viajar con ella y
+  poder mostrarse en ORBIT Offline.
+- **Contenido didáctico.** Estandarizar cuatro plantillas en `@orbit 1`: imagen 2D estática,
+  imagen 2D animada, imagen 2D interactiva sin animación e imagen 2D interactiva animada.
+  La propuesta es describir elementos, propiedades y controles en bloques declarativos al
+  estilo de `tikzpicture`. El compilador y el renderer de ORBIT procesan esos bloques. El
+  campo vectorial sirve de referencia para la tercera plantilla y el ejemplo de lanzamiento
+  para la cuarta.
+- **Animación.** En ORBIT normal, el reloj de una figura arranca al abrir su etapa. El
+  estudiante puede reproducir, pausar o ajustar la velocidad entre 0,5× y 2×. La preferencia
+  del sistema de movimiento reducido tiene prioridad. La demostración de lanzamiento espera
+  a que se pulse **Disparar**.
+- **Progresión.** Manipular los objetos sirve para explorar. El paso entre etapas se rige
+  por los requisitos académicos, sin exigir que se usen las figuras interactivas.
 - El alcance, la autorización y el orden se deciden en la cohorte 1.5.0. La ficha
   sobre el acceso a servidores no disponibles (UPD-047) conserva su estado.
 
 #### Preguntas bloqueantes
 
-- Elegir un primer nodo o escena y la acción que debe poder realizar el estudiante.
-- Definir si el docente debe importar imágenes propias, construir diagramas a partir
-  de bloques del motor o disponer de ambas opciones.
-- Definir qué controles de tiempo necesita una animación y cómo se usa una interacción
-  en el ejercicio, incluyendo su efecto sobre el avance.
-- Definir qué capacidades deben ser configurables desde el Editor y reutilizables
-  en otros cursos.
+- Confirmar si ORBIT es bienvenida obligatoria en todos los mapamundis o si es fija en
+  Primer recorrido y los demás cursos mantienen su personaje asignable.
+- Precisar si la primera entrega necesita figuras compuestas libremente a partir de formas,
+  variables y controles, o si bastan plantillas configurables que luego se generalizarán.
 
 #### Implementación y revisión
 

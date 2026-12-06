@@ -290,6 +290,11 @@ Los controles usan IDs del catálogo visual `v1`; un preset desconocido se recha
 guardarse. La herramienta nunca cambia coordenadas, lugares, requisitos, concesiones ni
 progreso.
 
+**Cruz del Sur** y **Red espacial curvada** son motivos estáticos. Al abrir ORBIT Editor,
+los motivos móviles muestran una pose fija. Activa **Animar motivos en el Editor** en
+Bowerbird para ver el movimiento. El ajuste se recuerda en el navegador y el movimiento
+reducido del sistema tiene prioridad. El motivo elegido se exporta con la zona.
+
 El alcance depende del perfil:
 
 - **Docente** edita la apariencia publicada dentro del documento común `v6`. Esos cambios

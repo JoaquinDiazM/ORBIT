@@ -641,6 +641,8 @@ export class EditorUIController {
       bowerbirdArea: query("#editor-bowerbird-area"),
       bowerbirdPalette: query("#editor-bowerbird-palette"),
       bowerbirdMotif: query("#editor-bowerbird-motif"),
+      bowerbirdAnimate: query("#editor-bowerbird-animate"),
+      bowerbirdReducedMotion: query("#editor-bowerbird-reduced-motion"),
       bowerbirdContour: query("#editor-bowerbird-contour"),
       bowerbirdPaletteDescription: query("#editor-bowerbird-palette-description"),
       bowerbirdMotifDescription: query("#editor-bowerbird-motif-description"),
@@ -1036,6 +1038,9 @@ export class EditorUIController {
     ]) {
       select.addEventListener("change", () => this.#applyBowerbirdAppearance());
     }
+    this.elements.bowerbirdAnimate.addEventListener("change", () => {
+      this.app.setMotifAnimationEnabled(this.elements.bowerbirdAnimate.checked);
+    });
     this.elements.bowerbirdReset.addEventListener("click", () => {
       const areaId = this.app.getState().selectedAreaId;
       if (!areaId) return;
@@ -2634,6 +2639,8 @@ export class EditorUIController {
   }
 
   #renderBowerbirdControls(appearanceSnapshot, appState) {
+    this.elements.bowerbirdAnimate.checked = appState.motifAnimationEnabled;
+    this.elements.bowerbirdReducedMotion.hidden = !(appState.motifAnimationEnabled && appState.reducedMotion);
     const selected = appearanceSnapshot.areas.find(
       (area) => area.id === appState.selectedAreaId,
     ) ?? appearanceSnapshot.areas[0];

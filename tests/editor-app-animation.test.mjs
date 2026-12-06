@@ -12,6 +12,7 @@ function createHarness({
   sceneAreas = null,
   sceneLocations = null,
   tierLabels = [],
+  motifAnimationStorage = null,
 } = {}) {
   const callbacks = new Map();
   const canvasListeners = new Map();
@@ -126,7 +127,7 @@ function createHarness({
     resize() {},
     render(scene) { frames.push(scene); },
   };
-  const app = new EditorApp({ canvas, model, renderer });
+  const app = new EditorApp({ canvas, model, renderer, motifAnimationStorage });
 
   return {
     app,
@@ -138,6 +139,9 @@ function createHarness({
     connections,
     createdLocations,
     restoredLocations,
+    setReducedMotion(matches) {
+      for (const listener of motionListeners) listener({ matches });
+    },
     setLocations(nextLocations) {
       snapshot.locations = structuredClone(nextLocations);
       for (const listener of modelListeners) listener();
@@ -178,12 +182,27 @@ function runOnlyFrame(callbacks, timestamp = 1000) {
   callback(timestamp);
 }
 
-test("Bowerbird vuelve a renderizar un motivo canonical efectivamente animado", () => {
+test("Bowerbird inicia fijo y el control activa y detiene los cuadros animados", () => {
   const harness = createHarness();
   try {
     assert.equal(harness.app.setActiveTool("bowerbird"), true);
     runOnlyFrame(harness.callbacks);
+    assert.equal(harness.frames.at(-1).timeSeconds, 0);
+    assert.equal(harness.callbacks.size, 0);
+
+    harness.app.setMotifAnimationEnabled(true);
+    runOnlyFrame(harness.callbacks, 2000);
+    assert.equal(harness.frames.at(-1).timeSeconds, 2);
     assert.equal(harness.callbacks.size, 1);
+
+    harness.app.setMotifAnimationEnabled(false);
+    runOnlyFrame(harness.callbacks, 3000);
+    assert.equal(harness.frames.at(-1).timeSeconds, 0);
+    assert.equal(harness.callbacks.size, 0);
+    harness.app.panCameraByScreen(10, 0);
+    runOnlyFrame(harness.callbacks, 4000);
+    assert.equal(harness.frames.at(-1).timeSeconds, 0);
+    assert.equal(harness.callbacks.size, 0);
   } finally {
     harness.restore();
   }
@@ -193,8 +212,14 @@ test("movimiento reducido congela el motivo canonical en Editor", () => {
   const harness = createHarness({ reducedMotion: true });
   try {
     assert.equal(harness.app.setActiveTool("bowerbird"), true);
+    harness.app.setMotifAnimationEnabled(true);
     runOnlyFrame(harness.callbacks);
+    assert.equal(harness.frames.at(-1).timeSeconds, 0);
     assert.equal(harness.callbacks.size, 0);
+    harness.setReducedMotion(false);
+    runOnlyFrame(harness.callbacks, 2000);
+    assert.equal(harness.frames.at(-1).timeSeconds, 2);
+    assert.equal(harness.callbacks.size, 1);
   } finally {
     harness.restore();
   }
@@ -208,12 +233,33 @@ test("Bowerbird programa cuadros para engranajes solo cuando corresponde animarl
     const harness = createHarness({ sceneAreas, sceneLocations: [], reducedMotion });
     try {
       assert.equal(harness.app.setActiveTool("bowerbird"), true);
+      harness.app.setMotifAnimationEnabled(true);
       runOnlyFrame(harness.callbacks);
       assert.equal(harness.callbacks.size, reducedMotion ? 0 : 1);
     } finally {
       harness.restore();
     }
   }
+});
+
+test("la preferencia de animación se recuerda en otro Editor", () => {
+  let value = null;
+  const storage = { load: () => value, save: (enabled) => { value = enabled; } };
+  const first = createHarness({ motifAnimationStorage: storage });
+  try {
+    assert.equal(first.app.getState().motifAnimationEnabled, false);
+    first.app.setMotifAnimationEnabled(true);
+    assert.equal(value, true);
+  } finally { first.restore(); }
+
+  const reopened = createHarness({ motifAnimationStorage: storage });
+  try {
+    assert.equal(reopened.app.getState().motifAnimationEnabled, true);
+    reopened.app.setActiveTool("bowerbird");
+    runOnlyFrame(reopened.callbacks);
+    assert.equal(reopened.frames.at(-1).timeSeconds, 1);
+    assert.equal(reopened.callbacks.size, 1);
+  } finally { reopened.restore(); }
 });
 
 test("Bee distingue un clic de un movimiento mediante un umbral estable", () => {
