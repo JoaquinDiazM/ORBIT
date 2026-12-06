@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 
@@ -309,7 +309,7 @@ visual la imagen adjunta en el chat.
 
 ### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
 
-- Estado: `aprobado`
+- Estado: `publicando`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 

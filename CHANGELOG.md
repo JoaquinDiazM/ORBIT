@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes se documentarán en este archivo.
 
+## [1.4.2] - 2026-12-06
+
+### Añadido
+
+- Bowerbird incorpora los motivos estáticos **Cruz del Sur** y **Red espacial curvada**.
+
+### Cambiado
+
+- Los motivos móviles arrancan en una pose fija en ORBIT Editor. Bowerbird permite
+  activar la animación y recuerda el ajuste en el navegador. La preferencia de
+  movimiento reducido del sistema tiene prioridad.
+
+### Verificación
+
+- Cohorte cerrada con `UPD-078` y `UPD-079`, aprobadas por JoaquinDiazM.
+
 ## [1.4.1] - 2026-12-05
 
 ### Añadido
