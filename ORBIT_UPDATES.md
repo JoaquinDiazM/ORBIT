@@ -264,84 +264,9 @@ Sin propuestas pendientes de clasificar.
 
 ## Cohorte inmediata
 
-- Versión: `1.4.2`
-- Estado de la cohorte: `cerrada`
-- IDs: `UPD-078`, `UPD-079`
-- Cierre confirmado por JoaquinDiazM: 2026-12-06.
+Sin cohorte inmediata.
 
 ## Actualizaciones activas
-
-### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
-
-- Estado: `publicando`
-- Tipo: `feature`
-- Versión objetivo: `1.4.2`
-
-#### Solicitud original
-
-Añadir dos motivos estáticos al catálogo de Bowerbird. Uno muestra una constelación
-diferente de la existente y el otro una red espacial curvada, tomando como referencia
-visual la imagen adjunta en el chat.
-
-#### Especificación elaborada por el agente
-
-- La nueva constelación tiene una disposición de estrellas y conexiones reconociblemente
-  distinta de **Constelación estática**. El segundo motivo dibuja una cuadrícula geométrica
-  curvada hacia una depresión visible, adaptada al hexágono y a su paleta.
-- Los dos motivos se pueden seleccionar y previsualizar en Bowerbird. Al volver a abrir
-  el mapa, los motivos se conservan y permanecen estáticos con cualquier ajuste de animación.
-- La imagen se usa únicamente como referencia visual para el trazado propio.
-- El catálogo visual amplía sus IDs de forma aditiva. El dibujo compartido entre Editor y
-  ORBIT conserva la cartografía, la apertura territorial y el progreso.
-
-#### Preguntas bloqueantes
-
-- Ninguna para registrar la propuesta.
-
-#### Implementación y revisión
-
-- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
-- Rutas propias: `src/core/area-appearance.js`, `src/core/area-appearance-canvas.js`, `docs/EDITOR_GUIDE.md` y sus pruebas de catálogo y dibujo.
-- Resultado: **Cruz del Sur** y **Red espacial curvada** se ofrecen en Bowerbird. Ambas usan el dibujo compartido del Editor y ORBIT. El patrón de la cruz se basa en las estrellas descritas por el [Observatorio Europeo Austral](https://www.eso.org/public/blog/navigating-the-stars/).
-- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobó que ambos motivos tienen un trazado visible y fijo, con IDs aceptados por el catálogo.
-- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
-- Revisión manual humana: JoaquinDiazM aprobó la entrega de ambos motivos.
-
-### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
-
-- Estado: `publicando`
-- Tipo: `feature`
-- Versión objetivo: `1.4.2`
-
-#### Solicitud original
-
-Dejar desactivadas por defecto las animaciones de los motivos móviles en ORBIT Editor
-para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
-
-#### Especificación elaborada por el agente
-
-- Al iniciar ORBIT Editor con la preferencia inicial, el mapa y el preview muestran
-  una pose estática de los motivos animados. Bowerbird ofrece un control para activarlos
-  y volver a desactivarlos en la sesión.
-- La preferencia se guarda localmente en el Editor y se aplica solo a sus vistas. La opción
-  del sistema de movimiento reducido conserva prioridad. El ajuste queda fuera de la
-  edición exportada y de la ejecución de ORBIT normal.
-- Criterio de aceptación. Probar un motivo móvil, como Engranajes, al abrir el Editor,
-  al activar y al desactivar la opción. Comprobar que la animación del motivo se detiene
-  efectivamente y que el motivo sigue siendo visible.
-
-#### Preguntas bloqueantes
-
-- Ninguna para registrar la propuesta.
-
-#### Implementación y revisión
-
-- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
-- Rutas propias: `editor.html`, `src/editor/editor-app.js`, `src/editor/editor-main.js`, `src/editor/editor-ui-controller.js`, `src/editor/editor.css`, `docs/EDITOR_GUIDE.md` y `tests/editor-app-animation.test.mjs`.
-- Resultado: los motivos móviles abren en pose fija. **Animar motivos en el Editor** cambia el estado y lo recuerda por navegador y origen. El sistema conserva prioridad para reducir el movimiento. La casilla se guarda fuera del borrador del curso.
-- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobaron la pose fija al abrir, el inicio y fin de cuadros continuos, el desplazamiento del mapa con la animación apagada, la reapertura y el movimiento reducido.
-- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
-- Revisión manual humana: JoaquinDiazM aprobó la entrega del control de animación de Bowerbird.
 
 ### UPD-047 — Bloquear la entrada cuando un servidor educativo no está disponible
 
@@ -397,6 +322,9 @@ por paquetes y subpaquetes, con decisiones sobre qué puede hacer el estudiante 
 qué puede configurar un docente en el Editor.
 El 2026-12-06 definió el personaje ORBIT como inicio y pidió ilustrar el movimiento
 recto y diagonal y ofrecer una demostración interactiva 2D de un lanzamiento.
+También confirmó que todos los mapamundis requieren un personaje de bienvenida
+designado. La nueva fuente usará el encabezado `@orbit_2` y abarcará la construcción
+de ventanas de lecciones, misiones y personajes.
 
 #### Especificación elaborada por el agente
 
@@ -408,16 +336,36 @@ recto y diagonal y ofrecer una demostración interactiva 2D de un lanzamiento.
   las flechas pulsadas y la estela. Incluye una demostración idealizada con ángulo de elevación
   ajustable con el ratón, un campo de rapidez inicial y un botón **Disparar**. La interacción
   también debe poder usarse con teclado y toque.
+- **Validación del personaje inicial.** En todos los mapamundis, **Squid → Modificar →
+  Personaje de bienvenida en Inicio** permite designar un personaje activo de la zona
+  inicial. **Validar** y la publicación exigen esa designación. Un borrador en construcción
+  se puede guardar. El aviso debe señalar el selector si falta la designación o el personaje
+  se retira, elimina o mueve fuera de Inicio. Cada curso decide cómo presentar ORBIT y
+  el curso para su público. La bienvenida y la raíz académica de Spider son dos campos.
 - **Autoría y recursos.** El docente puede importar imágenes propias. La opción de crear una
   imagen o esquema dentro del Editor aparece como **Próximamente**. La vista previa compartida
   valida y muestra la figura. Los recursos de una edición exportada deben viajar con ella y
   poder mostrarse en ORBIT Offline.
-- **Contenido didáctico.** Estandarizar cuatro plantillas en `@orbit 1`: imagen 2D estática,
-  imagen 2D animada, imagen 2D interactiva sin animación e imagen 2D interactiva animada.
-  La propuesta es describir elementos, propiedades y controles en bloques declarativos al
-  estilo de `tikzpicture`. El compilador y el renderer de ORBIT procesan esos bloques. El
-  campo vectorial sirve de referencia para la tercera plantilla y el ejemplo de lanzamiento
-  para la cuarta.
+- **Paquete propuesto, Contenido de nodos (`node-content`).** Construye las ventanas
+  de lecciones, misiones y personajes. Subpaquetes propuestos:
+  - **Estructura y presentación:** etapas, secciones, instrucciones, diálogo, texto,
+    ecuaciones, disposición y accesibilidad de la ventana.
+  - **Recursos:** referencias a imágenes importadas, metadatos, texto alternativo y
+    distribución con las ediciones offline.
+  - **Escenas 2D:** figuras estáticas, animadas, interactivas sin animación e
+    interactivas animadas. El campo vectorial y la demostración de la bienvenida
+    sirven de referencia para las dos últimas.
+  - **Animación:** tiempo, pistas, reproducción y velocidad.
+  - **Interacción y simulación:** variables, controles, gestos y modelos declarados.
+  - **Evaluación:** preguntas, unidades, tolerancias, secuencias y retroalimentación.
+    El resultado académico se comunica al motor de progreso.
+  - **Compilación y compatibilidad:** leer la fuente, validar los bloques y entregar
+    un mismo modelo de contenido a ORBIT y al preview de Squid.
+- **Fuente.** `@orbit_2` es el encabezado de la nueva gramática. Los bloques
+  declarativos al estilo de `tikzpicture` acceden al catálogo de capacidades
+  del paquete. Las fuentes `@orbit 1` siguen siendo legibles. Las ediciones
+  existentes se abren con sus IDs y su revisión. Los gadgets y transportes se
+  incorporan como nodos preconstruidos por desarrollo en el inventario.
 - **Animación.** En ORBIT normal, el reloj de una figura arranca al abrir su etapa. El
   estudiante puede reproducir, pausar o ajustar la velocidad entre 0,5× y 2×. La preferencia
   del sistema de movimiento reducido tiene prioridad. La demostración de lanzamiento espera
@@ -429,10 +377,11 @@ recto y diagonal y ofrecer una demostración interactiva 2D de un lanzamiento.
 
 #### Preguntas bloqueantes
 
-- Confirmar si ORBIT es bienvenida obligatoria en todos los mapamundis o si es fija en
-  Primer recorrido y los demás cursos mantienen su personaje asignable.
-- Precisar si la primera entrega necesita figuras compuestas libremente a partir de formas,
-  variables y controles, o si bastan plantillas configurables que luego se generalizarán.
+- Confirmar el nombre **Contenido de nodos** y sus subpaquetes.
+- Definir las primitivas y enlaces entre variables, controles y objetos para una
+  primera entrega de escenas escritas en `@orbit_2`.
+- Definir si las preguntas autocorregibles de los personajes sirven para practicar o
+  pueden condicionar el paso entre etapas de su propia ventana.
 
 #### Implementación y revisión
 
@@ -445,4 +394,4 @@ junto con cada ficha y sus intercambios, en
 [`docs/UPDATES_HISTORY.md`](docs/UPDATES_HISTORY.md). `CHANGELOG.md` mantiene solo el resumen
 orientado a quienes usan ORBIT; los descartes no reciben versión ni entrada de changelog.
 
-La última cohorte publicada y archivada es ORBIT 1.4.1.
+La última cohorte publicada y archivada es ORBIT 1.4.2.

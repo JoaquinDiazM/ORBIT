@@ -4995,3 +4995,91 @@ Formulario de **Primer recorrido** con fórmulas, constantes y símbolos asignad
 - Pruebas automáticas: `npm run check` salió con código 0 en la copia aislada con el catálogo exportado. 746 correctas, 5 omitidas y 0 fallidas. Se comprobó que todos los nodos asignados son alcanzables. La migración de Estudiante y Docente conserva el avance y las preferencias cuando la revisión anterior coincide con el documento actual sin Formulario. Una edición que además cambia el mapa conserva su tratamiento anterior.
 - Preflight del entorno: la autoría usó el navegador integrado con sesión separada del perfil de Edge. La pestaña se cerró. Fuente exportada, build y revisión empaquetada coinciden. Se verificó `200` y `Cache-Control: no-store` para ORBIT, Editor, KaTeX y la edición. El puerto 4173 quedó libre, sin procesos de autoría, lock, journal ni tombstone. Se conserva la copia temporal para que el desarrollador revise el paquete.
 - Revisión manual humana: Sacred Ibis y el Formulario candidato de Primer recorrido fueron aprobados por JoaquinDiazM el 2026-12-05. Se integra la exportación exacta revisada en el paquete offline.
+
+## ORBIT 1.4.2 — 2026-12-06
+
+- Estado de la cohorte: `publicado`
+- IDs: `UPD-078`, `UPD-079`
+- Commit de release: `0309edfe1fa7aecb0bdffbb2a71fc1ea36a2d307`
+- Verificación del release: [GitHub Releases](https://github.com/JoaquinDiazM/ORBIT/releases/tag/v1.4.2), [servidor](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47664953387), [APK firmado](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47664953311), [instalador firmado y transición de Windows](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47664953274), [validación de Pages](https://github.com/JoaquinDiazM/ORBIT/actions/runs/47664947513).
+- Pruebas automáticas del release: 748 correctas, 5 omitidas y 0 fallidas. Se cotejaron los seis adjuntos. El servidor verificó los 546 archivos de su manifiesto. Los paquetes de servidor y Android incluyen los dos motivos y el control de Bowerbird.
+
+### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
+
+- Estado: `publicado`
+- Versión publicada: `1.4.2`
+- Fecha: 2026-12-06.
+- Commit de release: `0309edfe1fa7aecb0bdffbb2a71fc1ea36a2d307`
+- Resultado: Bowerbird incorpora los motivos estáticos Cruz del Sur y Red espacial curvada.
+- Tipo: `feature`
+- Versión objetivo: `1.4.2`
+
+#### Solicitud original
+
+Añadir dos motivos estáticos al catálogo de Bowerbird. Uno muestra una constelación
+diferente de la existente y el otro una red espacial curvada, tomando como referencia
+visual la imagen adjunta en el chat.
+
+#### Especificación elaborada por el agente
+
+- La nueva constelación tiene una disposición de estrellas y conexiones reconociblemente
+  distinta de **Constelación estática**. El segundo motivo dibuja una cuadrícula geométrica
+  curvada hacia una depresión visible, adaptada al hexágono y a su paleta.
+- Los dos motivos se pueden seleccionar y previsualizar en Bowerbird. Al volver a abrir
+  el mapa, los motivos se conservan y permanecen estáticos con cualquier ajuste de animación.
+- La imagen se usa únicamente como referencia visual para el trazado propio.
+- El catálogo visual amplía sus IDs de forma aditiva. El dibujo compartido entre Editor y
+  ORBIT conserva la cartografía, la apertura territorial y el progreso.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
+- Rutas propias: `src/core/area-appearance.js`, `src/core/area-appearance-canvas.js`, `docs/EDITOR_GUIDE.md` y sus pruebas de catálogo y dibujo.
+- Resultado: **Cruz del Sur** y **Red espacial curvada** se ofrecen en Bowerbird. Ambas usan el dibujo compartido del Editor y ORBIT. El patrón de la cruz se basa en las estrellas descritas por el [Observatorio Europeo Austral](https://www.eso.org/public/blog/navigating-the-stars/).
+- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobó que ambos motivos tienen un trazado visible y fijo, con IDs aceptados por el catálogo.
+- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
+- Revisión manual humana: JoaquinDiazM aprobó la entrega de ambos motivos.
+
+### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
+
+- Estado: `publicado`
+- Versión publicada: `1.4.2`
+- Fecha: 2026-12-06.
+- Commit de release: `0309edfe1fa7aecb0bdffbb2a71fc1ea36a2d307`
+- Resultado: El Editor inicia con los motivos móviles fijos y recuerda la opción de animación de Bowerbird.
+- Tipo: `feature`
+- Versión objetivo: `1.4.2`
+
+#### Solicitud original
+
+Dejar desactivadas por defecto las animaciones de los motivos móviles en ORBIT Editor
+para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
+
+#### Especificación elaborada por el agente
+
+- Al iniciar ORBIT Editor con la preferencia inicial, el mapa y el preview muestran
+  una pose estática de los motivos animados. Bowerbird ofrece un control para activarlos
+  y volver a desactivarlos en la sesión.
+- La preferencia se guarda localmente en el Editor y se aplica solo a sus vistas. La opción
+  del sistema de movimiento reducido conserva prioridad. El ajuste queda fuera de la
+  edición exportada y de la ejecución de ORBIT normal.
+- Criterio de aceptación. Probar un motivo móvil, como Engranajes, al abrir el Editor,
+  al activar y al desactivar la opción. Comprobar que la animación del motivo se detiene
+  efectivamente y que el motivo sigue siendo visible.
+
+#### Preguntas bloqueantes
+
+- Ninguna para registrar la propuesta.
+
+#### Implementación y revisión
+
+- Base revisada: `439f53299a929ef5f29a08fddbc155dc33c6b47b`, igual a `origin/main` tras `git fetch origin`.
+- Rutas propias: `editor.html`, `src/editor/editor-app.js`, `src/editor/editor-main.js`, `src/editor/editor-ui-controller.js`, `src/editor/editor.css`, `docs/EDITOR_GUIDE.md` y `tests/editor-app-animation.test.mjs`.
+- Resultado: los motivos móviles abren en pose fija. **Animar motivos en el Editor** cambia el estado y lo recuerda por navegador y origen. El sistema conserva prioridad para reducir el movimiento. La casilla se guarda fuera del borrador del curso.
+- Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobaron la pose fija al abrir, el inicio y fin de cuadros continuos, el desplazamiento del mapa con la animación apagada, la reapertura y el movimiento reducido.
+- Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
+- Revisión manual humana: JoaquinDiazM aprobó la entrega del control de animación de Bowerbird.
