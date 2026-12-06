@@ -273,7 +273,7 @@ Sin propuestas pendientes de clasificar.
 
 ### UPD-078 — Añadir una constelación y una red curvada a Bowerbird
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 
@@ -305,11 +305,11 @@ visual la imagen adjunta en el chat.
 - Resultado: **Cruz del Sur** y **Red espacial curvada** se ofrecen en Bowerbird. Ambas usan el dibujo compartido del Editor y ORBIT. El patrón de la cruz se basa en las estrellas descritas por el [Observatorio Europeo Austral](https://www.eso.org/public/blog/navigating-the-stars/).
 - Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobó que ambos motivos tienen un trazado visible y fijo, con IDs aceptados por el catálogo.
 - Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. Elegir los dos motivos en Bowerbird, comprobar sus siluetas, activar la casilla de animación y observar que los motivos siguen fijos. Recargar la página para comprobar que se conserva el motivo elegido.
+- Revisión manual humana: JoaquinDiazM aprobó la entrega de ambos motivos.
 
 ### UPD-079 — Desactivar por defecto las animaciones de motivos en ORBIT Editor
 
-- Estado: `en-revision`
+- Estado: `aprobado`
 - Tipo: `feature`
 - Versión objetivo: `1.4.2`
 
@@ -341,7 +341,7 @@ para reducir la carga y ofrecer un control para reactivarlas en Bowerbird.
 - Resultado: los motivos móviles abren en pose fija. **Animar motivos en el Editor** cambia el estado y lo recuerda por navegador y origen. El sistema conserva prioridad para reducir el movimiento. La casilla se guarda fuera del borrador del curso.
 - Pruebas automáticas: `npm run check`, 748 correctas, 5 omitidas y 0 fallidas. Se comprobaron la pose fija al abrir, el inicio y fin de cuadros continuos, el desplazamiento del mapa con la animación apagada, la reapertura y el movimiento reducido.
 - Preflight del entorno: fuente, `dist` y `build-info.json` concordantes. HTTP local `200` con `Cache-Control: no-store`. Puerto 4173 libre y sin helper, journal ni tombstone de autoría.
-- Revisión manual humana: pendiente. En Edge externo abrir el Editor desde `npm.cmd run dev` en un terminal visible de VS Code. Elegir Engranajes, marcar la opción, recargar, volver a Bowerbird y desmarcarla. Debe recordarse la opción y verse el motivo detenido al apagarla.
+- Revisión manual humana: JoaquinDiazM aprobó la entrega del control de animación de Bowerbird.
 
 ### UPD-047 — Bloquear la entrada cuando un servidor educativo no está disponible
 
